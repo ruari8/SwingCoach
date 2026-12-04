@@ -24,7 +24,7 @@ SwingCoach/
 ├── playgrounds/                # UI playground
 ├── scripts/                    # verification, diagnostics, profiling, knowledge viewer
 ├── tools/                      # knowledge viewer page, Python requirements for scripts
-└── AGENTS.md                   # agent quick guide and file map
+└── AGENTS.md                   # agent instructions: what the checks cannot catch
 ```
 
 ## iOS App

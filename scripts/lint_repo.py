@@ -39,7 +39,10 @@ def tracked():
 
 
 def ignored(path):
-    return subprocess.run(["git", "-C", str(ROOT), "check-ignore", "-q", "--no-index", path]).returncode == 0
+    """True when .gitignore covers `path`, as a file or (for `dir/` patterns) as a folder,
+    whether or not it exists on this machine."""
+    return any(subprocess.run(["git", "-C", str(ROOT), "check-ignore", "-q", "--no-index", candidate]).returncode == 0
+               for candidate in (path, path.rstrip("/") + "/_"))
 
 
 def check_links(files):
