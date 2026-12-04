@@ -35,7 +35,7 @@ General AI systems may have strong visual reasoning, but golf feedback requires 
 
 The core product is not a generic chatbot for golf. The core product is a video analysis pipeline that produces coachable evidence.
 
-The backend should treat video annotation and metrics calculation as the foundation. Coach voice and drills are downstream products of those two systems.
+The app treats drawings and measurements as the foundation. Coach voice and drills are downstream products of those two systems.
 
 The user experience should feel like:
 

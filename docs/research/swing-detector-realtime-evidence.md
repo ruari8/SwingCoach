@@ -1,6 +1,6 @@
 # Evidence for reconstructing the real-time swing detector
 
-Reviewed 2026-08-31. This note supports design discussion; it does not change the detector or establish new accuracy or latency results. Local context comes from [the V2 source audit](../SWING_DETECTOR_LOGIC.md). External claims below use Apple documentation, the GolfDB paper, and its authors' implementation. Recommendations are identified separately from source findings.
+Reviewed 2026-08-31. This note supports design discussion; it does not change the detector or establish new accuracy or latency results. Local context came from the V2 source audit (`docs/SWING_DETECTOR_LOGIC.md`, deleted December 2026; see git history). External claims below use Apple documentation, the GolfDB paper, and its authors' implementation. Recommendations are identified separately from source findings.
 
 The central distinction is between recognizing swing motion and establishing that the intended ball was struck. A robust design should preserve that distinction even when one is easy to recognize and the other is temporarily unobservable.
 

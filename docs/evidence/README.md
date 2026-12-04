@@ -1,12 +1,11 @@
 # Evidence index
 
-Dated investigations, newest first. Read this table before reconstructing status from git history, worktrees, or issues. When an investigation changes state, update its `Status` line and this table in the same change.
+Dated investigations, newest first. Read this table before reconstructing status from git history, worktrees, or issues. `scripts/lint_repo.py` fails unless each dated file has exactly one row.
 
-Auto-capture cadence work is tracked in [issue #28](https://github.com/ruari8/SwingCoach/issues/28). [AUTO_CAPTURE_CADENCE.md](../AUTO_CAPTURE_CADENCE.md) explains how to collect and analyze the diagnostics. Raw logs and clips live under the ignored `.verification-artifacts/issue-28/`.
+Auto-capture cadence work was tracked in [issue #28](https://github.com/ruari8/SwingCoach/issues/28) (closed). [AUTO_CAPTURE_CADENCE.md](../AUTO_CAPTURE_CADENCE.md) explains how to collect and analyze the diagnostics. Raw logs and clips live under the ignored `.verification-artifacts/issue-28/`.
 
 | Date | Investigation | Status | Next step |
 | --- | --- | --- | --- |
-| 2026-11-06 | [Range session: missed swings under floodlights](./2026-11-06-range-session-missed-swings.md) | Shots dropped on the club-sequence gate (blurred clubhead, ~13 fps phone burst); no jitter in 35 clips | Range count with the PR #64 build |
 | 2026-11-06 | [Range session: missed swings under floodlights](./2026-11-06-range-session-missed-swings.md) | Cause found: real shots rejected only by a zero club sequence (clubhead blurs under floodlights). Pose rescue recovers 12/12 on the Nov 6 video; fixtures 54/54 at 16 and 12 fps, unseen 19/19 | Confirm at the range with the fix installed |
 | 2026-10-23 | [Range session: quiet rollover on the phone](./2026-10-23-range-session-quiet-rollover.md) | Quiet rollover works: 3 of 48 clips have gaps, longest 107 ms, none in the downswing. One forced 60 s rollover hit a swing; 120 fps had zero handoff drops | Jitter treated as resolved. `quiet-rollover-v2` raises the forced limit to 120 s; removing encoder handoffs is optional future work |
 | 2026-10-12 | [Range session: standby writer on the phone](./2026-10-12-range-session-standby-writer.md) | Standby writer works and cut drops per file switch by about two thirds; 8 of 44 clips still have gaps (rollover drops plus unexplained bursts) | Superseded by Oct 23 |
@@ -14,4 +13,4 @@ Auto-capture cadence work is tracked in [issue #28](https://github.com/ruari8/Sw
 | 2026-09-14 | [Range session: remaining gaps and practice-swing false positive](./2026-09-14-range-session-investigation.md) | Gaps led to the Oct 4 investigation; the false positive is reproduced but unfixed | Fix the gate that falsely passes (see doc) |
 | 2026-09-11 | [Consecutive-recording candidate](./2026-09-11-auto-cadence-fix.md) | Committed in `4465823` on Oct 4; not accepted as a complete jitter fix | Superseded by Oct 4 |
 | 2026-09-10 | [Auto jitter: overlapping chunks](./2026-09-10-auto-cadence-investigation.md) | Diagnosis implemented by the Sep 11 candidate | None |
-| 2026-09-06 | [Cadence measurements (JSON)](./2026-09-06-auto-cadence.json) | Raw data for [AUTO_CAPTURE_CADENCE.md](../AUTO_CAPTURE_CADENCE.md) | None |
+| 2026-09-06 | [Cadence measurements (JSON)](./2026-09-06-auto-cadence.json) | Raw September cadence measurements (tables since cut from AUTO_CAPTURE_CADENCE.md; see git history) | None |
