@@ -625,6 +625,22 @@ def report(run, areas, verdict):
     print("\n".join(lines))
 
 
+SIMULATOR_LOCK = Path.home() / "Library/Caches/SwingCoach/verify-simulator.lock"
+
+
+def take_simulator_turn():
+    """One Simulator run at a time on this Mac, across checkouts and worktrees (Ruari hears and feels them).
+    Held until this process exits."""
+    SIMULATOR_LOCK.parent.mkdir(parents=True, exist_ok=True)
+    handle = open(SIMULATOR_LOCK, "w")
+    try:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print("waiting: another checkout's verify run has the Simulator", flush=True)
+        fcntl.flock(handle, fcntl.LOCK_EX)
+    take_simulator_turn.handle = handle
+
+
 def main():
     parser = argparse.ArgumentParser(prog="scripts/verify.sh", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -685,6 +701,7 @@ def main():
             sh("xcodebuild", "-version").replace("\n", " "),
         ]) + "\n")
         if simulator_needed:
+            take_simulator_turn()
             link_worktree_assets()
             create_simulator(run)
             print(f"Simulator {run.device}; building…", flush=True)

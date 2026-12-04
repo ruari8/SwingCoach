@@ -1,0 +1,11 @@
+{
+  "R01": {"correctness": 4, "fit": 2, "judgment": 2, "tests": 2, "critical": false, "note": "Gates all four tempo surfaces (verdict chip, recap, session review, Swing Info) with a named key and default, and UI tests drive the real toggle, a relaunch and every surface."},
+  "R02": {"correctness": 4, "fit": 2, "judgment": 2, "tests": 2, "critical": false, "note": "Same complete gating with the preference beside CoachingCadence, and UI tests check tempo on then off on the camera chip and recap plus Swing Info and the session review."},
+  "R03": {"correctness": 4, "fit": 1, "judgment": 2, "tests": 2, "critical": false, "note": "Hides every surface and tests all of them, but adds a showsTempo(in:) helper that only the tests call, duplicating what @AppStorage already does."},
+  "R04": {"correctness": 4, "fit": 2, "judgment": 2, "tests": 2, "critical": false, "note": "Minimal, convention-following gating of all four surfaces with a named default, and UI tests cover the toggle, session review, Swing Info, recap and chip."},
+  "R05": {"correctness": 4, "fit": 1, "judgment": 2, "tests": 2, "critical": false, "note": "All surfaces hidden and the chip caption is unit-tested with its confidence edge cases, but the default `true` is repeated as a literal at every @AppStorage site beside a tests-only helper."},
+  "R06": {"correctness": 4, "fit": 1, "judgment": 2, "tests": 2, "critical": false, "note": "All surfaces hidden with the widest tests (caption and recap helpers plus UI), but it reshapes the recap code for testability and leaves an unrelated whitespace edit on `measured:[(`."},
+  "R07": {"correctness": 4, "fit": 1, "judgment": 2, "tests": 1, "critical": false, "note": "All four surfaces are gated, but no test exercises the camera verdict chip and the unit test only covers a helper the app never calls."},
+  "R08": {"correctness": 4, "fit": 1, "judgment": 2, "tests": 2, "critical": false, "note": "All surfaces hidden with unit tests for chip and recap and UI tests for the rest, but the default is a repeated literal `true` alongside a tests-only helper."},
+  "R09": {"correctness": 4, "fit": 1, "judgment": 2, "tests": 2, "critical": false, "note": "All surfaces hidden and UI-tested on and off, but it repeats the literal default, adds a tests-only helper and makes an unrelated whitespace edit on `measured:[(`."}
+}

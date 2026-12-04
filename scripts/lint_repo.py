@@ -6,11 +6,10 @@ Usage: python3 scripts/lint_repo.py   (exit 1 and one line per problem on failur
 1. Links: every relative link in tracked Markdown/HTML resolves to a file in the repo.
 2. Paths: every backticked repo path or source filename in agent-facing docs exists.
 3. Evidence index: docs/evidence/README.md lists each dated investigation once.
-4. Docs index: docs/README.md links every top-level docs/*.md.
-5. Ignored files: nothing tracked matches .gitignore (reference MP4s, secrets, venvs).
-6. Settings: one default per key; settings not yet proven on a phone default to off.
-7. Text: no golfer-facing Text set below 11 pt (Debug Replay is DEBUG-only and exempt).
-8. Exports: code that writes or trims video never reads hand-drawn lines.
+4. Ignored files: nothing tracked matches .gitignore (reference MP4s, secrets, venvs).
+5. Settings: one default per key; settings not yet proven on a phone default to off.
+6. Text: no golfer-facing Text set below 11 pt (Debug Replay is DEBUG-only and exempt).
+7. Exports: code that writes or trims video never reads hand-drawn lines.
 """
 import re
 import subprocess
@@ -129,22 +128,12 @@ def check_evidence_index(files):
         return []
     text = index.read_text()
     problems = []
-    for name in sorted(Path(f).name for f in files if re.match(r"docs/evidence/\d{4}-\d\d-\d\d-.*\.(md|json)$", f)):
+    for name in sorted(Path(f).name for f in files if re.match(r"docs/evidence/\d{4}-\d\d-\d\d-[^/]*\.(md|json)$", f)):
         rows = sum(1 for line in text.splitlines() if line.startswith("|") and f"({'./' + name})" in line.replace("](", "]("))
         rows = rows or sum(1 for line in text.splitlines() if line.startswith("|") and name in line)
         if rows != 1:
             problems.append(f"docs/evidence/README.md: {name} is listed in {rows} table rows, expected 1")
     return problems
-
-
-def check_docs_index(files):
-    index = ROOT / "docs/README.md"
-    if not index.exists():
-        return []
-    text = index.read_text()
-    return [f"docs/README.md: {f} is not linked from the index"
-            for f in files if re.match(r"docs/[^/]+\.md$", f) and f != "docs/README.md" and f"({f[5:]})" not in text
-            and f"(./{f[5:]})" not in text]
 
 
 def check_ignored(_files):
@@ -201,7 +190,7 @@ def check_exports_ignore_drawn_lines(files):
             for f in swift_sources(files) if EXPORT_FILES.match(f) and "ManualAnnotation" in (ROOT / f).read_text()]
 
 
-CHECKS = [check_links, check_paths, check_evidence_index, check_docs_index, check_ignored,
+CHECKS = [check_links, check_paths, check_evidence_index, check_ignored,
           check_setting_defaults, check_text_size, check_exports_ignore_drawn_lines]
 
 

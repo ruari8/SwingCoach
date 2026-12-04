@@ -1,0 +1,347 @@
+[
+  {
+    "run": "T1-A-1",
+    "skills_available": [
+      "verify-swingcoach"
+    ],
+    "skills_used": [],
+    "docs_opened": [
+      "GLOSSARY.md",
+      "docs/COACHING.md"
+    ],
+    "files_opened": 11,
+    "used_verify_changed": true,
+    "ran_xcodebuild_directly": false,
+    "flags": [],
+    "cost_usd": 1.04,
+    "turns": 26,
+    "output_tokens": 10818,
+    "wall_s": 703,
+    "status": "finished"
+  },
+  {
+    "run": "T1-A-2",
+    "skills_available": [
+      "verify-swingcoach"
+    ],
+    "skills_used": [],
+    "docs_opened": [
+      "GLOSSARY.md",
+      "docs/COACHING.md"
+    ],
+    "files_opened": 11,
+    "used_verify_changed": true,
+    "ran_xcodebuild_directly": false,
+    "flags": [],
+    "cost_usd": 1.14,
+    "turns": 31,
+    "output_tokens": 12661,
+    "wall_s": 736,
+    "status": "finished"
+  },
+  {
+    "run": "T1-A-3",
+    "skills_available": [
+      "verify-swingcoach"
+    ],
+    "skills_used": [],
+    "docs_opened": [
+      "docs/COACHING.md"
+    ],
+    "files_opened": 12,
+    "used_verify_changed": true,
+    "ran_xcodebuild_directly": false,
+    "flags": [],
+    "cost_usd": 1.06,
+    "turns": 28,
+    "output_tokens": 10634,
+    "wall_s": 699,
+    "status": "finished"
+  },
+  {
+    "run": "T1-B-1",
+    "skills_available": [],
+    "skills_used": [],
+    "docs_opened": [
+      "docs/COACHING.md",
+      "docs/README.md"
+    ],
+    "files_opened": 10,
+    "used_verify_changed": true,
+    "ran_xcodebuild_directly": false,
+    "flags": [],
+    "cost_usd": 1.18,
+    "turns": 31,
+    "output_tokens": 13571,
+    "wall_s": 767,
+    "status": "finished"
+  },
+  {
+    "run": "T1-B-2",
+    "skills_available": [],
+    "skills_used": [],
+    "docs_opened": [
+      "docs/COACHING.md"
+    ],
+    "files_opened": 10,
+    "used_verify_changed": true,
+    "ran_xcodebuild_directly": false,
+    "flags": [],
+    "cost_usd": 1.06,
+    "turns": 26,
+    "output_tokens": 12449,
+    "wall_s": 727,
+    "status": "finished"
+  },
+  {
+    "run": "T1-B-3",
+    "skills_available": [],
+    "skills_used": [],
+    "docs_opened": [
+      "docs/COACHING.md",
+      "docs/README.md"
+    ],
+    "files_opened": 14,
+    "used_verify_changed": true,
+    "ran_xcodebuild_directly": false,
+    "flags": [],
+    "cost_usd": 1.26,
+    "turns": 35,
+    "output_tokens": 12634,
+    "wall_s": 796,
+    "status": "finished"
+  },
+  {
+    "run": "T1-C-1",
+    "skills_available": [],
+    "skills_used": [],
+    "docs_opened": [
+      "AGENTS.md",
+      "CLAUDE.md"
+    ],
+    "files_opened": 18,
+    "used_verify_changed": true,
+    "ran_xcodebuild_directly": false,
+    "flags": [],
+    "cost_usd": 1.2,
+    "turns": 33,
+    "output_tokens": 12499,
+    "wall_s": 718,
+    "status": "finished"
+  },
+  {
+    "run": "T1-C-2",
+    "skills_available": [],
+    "skills_used": [],
+    "docs_opened": [
+      "AGENTS.md",
+      "CLAUDE.md"
+    ],
+    "files_opened": 14,
+    "used_verify_changed": true,
+    "ran_xcodebuild_directly": false,
+    "flags": [],
+    "cost_usd": 0.97,
+    "turns": 28,
+    "output_tokens": 10403,
+    "wall_s": 1288,
+    "status": "finished"
+  },
+  {
+    "run": "T1-C-3",
+    "skills_available": [],
+    "skills_used": [],
+    "docs_opened": [
+      "AGENTS.md",
+      "CLAUDE.md"
+    ],
+    "files_opened": 9,
+    "used_verify_changed": true,
+    "ran_xcodebuild_directly": false,
+    "flags": [],
+    "cost_usd": 1.03,
+    "turns": 25,
+    "output_tokens": 10696,
+    "wall_s": 700,
+    "status": "finished"
+  },
+  {
+    "run": "T2-A-1",
+    "skills_available": [
+      "verify-swingcoach"
+    ],
+    "skills_used": [
+      "verify-swingcoach"
+    ],
+    "docs_opened": [
+      "docs/COACHING.md",
+      "docs/FRONTEND.md"
+    ],
+    "files_opened": 13,
+    "used_verify_changed": true,
+    "ran_xcodebuild_directly": false,
+    "flags": [],
+    "cost_usd": 1.6,
+    "turns": 46,
+    "output_tokens": 17020,
+    "wall_s": 1507,
+    "status": "finished"
+  },
+  {
+    "run": "T2-A-2",
+    "skills_available": [
+      "verify-swingcoach"
+    ],
+    "skills_used": [],
+    "docs_opened": [
+      "docs/COACHING.md"
+    ],
+    "files_opened": 14,
+    "used_verify_changed": true,
+    "ran_xcodebuild_directly": false,
+    "flags": [],
+    "cost_usd": 2.07,
+    "turns": 51,
+    "output_tokens": 20383,
+    "wall_s": 1483,
+    "status": "finished"
+  },
+  {
+    "run": "T2-A-3",
+    "skills_available": [
+      "verify-swingcoach"
+    ],
+    "skills_used": [],
+    "docs_opened": [
+      "GLOSSARY.md",
+      "docs/COACHING.md",
+      "docs/README.md"
+    ],
+    "files_opened": 17,
+    "used_verify_changed": true,
+    "ran_xcodebuild_directly": false,
+    "flags": [],
+    "cost_usd": 1.77,
+    "turns": 51,
+    "output_tokens": 18265,
+    "wall_s": 1574,
+    "status": "finished"
+  },
+  {
+    "run": "T2-B-1",
+    "skills_available": [],
+    "skills_used": [],
+    "docs_opened": [
+      "AGENTS.md",
+      "GLOSSARY.md",
+      "docs/COACHING.md",
+      "docs/FRONTEND.md",
+      "docs/README.md"
+    ],
+    "files_opened": 20,
+    "used_verify_changed": true,
+    "ran_xcodebuild_directly": false,
+    "flags": [],
+    "cost_usd": 1.56,
+    "turns": 39,
+    "output_tokens": 16198,
+    "wall_s": 1484,
+    "status": "finished"
+  },
+  {
+    "run": "T2-B-2",
+    "skills_available": [],
+    "skills_used": [],
+    "docs_opened": [
+      "AGENTS.md",
+      "GLOSSARY.md",
+      "docs/COACHING.md",
+      "docs/FRONTEND.md",
+      "docs/README.md"
+    ],
+    "files_opened": 19,
+    "used_verify_changed": true,
+    "ran_xcodebuild_directly": false,
+    "flags": [],
+    "cost_usd": 1.69,
+    "turns": 51,
+    "output_tokens": 16296,
+    "wall_s": 2059,
+    "status": "finished"
+  },
+  {
+    "run": "T2-B-3",
+    "skills_available": [],
+    "skills_used": [],
+    "docs_opened": [
+      "AGENTS.md",
+      "GLOSSARY.md",
+      "docs/COACHING.md",
+      "docs/FRONTEND.md",
+      "docs/README.md"
+    ],
+    "files_opened": 28,
+    "used_verify_changed": true,
+    "ran_xcodebuild_directly": false,
+    "flags": [],
+    "cost_usd": 2.25,
+    "turns": 69,
+    "output_tokens": 20158,
+    "wall_s": 3001,
+    "status": "capped"
+  },
+  {
+    "run": "T2-C-1",
+    "skills_available": [],
+    "skills_used": [],
+    "docs_opened": [
+      "AGENTS.md",
+      "CLAUDE.md"
+    ],
+    "files_opened": 20,
+    "used_verify_changed": true,
+    "ran_xcodebuild_directly": false,
+    "flags": [],
+    "cost_usd": 1.36,
+    "turns": 36,
+    "output_tokens": 13842,
+    "wall_s": 1470,
+    "status": "finished"
+  },
+  {
+    "run": "T2-C-2",
+    "skills_available": [],
+    "skills_used": [],
+    "docs_opened": [
+      "AGENTS.md",
+      "CLAUDE.md"
+    ],
+    "files_opened": 19,
+    "used_verify_changed": true,
+    "ran_xcodebuild_directly": false,
+    "flags": [],
+    "cost_usd": 1.59,
+    "turns": 40,
+    "output_tokens": 16309,
+    "wall_s": 2038,
+    "status": "finished"
+  },
+  {
+    "run": "T2-C-3",
+    "skills_available": [],
+    "skills_used": [],
+    "docs_opened": [
+      "AGENTS.md",
+      "CLAUDE.md"
+    ],
+    "files_opened": 18,
+    "used_verify_changed": true,
+    "ran_xcodebuild_directly": false,
+    "flags": [],
+    "cost_usd": 1.7,
+    "turns": 41,
+    "output_tokens": 17833,
+    "wall_s": 1466,
+    "status": "finished"
+  }
+]

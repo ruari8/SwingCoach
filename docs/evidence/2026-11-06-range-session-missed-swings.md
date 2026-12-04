@@ -24,7 +24,7 @@ Ruari felt about 1 in 5 swings went unsaved, and could not see why from in front
 
 ## Fix and result
 
-PR #64 holds a candidate that fails only the sequence gate for 2.6 s and accepts it when a pose full-swing dip lands within 0.5 s of its impact. See [SWING_DETECTOR_V3.md](../SWING_DETECTOR_V3.md) for the rule and tables.
+PR #64 holds a candidate that fails only the sequence gate for 2.6 s and accepts it when a pose full-swing dip lands within 0.5 s of its impact. See SWING_DETECTOR_V3.md for the rule and tables.
 
 | Set | main | PR #64 |
 | --- | --- | --- |

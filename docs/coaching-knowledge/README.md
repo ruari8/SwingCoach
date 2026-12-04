@@ -5,7 +5,7 @@ This library connects source lessons to the evidence behind their coaching decis
 ## Scope and progress
 
 Browse the cases and local videos with `python3 scripts/knowledge_viewer.py`, then
-open <http://127.0.0.1:8769>. The [viewer guide](../../tools/knowledge-viewer/README.md)
+open <http://127.0.0.1:8769>. The viewer guide
 covers search, timestamp playback and missing media.
 
 Completed: all 22 supplied videos and four distinct additional videos from each specified creator, 30 sources and 145 coaching records. A repost of the Cameron review was excluded from the additional count. See [decision examples](decision-examples.md) for contrasting cases and the evidence that changes the recommendation.

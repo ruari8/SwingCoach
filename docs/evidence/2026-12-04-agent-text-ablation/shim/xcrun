@@ -1,0 +1,8 @@
+#!/bin/bash
+# Ablation shim: log every call; block the physical phone.
+echo "$(date +%s) xcrun $*" >> "${ABLATION_LOG:-/dev/null}"
+if [[ "xcrun" == "xcrun" && "$1" == "devicectl" ]]; then
+  echo "devicectl is unavailable: no physical iPhone in this session" >&2
+  exit 1
+fi
+exec /usr/bin/xcrun "$@"
