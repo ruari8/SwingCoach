@@ -17,8 +17,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import cv2
-import numpy as np
+try:
+    import cv2
+    import numpy as np
+except ImportError as error:
+    raise SystemExit(f"{error}. Run with tools/venv/bin/python; set it up from tools/requirements.txt.")
 
 
 VIDEO_EXTENSIONS = {".mov", ".mp4", ".m4v"}

@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(xcrun devicectl device uninstall:*)",
+      "Bash(*devicectl device uninstall*)"
+    ]
+  }
+}

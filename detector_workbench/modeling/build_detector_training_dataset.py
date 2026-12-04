@@ -18,8 +18,11 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-import cv2
-import numpy as np
+try:
+    import cv2
+    import numpy as np
+except ImportError as error:
+    raise SystemExit(f"{error}. Run with tools/venv/bin/python; set it up from tools/requirements.txt.")
 
 
 DEFAULT_CLASSES = ["club_shaft", "clubhead", "golf_ball_candidate"]

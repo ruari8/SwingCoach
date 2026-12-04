@@ -1,5 +1,5 @@
 //
-//  ExperimentalSettingsView.swift
+//  SettingsView.swift
 //  SwingCoach
 //
 //  Created by Codex on 22/05/2026.
@@ -42,7 +42,7 @@ enum ExperimentalDetectorDefaults {
     }
 }
 
-struct ExperimentalSettingsView: View {
+struct SettingsView: View {
     @AppStorage(SwingClipContext.beforeKey) private var extraSecondsBefore = 0.0
     @AppStorage(SwingClipContext.afterKey) private var extraSecondsAfter = 0.0
     @AppStorage(ClipStoragePreference.saveToPhotosKey) private var saveToPhotos = true
@@ -184,6 +184,6 @@ struct ExperimentalSettingsView: View {
 
 #Preview {
     NavigationStack {
-        ExperimentalSettingsView()
+        SettingsView()
     }
 }

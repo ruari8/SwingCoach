@@ -18,11 +18,14 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-import numpy as np
-import torch
-import cv2
-from PIL import Image, ImageDraw
-from scipy.signal import find_peaks
+try:
+    import numpy as np
+    import torch
+    import cv2
+    from PIL import Image, ImageDraw
+    from scipy.signal import find_peaks
+except ImportError as error:
+    raise SystemExit(f"{error}. Run with tools/venv/bin/python; set it up from tools/requirements.txt.")
 
 
 REPO = Path(__file__).resolve().parents[2]

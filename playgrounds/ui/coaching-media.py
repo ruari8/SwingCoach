@@ -13,7 +13,10 @@ import shutil
 import sys
 from pathlib import Path
 
-from PIL import Image
+try:
+    from PIL import Image
+except ImportError as error:
+    raise SystemExit(f"{error}. Run with tools/venv/bin/python; set it up from tools/requirements.txt.")
 
 OUT = Path(__file__).parent / "media" / "coaching"
 

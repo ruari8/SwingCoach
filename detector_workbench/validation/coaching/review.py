@@ -13,7 +13,10 @@ import statistics
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+try:
+    from PIL import Image, ImageDraw, ImageFont
+except ImportError as error:
+    raise SystemExit(f"{error}. Run with tools/venv/bin/python; set it up from tools/requirements.txt.")
 
 POSITIONS = [1, 2, 3, 4, 5, 6, 7]
 NAMES = {1: "P1 Address", 2: "P2 Takeaway", 3: "P3 Halfway back", 4: "P4 Top",

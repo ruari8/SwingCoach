@@ -16,10 +16,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import numpy as np
-from scipy.io import wavfile
-from scipy.ndimage import median_filter
-from scipy.signal import find_peaks
+try:
+    import numpy as np
+    from scipy.io import wavfile
+    from scipy.ndimage import median_filter
+    from scipy.signal import find_peaks
+except ImportError as error:
+    raise SystemExit(f"{error}. Run with tools/venv/bin/python; set it up from tools/requirements.txt.")
 
 
 @dataclass
