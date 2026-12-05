@@ -73,22 +73,18 @@ None of these differences reaches the 2-point bar, and with 3 runs per cell they
 
 ## Deleted
 
-**Process layer:**
-- The `verify-swingcoach` skill and its notes
-- `docs/agents/`
-- `docs/UI_PLAYGROUND.md`
-- AGENTS.md's process lines
+- Process layer: the `verify-swingcoach` skill and its notes, `docs/UI_PLAYGROUND.md`, and AGENTS.md's process lines.
+- Domain layer: AGENTS.md's judgment section and links, every top-level `docs/*.md` design doc, and the folder READMEs in `detector_workbench/`, `playgrounds/ui/`, `tools/knowledge-viewer/`, `ui-council/` and `SwingCoach/ReferenceSwings/`.
 
-**Domain layer:**
-- AGENTS.md's judgment section and links
-- GLOSSARY.md and README.md
-- Every top-level `docs/*.md`
-- The READMEs in `detector_workbench/`, `playgrounds/ui/`, `tools/knowledge-viewer/`, `ui-council/` and `SwingCoach/ReferenceSwings/`
+## Kept, and why
 
-**Kept:**
-- AGENTS.md (201 B), the same text C had.
+- AGENTS.md: the two lines C had, plus one pointer to the issue conventions (below).
 - Exempt dated records: `docs/evidence/`, `docs/coaching-knowledge/`, `docs/research/`, `docs/adr/`, detector reports and labels. Their links to deleted docs are now plain text.
-- `docs/MARKET.md` and `docs/SWING_INTELLIGENCE_MARKET_RESEARCH.md`, held for Ruari's call. They are market writing for people, and Ruari asked to be consulted before they go.
+- Restored on 2026-12-05 after reading past sessions. The eval's tasks never exercised these files' uses; the transcripts did:
+  - `docs/agents/`: past Codex sessions read `issue-tracker.md` about 18 times when filing or working issues and PRs. It configures the global `triage` skill, which AGENTS.md's pointer lets agents find.
+  - `GLOSSARY.md`: the global `pr`, `tdd`, `diagnosing-bugs` and `domain-modeling` skills read it by name, and `pr` has been used in this repo.
+  - `README.md`: the public GitHub page, for people. Its links to deleted docs now point at the evidence index.
+  - `docs/MARKET.md` and `docs/SWING_INTELLIGENCE_MARKET_RESEARCH.md`: market writing for people, which Ruari asked to be consulted about before removal. No agent points at them.
 
 ## Rules that became checks instead of prose
 
