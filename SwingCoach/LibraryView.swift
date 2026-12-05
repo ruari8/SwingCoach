@@ -220,7 +220,7 @@ struct LibraryView: View {
             }
             .sheet(isPresented: $showExperimentalSettings) {
                 NavigationStack {
-                    ExperimentalSettingsView()
+                    SettingsView()
                         .toolbar {
                             ToolbarItem(placement: .topBarTrailing) {
                                 Button("Done") {

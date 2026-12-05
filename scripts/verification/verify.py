@@ -3,6 +3,11 @@
 
 Usage: scripts/verify.sh <area>... [--only TestClass[/testMethod]]... [--artifacts DIR]
 
+Start here:
+  changed  every area that can observe the files changed since main (committed,
+           uncommitted and untracked), plus lint; docs-only changes run lint only.
+           `--dry-run` prints the route without running it.
+
 Default areas (`all` runs every one):
   smoke    launch, play a synthetic clip, go back, enter Capture
   unit     every SwingCoachTests unit test
@@ -11,6 +16,10 @@ Default areas (`all` runs every one):
   capture  capture controls and settings, audio policy, Manual -> Trim -> Cancel, Auto review annotations
   trim     Trim review and export, partial-save retry, extra footage and the Trim clock
   storage  Save to Photos OFF and ON, local clips, Photos rows
+
+On the Mac, no Simulator:
+  lint     scripts/lint_repo.py: links, doc paths, doc indexes, tracked ignored files
+  scripts  Python unit tests under scripts/ (verification routing, knowledge library)
 
 On request only:
   stress      fast swipes over 171 clips
@@ -40,6 +49,8 @@ from pathlib import Path
 from typing import Callable, Optional
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import routing  # noqa: E402
 BUNDLE = "Pear.ai.SwingCoach"
 DEVICE_TYPE = "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
 DERIVED_DATA = ROOT / "build/verify/DerivedData"
@@ -420,7 +431,7 @@ AREAS = {
                      before=footage_before, after=footage_check, check_on=f"{UI}/FootageCameraUITests")],
 }
 DEFAULT_AREAS = ["smoke", "unit", "library", "review", "coaching", "capture", "trim", "storage"]
-MAC_ONLY_AREAS = {"trim-clock"}
+MAC_ONLY_AREAS = {"trim-clock", "lint", "scripts"}
 
 
 def within(selector, scope):
@@ -532,6 +543,31 @@ def run_trim_clock(run):
                     "check": "slow-motion playback clock advances in tenths"})
 
 
+def run_host_check(run, name, command):
+    started = time.monotonic()
+    log = run.artifacts / f"{name}.log"
+    status = sh(*command, check=False, log=log)
+    run.log.append({"step": name, "seconds": round(time.monotonic() - started),
+                    "check": f"{' '.join(command[-2:])} exited {status}"})
+    if status:
+        raise Failed(f"{name} failed; see {log}")
+
+
+def link_worktree_assets():
+    """A git worktree lacks the main checkout's ignored assets; link the ones checks use.
+    The links match .gitignore, so they can never be committed."""
+    main_checkout = Path(sh("git", "-C", str(ROOT), "rev-parse", "--path-format=absolute",
+                            "--git-common-dir")).parent
+    if main_checkout == ROOT:
+        return
+    links = [(main_checkout / "tools/venv", ROOT / "tools/venv")]
+    links += [(video, ROOT / "SwingCoach/ReferenceSwings" / video.name)
+              for video in (main_checkout / "SwingCoach/ReferenceSwings").glob("*.mp4")]
+    for source, target in links:
+        if source.exists() and not target.exists() and not target.is_symlink():
+            target.symlink_to(source)
+
+
 def preflight(areas):
     needs = {"xcodebuild": True, "ffprobe": bool({"trim", "footage"} & set(areas)),
              "ffmpeg": bool({"trim", "trim-clock"} & set(areas))}
@@ -589,13 +625,42 @@ def report(run, areas, verdict):
     print("\n".join(lines))
 
 
+SIMULATOR_LOCK = Path.home() / "Library/Caches/SwingCoach/verify-simulator.lock"
+
+
+def take_simulator_turn():
+    """One Simulator run at a time on this Mac, across checkouts and worktrees (Ruari hears and feels them).
+    Held until this process exits."""
+    SIMULATOR_LOCK.parent.mkdir(parents=True, exist_ok=True)
+    handle = open(SIMULATOR_LOCK, "w")
+    try:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print("waiting: another checkout's verify run has the Simulator", flush=True)
+        fcntl.flock(handle, fcntl.LOCK_EX)
+    take_simulator_turn.handle = handle
+
+
 def main():
     parser = argparse.ArgumentParser(prog="scripts/verify.sh", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("areas", nargs="+", metavar="area")
     parser.add_argument("--only", action="append", help="run only TestClass or TestClass/testMethod within the areas; repeatable")
     parser.add_argument("--artifacts", type=Path, help="artifact directory (default .verification-artifacts/verify/<time>)")
+    parser.add_argument("--dry-run", action="store_true", help="print the areas `changed` picks and exit")
     args = parser.parse_args()
+    if "changed" in args.areas:
+        paths = routing.changed_paths(ROOT)
+        routed, notes, unrouted = routing.route(paths, routing.areas_by_test_class(AREAS))
+        routed = routed or ["lint"]
+        print(f"changed: {len(paths)} files -> {' '.join(routed)}")
+        for note in notes:
+            print(f"  note: {note}")
+        for path in unrouted:
+            print(f"  unrouted: {path}")
+        if args.dry_run:
+            sys.exit(0)
+        args.areas = [a for a in args.areas if a != "changed"] + routed
     areas = []
     for area in args.areas:
         for name in DEFAULT_AREAS if area == "all" else [area]:
@@ -636,6 +701,8 @@ def main():
             sh("xcodebuild", "-version").replace("\n", " "),
         ]) + "\n")
         if simulator_needed:
+            take_simulator_turn()
+            link_worktree_assets()
             create_simulator(run)
             print(f"Simulator {run.device}; building…", flush=True)
             build(run)
@@ -648,9 +715,16 @@ def main():
             except Failed as error:
                 failures.append(str(error))
                 print(f"  {error}", flush=True)
-        if "trim-clock" in areas:
+        host_checks = {
+            "lint": [sys.executable, str(ROOT / "scripts/lint_repo.py")],
+            "scripts": [sys.executable, "-m", "unittest", "discover", "-s", str(ROOT / "scripts"), "-p", "test_*.py"],
+        }
+        for name in [a for a in areas if a in MAC_ONLY_AREAS]:
             try:
-                run_trim_clock(run)
+                if name == "trim-clock":
+                    run_trim_clock(run)
+                else:
+                    run_host_check(run, name, host_checks[name])
             except Failed as error:
                 failures.append(str(error))
         if failures:

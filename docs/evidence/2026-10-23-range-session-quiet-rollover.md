@@ -2,7 +2,7 @@
 
 **Status: `quiet-rollover-v1` works. 45 of 48 clips are perfectly smooth, against 36 of 44 on October 12. The 3 remaining clips each lose 2–4 source frames, with a longest pause of 107 ms on the 8× playback timeline (373 ms on October 12). One gap is a forced 60-second rollover that landed at the start of a swing; the other two are small isolated drops. None falls in the downswing or impact. The 11 clips recorded at 120 fps are clean and that session had no drops at any file switch.**
 
-Following this session, Auto jitter is treated as resolved for now ([AUTO_CAPTURE_CADENCE.md](../AUTO_CAPTURE_CADENCE.md)).
+Following this session, Auto jitter is treated as resolved for now (AUTO_CAPTURE_CADENCE.md).
 
 This is the device run requested by the [October 12 analysis](./2026-10-12-range-session-standby-writer.md). It changes no app code.
 

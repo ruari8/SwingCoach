@@ -24,7 +24,7 @@ SwingCoach/
 ├── playgrounds/                # UI playground
 ├── scripts/                    # verification, diagnostics, profiling, knowledge viewer
 ├── tools/                      # knowledge viewer page, Python requirements for scripts
-└── AGENTS.md                   # agent quick guide and file map
+└── AGENTS.md                   # agent instructions: what the checks cannot catch
 ```
 
 ## iOS App
@@ -38,8 +38,6 @@ DEBUG builds also include:
 
 - `Settings` (the gear in Library): detector sampling settings, coaching settings and Replay Debug visibility.
 - `Replay Debug`: feeds saved videos through the same detector core used by live capture, so detector behaviour can be checked without recording fresh sessions.
-
-See [docs/FRONTEND.md](docs/FRONTEND.md) for the feature inventory and [docs/COACHING.md](docs/COACHING.md) for how coaching works and what has been checked.
 
 ## Quick Start
 
@@ -92,10 +90,8 @@ Heavy local fixture videos, raw detector outputs, model-training outputs and loc
 
 ## Documentation
 
-- [Project docs index](docs/README.md)
-- [Frontend documentation](docs/FRONTEND.md)
-- [Coaching](docs/COACHING.md)
-- [Detector tooling](detector_workbench/README.md)
+- [Evidence index](docs/evidence/README.md): dated investigations and measured results.
+- The design docs that used to live in `docs/` were removed on 2026-12-04 ([why](docs/evidence/2026-12-04-agent-text-ablation.md)); they are in git history at `92cceb0`.
 
 ## Coaching knowledge
 

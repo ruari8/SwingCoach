@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(xcrun devicectl device uninstall:*)",
+      "Bash(*devicectl device uninstall*)"
+    ],
+    "ask": [
+      "Bash(scripts/phone.sh run:*)",
+      "Bash(scripts/phone.sh pull:*)",
+      "Bash(*phone.sh run*)",
+      "Bash(*phone.sh pull*)",
+      "Bash(*devicectl*)"
+    ]
+  }
+}

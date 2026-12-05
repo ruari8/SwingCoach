@@ -2,7 +2,7 @@
 """Compare the app's swing positions (harness.swift JSON) with the training
 pipeline on the same clips: Vision pose on every frame (detectSwings
 vision_pose_extract), dataset.py features, PyTorch tcn_vision_v2, monotonic
-decode. Run with the detectSwings venv; see docs/SWING_POSITIONS.md.
+decode. Run with the detectSwings venv; build the harness as harness.swift's header says.
 
   parity.py <detectSwings dir> <vision_pose_extract binary> <harness out-dir> <timeScale> <clip.mp4>...
 """

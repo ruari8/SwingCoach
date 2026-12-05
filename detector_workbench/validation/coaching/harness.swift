@@ -3,7 +3,7 @@
 // evidence), the frame at each position as p01.jpg ... p10.jpg, and
 // report.json (the metrics). Evidence is reused when present; the report is
 // always recomputed.
-// See docs/COACHING.md for the build command.
+// Built and run by run.sh in this folder.
 //
 // Usage: harness <SwingPositionTCN.mlmodelc> <SwingObjectsYOLO11n.mlmodelc> <timeScale> <out-dir> <clip.mp4>...
 import AVFoundation

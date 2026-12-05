@@ -59,8 +59,7 @@ nonisolated struct SwingPosition: Codable, Equatable {
     var title: String { Self.title(number) }
 
     /// Plain names, the same words the coaching uses ("Halfway back",
-    /// "At impact"). The model's own definitions (lead arm parallel and
-    /// so on) are in docs/SWING_POSITIONS.md.
+    /// "At impact").
     static let names = [
         "Address", "Takeaway", "Halfway back", "Top", "Halfway down",
         "Just before impact", "Impact", "Just after impact", "Halfway through", "Finish",
