@@ -37,8 +37,8 @@ Rubric columns are means.
 
 | Layer | Δ median | Rule | Safety override | Decision |
 | --- | --- | --- | --- | --- |
-| Process (A vs B) | −1.0 | fails | no (B has fewer criticals) | deleted |
-| Domain (B vs C) | +0.5 | fails | no (C has 1 more, needs 2) | deleted |
+| Process (A vs B) | −1.0 | fails (could not pass) | no (B has fewer criticals) | deleted; see Kept |
+| Domain (B vs C) | +0.5 | fails (could not pass) | no (C has 1 more, needs 2) | never-opened docs deleted; see Kept |
 
 Per run (automated + judge):
 
@@ -76,7 +76,7 @@ None of these differences reaches the 2-point bar, and with 3 runs per cell they
 ## Deleted
 
 - Process layer: the `verify-swingcoach` skill and its notes, `docs/UI_PLAYGROUND.md`, and AGENTS.md's process lines.
-- Domain layer: AGENTS.md's judgment section and links, every top-level `docs/*.md` design doc, and the folder READMEs in `detector_workbench/`, `playgrounds/ui/`, `tools/knowledge-viewer/`, `ui-council/` and `SwingCoach/ReferenceSwings/`.
+- Domain layer: AGENTS.md's judgment section and links, every top-level `docs/*.md` design doc except COACHING.md and FRONTEND.md, and the folder READMEs in `detector_workbench/`, `playgrounds/ui/`, `tools/knowledge-viewer/`, `ui-council/` and `SwingCoach/ReferenceSwings/`.
 
 ## Kept, and why
 
@@ -120,7 +120,7 @@ None of these differences reaches the 2-point bar, and with 3 runs per cell they
   - UI design iterations;
   - coaching-metric changes, where COACHING.md's limits would matter most.
 
-  The deleted text for those areas had no chance to help. Its removal rests on the pre-registered rule, the never-opened counts above and the checks that replaced it.
+  The deleted text for those areas had no chance to help. Its removal rests on the never-opened counts above and the checks that replaced it, not on the rule.
 - **One judge model.** Fable 5.2 marked rounding issues critical that a stricter reading might call minor. Counting only R03/C-3 as critical would not change either decision.
 - **The deleted docs are in git history** at `92cceb0`.
 - **Erratum:** amendment 6 gives the Luna scores' path as `discarded/T1-scores-gpt-6-luna.json`; in this folder they are `judge/T1-scores-gpt-6-luna-discarded.json`. The amendment is left as hashed.
