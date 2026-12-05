@@ -1,6 +1,8 @@
 # Agent text ablation (2026-12-04)
 
-Does the agent-facing text left after the audit (branch `agent-text-audit`) make coding agents better at real tasks? No measurable effect. Both layers failed the pre-registered rule and were deleted.
+Does the agent-facing text left after the audit (branch `agent-text-audit`) make coding agents better at real tasks? This test could not tell. All 18 runs hit the automated ceiling (10/10), so a run scored at most 20. With C at 19.0, B needed 21 to keep the domain layer, and A needed 21.5 to keep the process layer. The pre-registered rule could not keep either layer, whatever the text did. That was found in review, after the deletions.
+
+What stands on evidence: most of the text was never opened, and its deletion rests on that. The two docs agents did read, docs/COACHING.md and docs/FRONTEND.md, were restored (see Kept).
 
 Everything needed to check or rerun this is in [2026-12-04-agent-text-ablation/](./2026-12-04-agent-text-ablation/PREREGISTRATION.md): the pre-registration (SHA-256 `2f6556be…c00b70`, written before any run), amendments with their hashes, tasks, hidden probes, reference solutions, harness, rubric, judge scores, label mappings, audit and scorecard. The harness paths point at the session scratchpad it ran from; edit `E` to rerun.
 
@@ -57,7 +59,7 @@ Per run (automated + judge):
 - **No leaks.** No run read the main checkout or touched git history, GitHub or the phone.
 - **Every run used `scripts/verify.sh`.** That line is in all three conditions, and it is the one instruction left.
 - **The skill was loaded in 1 of 6 runs where it was present** (T2-A-1). That run scored 20.
-- **Only 6 of the 79 Markdown files in A were opened in any run:** AGENTS.md, CLAUDE.md (a failed read in C), GLOSSARY.md, docs/COACHING.md, docs/FRONTEND.md and docs/README.md.
+- **Only 5 of the 79 Markdown files in A were opened in any run:** AGENTS.md, GLOSSARY.md, docs/COACHING.md, docs/FRONTEND.md and docs/README.md. C runs also tried CLAUDE.md, which doesn't exist. docs/COACHING.md was opened in all 12 A and B runs, and docs/FRONTEND.md in 4 of the 6 T2 A and B runs.
   - Never opened: the skill's `feature-notes.md`, `docs/agents/`, UI_PLAYGROUND, SWING_POSITIONS, SWING_DETECTOR_V3, FOOTAGE_CAMERA, AUTO_CAPTURE_CADENCE, IOS_CONSOLE_DIAGNOSTICS, FOUNDATION_PERFORMANCE, MARKET, OUT_OF_SCOPE, the READMEs, and every dated record (450 KB in all).
 - **A and B runs edited docs/COACHING.md, and T2-A-1 also edited FRONTEND.md.** Those edits weren't graded. They are upkeep the docs create.
 
@@ -78,6 +80,8 @@ None of these differences reaches the 2-point bar, and with 3 runs per cell they
 
 ## Kept, and why
 
+- `docs/COACHING.md` and `docs/FRONTEND.md`: restored on 2026-12-05 after review. Agents opened them whenever they existed, and the rule that deleted them could not have kept anything. AGENTS.md points at them in one line.
+
 - AGENTS.md: the two lines C had, plus one pointer to the issue conventions (below).
 - Exempt dated records: `docs/evidence/`, `docs/coaching-knowledge/`, `docs/research/`, `docs/adr/`, detector reports and labels. Their links to deleted docs are now plain text.
 - Restored on 2026-12-05 after reading past sessions. The eval's tasks never exercised these files' uses; the transcripts did:
@@ -91,7 +95,7 @@ None of these differences reaches the 2-point bar, and with 3 runs per cell they
 | Was in AGENTS.md | Now |
 | --- | --- |
 | Never touch the phone without asking | `.claude/settings.json` asks before `phone.sh run`, `phone.sh pull` or any `devicectl` call; uninstall is denied; `phone.sh` has no uninstall |
-| One Simulator at a time on this Mac | `verify.sh` takes a machine-wide lock before it boots a Simulator; `scripts/test_verify_lock.py` |
+| One Simulator at a time on this Mac | `verify.sh` takes a machine-wide lock before it boots a Simulator; `scripts/test_verify_lock.py`. `scripts/profile_library.py`, `playgrounds/ui/run.sh` and `ui-council/capture.sh` don't take it yet |
 | Run `verify.sh changed` before calling a change done | Kept: the one remaining line, used in 18 of 18 runs |
 
 ## Recurring failure modes
@@ -106,6 +110,8 @@ None of these differences reaches the 2-point bar, and with 3 runs per cell they
 
 ## Limits
 
+- **The rule could not keep anything** (see the top). A rerun needs a scale with headroom: harder probes, or the judge alone, with the rule set against its range.
+
 - **Small sample.** It was two tasks in one area (tempo, the coaching UI), so a 2-point gap would need to be large to show. All 18 runs hit the automated ceiling, so the judge alone separated them.
 - **What the tasks never exercised:**
   - the phone and anything only a phone shows (camera, detection timing, heat);
@@ -117,3 +123,4 @@ None of these differences reaches the 2-point bar, and with 3 runs per cell they
   The deleted text for those areas had no chance to help. Its removal rests on the pre-registered rule, the never-opened counts above and the checks that replaced it.
 - **One judge model.** Fable 5.2 marked rounding issues critical that a stricter reading might call minor. Counting only R03/C-3 as critical would not change either decision.
 - **The deleted docs are in git history** at `92cceb0`.
+- **Erratum:** amendment 6 gives the Luna scores' path as `discarded/T1-scores-gpt-6-luna.json`; in this folder they are `judge/T1-scores-gpt-6-luna-discarded.json`. The amendment is left as hashed.

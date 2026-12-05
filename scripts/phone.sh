@@ -23,7 +23,8 @@ check() {
     echo "BLOCKED phone not listed by devicectl; ask Ruari to connect and unlock it" >&2
     exit 3
   fi
-  if ! grep -qE "connected|available" <<<"$line"; then
+  # Whole words, negatives first: "unavailable" contains "available" and "disconnected" contains "connected".
+  if grep -qwE "unavailable|disconnected" <<<"$line" || ! grep -qE "(^|[[:space:]])(connected|available \(paired\))([[:space:]]|$)" <<<"$line"; then
     echo "BLOCKED phone listed but not available: $line" >&2
     exit 3
   fi
@@ -45,12 +46,14 @@ case "${1:-}" in
     out="${2:?usage: scripts/phone.sh pull <out-dir>}"
     check
     mkdir -p "$out"
+    failed=0
     xcrun devicectl device copy from --device "$DEVICE_ID" --domain-type appDataContainer \
       --domain-identifier "$BUNDLE" --source 'Library/Application Support/CaptureDiagnostics' \
-      --destination "$out/CaptureDiagnostics" --json-output "$out/copy-result.json"
+      --destination "$out/CaptureDiagnostics" --json-output "$out/copy-result.json" || { echo "no CaptureDiagnostics copied" >&2; failed=1; }
     xcrun devicectl device copy from --device "$DEVICE_ID" --domain-type appDataContainer \
-      --domain-identifier "$BUNDLE" --source Documents/swing_library.json --destination "$out/swing_library.json"
+      --domain-identifier "$BUNDLE" --source Documents/swing_library.json --destination "$out/swing_library.json" || { echo "no swing_library.json copied" >&2; failed=1; }
     echo "swing_library.json createdAt is seconds since 2001-01-01 UTC"
+    exit "$failed"
     ;;
   *)
     sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'

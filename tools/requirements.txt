@@ -14,4 +14,5 @@ torch>=2.0.0
 
 # detector_workbench/modeling/mlx_sam3_relabel_frame_dataset.py also needs the
 # MLX SAM3 clone and that clone's own packages (mlx, torchvision and others).
-# See detector_workbench/modeling/README.md.
+#   git clone https://github.com/Deekshith-Dade/mlx_sam3.git detector_model/mlx_sam3
+#   tools/venv/bin/pip install -e detector_model/mlx_sam3

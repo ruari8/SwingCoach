@@ -1,6 +1,12 @@
 // Runs the app's SwingPositionAnalyzer on saved clips on a Mac and prints the
 // positions and timings. Writes one SwingPositions JSON per clip for parity.py.
-// See docs/SWING_POSITIONS.md for the build command.
+// Build and run (from the repo root):
+//   xcrun coremlcompiler compile SwingCoach/MLModels/SwingPositionTCN.mlpackage /tmp/sp/
+//   swiftc -O -parse-as-library -o /tmp/sp/harness \
+//     SwingCoach/Models/SwingPositions/SwingPositions.swift \
+//     SwingCoach/Models/SwingPositions/SwingPositionAnalyzer.swift detector_workbench/validation/swing_positions/harness.swift
+//   /tmp/sp/harness /tmp/sp/SwingPositionTCN.mlmodelc 8 /tmp/sp clip1.mp4 clip2.mp4
+// Expect parity.py differences of 0 or ±1 slot; larger ones mean the features or the model export changed.
 //
 // Usage: harness <SwingPositionTCN.mlmodelc> <timeScale> <out-dir> <clip.mp4>...
 import Foundation

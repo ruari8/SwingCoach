@@ -41,6 +41,25 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(unrouted, ["SwingCoach/SomethingNew.swift"])
         self.assertTrue(any("XCUITest" in n for n in notes))
 
+    def test_on_request_ui_tests_say_how_to_run_and_count_as_unrouted(self):
+        tests = {"FootageCameraUITests": {"footage"}, "SwingCoachingUITests": {"coaching"}}
+        areas, notes, unrouted = self.route("SwingCoachUITests/FootageCameraUITests.swift", tests=tests)
+        self.assertEqual(areas, [])
+        self.assertEqual(unrouted, ["SwingCoachUITests/FootageCameraUITests.swift"])
+        self.assertTrue(any("verify.sh footage" in n for n in notes))
+        areas, _, unrouted = self.route("SwingCoachUITests/SomeNewUITests.swift", tests=tests)
+        self.assertEqual((areas, unrouted), ([], ["SwingCoachUITests/SomeNewUITests.swift"]))
+
+    def test_shared_ui_test_support_and_app_settings_run_every_area(self):
+        for path in ("SwingCoachUITests/Support/UITestLaunch.swift", "SwingCoach/Info.plist"):
+            self.assertEqual(self.route(path)[0], routing.ALL)
+
+    def test_model_weights_route_to_the_areas_that_run_them(self):
+        areas, notes, unrouted = self.route("SwingCoach/MLModels/SwingObjectsYOLO11n.mlpackage/Manifest.json")
+        self.assertEqual(areas, ["unit", "review", "coaching", "capture"])
+        self.assertEqual(unrouted, [])
+        self.assertTrue(any("phone" in n for n in notes))
+
     def test_every_file_named_in_a_rule_exists(self):
         # A renamed file would otherwise silently drop out of routing.
         tracked = subprocess.run(["git", "-C", str(ROOT), "ls-files"], capture_output=True, text=True).stdout.split()

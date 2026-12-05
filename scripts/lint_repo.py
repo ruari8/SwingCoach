@@ -129,7 +129,7 @@ def check_evidence_index(files):
     text = index.read_text()
     problems = []
     for name in sorted(Path(f).name for f in files if re.match(r"docs/evidence/\d{4}-\d\d-\d\d-[^/]*\.(md|json)$", f)):
-        rows = sum(1 for line in text.splitlines() if line.startswith("|") and f"({'./' + name})" in line.replace("](", "]("))
+        rows = sum(1 for line in text.splitlines() if line.startswith("|") and f"({'./' + name})" in line)
         rows = rows or sum(1 for line in text.splitlines() if line.startswith("|") and name in line)
         if rows != 1:
             problems.append(f"docs/evidence/README.md: {name} is listed in {rows} table rows, expected 1")

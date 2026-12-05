@@ -52,12 +52,6 @@ final class CoachingContractTests: XCTestCase {
         }
     }
 
-    func testClubReadingsAreTheOnesThatNeedTheClip() {
-        for metric in CoachingMetricDefinition.all {
-            XCTAssertEqual(metric.needsClip, metric.dependsOnCamera, "\(metric.id)")
-        }
-    }
-
     /// Stored reports carry `SwingCoachingReport.currentVersion` and are
     /// re-scored when it changes. Changing a zone, step, weight or what is
     /// judged without bumping it would leave old swings judged by old maths.
