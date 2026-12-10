@@ -53,10 +53,12 @@ nonisolated struct CoachingCameraPlacement: Codable, Equatable {
     /// shrinks in the picture as it swings toward and away from the camera.
     static let nearestDistance = 1.5
     /// Further than this (about 6 m) the golfer is too small to measure.
-    /// A camera rarely gets here as "far": the feet's line is followed
-    /// about (distance / stance width) times its length, so past 3 to 4 m
-    /// the line reading goes over `lineUncertaintyLimit` and the result is
-    /// unsure first. This limit catches a far camera with a wide stance.
+    /// With lens data, any camera past it is off as "far", whatever the
+    /// stance. It rarely turns a pass into a fail: the feet's line is
+    /// followed about (distance / stance width) times its length, so past
+    /// 3 to 4 m the line reading goes over `lineUncertaintyLimit` and the
+    /// placement doesn't pass anyway. Only a wide stance keeps the line
+    /// sure that far back.
     static let furthestDistance = 4.5
     /// An ankle joint's wander on a tripod clip, percent of body scale.
     static let ankleNoise = 1.0

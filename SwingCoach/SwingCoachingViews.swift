@@ -279,8 +279,8 @@ struct SessionCoachingView: View {
                 // The typical level as its word tier: "Typically well out".
                 CoachingLevelPill(level: theme.medianLevel, lead: "Typically")
                 // One caption: how many of the measured swings, and which
-                // check. A club check's camera caveat is in All checks,
-                // with its words.
+                // check. A club check held for the camera is never in a
+                // theme, so there is no camera note here.
                 Text(CoachingWords.themeShare(theme))
                     .font(.appCaption)
                     .foregroundStyle(Color.helpText)
