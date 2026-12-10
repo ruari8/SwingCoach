@@ -1,0 +1,493 @@
+<!doctype html>
+<!-- Throwaway concept study: how coaching reaches a golfer whose phone is on a tripod behind them.
+     Static mockups only. Frames are real 15 Nov 2026 range swings from playgrounds/ui/media. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coach flow concepts</title>
+<style>
+:root{
+  --bg:#0b0d0c;--panel:#151816;--panel2:#1d211e;--line:#ffffff1c;--text:#f2f4f1;--muted:#9aa39b;
+  --lime:#d8f36a;--green:#34c759;--amber:#ffb020;--red:#ff453a;--blue:#64a8ff;
+  --m:'../../../media/coaching/range-2026-11-15/';
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif}
+a{color:var(--lime)}
+.page{max-width:1320px;margin:0 auto;padding:40px 24px 90px}
+.eyebrow{font-size:11px;letter-spacing:2.2px;text-transform:uppercase;color:var(--muted);font-weight:600}
+h1{font-size:40px;letter-spacing:-1.4px;margin:10px 0 10px;font-weight:700}
+h2{font-size:26px;letter-spacing:-.6px;margin:64px 0 6px}
+h3{font-size:17px;margin:0 0 6px}
+p{line-height:1.55;color:#c9cfc9;margin:0 0 10px;max-width:780px}
+.lead{font-size:17px;color:#dfe4de}
+.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.6px;padding:3px 8px;border-radius:20px;background:#d8f36a22;color:var(--lime);text-transform:uppercase}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 0}
+nav.toc a{font-size:13px;text-decoration:none;padding:8px 13px;border-radius:20px;background:var(--panel2);color:var(--text)}
+
+/* two loops */
+.loops{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
+.loop{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px}
+.loop .big{font-size:30px;font-weight:700;letter-spacing:-.8px;margin:4px 0 8px}
+.loop ul{margin:8px 0 0;padding-left:18px;color:#c9cfc9;line-height:1.6;font-size:14px}
+
+/* storyboard */
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-top:20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.panel svg.scene{display:block;width:100%;height:auto;background:linear-gradient(#18211b,#101411)}
+.panel .cap{padding:12px 14px 14px;font-size:13px;line-height:1.5;color:#c9cfc9;flex:1}
+.panel .n{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:1px}
+.panel .t{font-weight:700;color:var(--text);font-size:14.5px;margin:2px 0 6px}
+.say{display:block;margin-top:6px;padding:6px 9px;border-radius:9px;background:#d8f36a14;color:var(--lime);font-size:12.5px}
+.say.quiet{background:#ffffff0d;color:var(--muted)}
+
+/* phones */
+.screens{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:34px 22px;margin-top:24px}
+.shot .note{font-size:13px;color:#c9cfc9;line-height:1.5;margin-top:12px}
+.shot .note b{color:var(--text)}
+.shot .label{font-size:12px;color:var(--muted);font-weight:700;letter-spacing:1px;margin-bottom:8px}
+.phone{position:relative;width:300px;height:650px;border-radius:44px;background:#000;overflow:hidden;box-shadow:0 0 0 7px #1e2220,0 0 0 8px #333,0 20px 40px #0008;color:#fff;font-size:13px}
+.phone .bg{position:absolute;inset:0;background-size:cover;background-position:center}
+.phone .shade{position:absolute;inset:0;background:linear-gradient(#0009,transparent 18%,transparent 55%,#000c)}
+.sb{position:absolute;top:0;left:0;right:0;height:40px;display:flex;justify-content:space-between;align-items:center;padding:6px 26px 0;font-size:12.5px;font-weight:600;z-index:5}
+.island{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:84px;height:24px;border-radius:14px;background:#000;z-index:6}
+.home{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:104px;height:4px;border-radius:4px;background:#fff;opacity:.85;z-index:9}
+.pill{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:16px;background:#1c1f1dcc;border:1px solid #ffffff22;font-size:12.5px;font-weight:600;backdrop-filter:blur(8px)}
+.toprow{position:absolute;top:46px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;z-index:4}
+.tabs{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:5px;border-radius:26px;background:#1c1f1de6;border:1px solid #ffffff1a;z-index:4}
+.tabs span{width:62px;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:10px;color:#ccc}
+.tabs span.on{background:#2c302d;color:var(--lime)}
+.statusline{position:absolute;bottom:80px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;z-index:4;font-size:12.5px;font-weight:600}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--red);display:inline-block}
+.sheet{position:absolute;left:8px;right:8px;bottom:8px;border-radius:30px;background:#1a1d1bf2;border:1px solid #ffffff14;padding:16px;z-index:5;backdrop-filter:blur(12px)}
+.fullsheet{position:absolute;inset:0;background:#111312;z-index:3;padding:50px 16px 16px;display:flex;flex-direction:column}
+.btn{display:flex;align-items:center;justify-content:center;height:44px;border-radius:22px;font-weight:700;font-size:14px;background:#2a2e2b;color:#fff}
+.btn.primary{background:var(--lime);color:#000}
+.btn.ghost{background:transparent;color:#ddd}
+.row{display:flex;gap:8px}
+.row>*{flex:1}
+.badge{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#000;flex:none}
+.b-amber{background:var(--amber)}.b-red{background:var(--red);color:#fff}.b-green{background:var(--green)}.b-dash{background:#666}
+.title{font-size:19px;font-weight:800;letter-spacing:-.3px;line-height:1.2}
+.sub{font-size:12px;color:#aab2ab}
+.steps{display:flex;gap:6px;margin:0 0 12px}
+.steps i{flex:1;height:4px;border-radius:3px;background:#ffffff22}
+.steps i.on{background:var(--lime)}
+.frame{position:relative;border-radius:16px;overflow:hidden;background:#222 center/cover}
+.frame svg{position:absolute;inset:0;width:100%;height:100%}
+.fcap{position:absolute;left:8px;bottom:8px;font-size:11px;font-weight:700;padding:3px 7px;border-radius:9px;background:#000a}
+.dots{display:flex;gap:6px;align-items:center}
+.dots i{width:16px;height:16px;border-radius:50%;background:#ffffff22;display:inline-block}
+.dots i.g{background:var(--lime)}.dots i.a{background:var(--amber)}.dots i.o{box-shadow:inset 0 0 0 2px #ffffff55;background:transparent}
+.chain{display:flex;flex-direction:column;gap:0;margin:6px 0}
+.chain .link{display:flex;gap:10px;align-items:flex-start}
+.chain .rail{display:flex;flex-direction:column;align-items:center;width:18px}
+.chain .rail b{width:12px;height:12px;border-radius:50%;background:var(--amber);margin-top:3px}
+.chain .rail s{flex:1;width:2px;background:#ffffff2a;min-height:18px}
+.chain .txt{padding-bottom:12px;font-size:13.5px;line-height:1.35}
+.chain .txt small{display:block;color:#9aa39b;font-size:11.5px;margin-top:2px}
+.wave{display:flex;gap:2px;align-items:center;height:16px}
+.wave i{width:3px;border-radius:2px;background:var(--lime);animation:w 1s ease-in-out infinite}
+.wave i:nth-child(2){animation-delay:.15s}.wave i:nth-child(3){animation-delay:.3s}.wave i:nth-child(4){animation-delay:.45s}
+@keyframes w{0%,100%{height:4px}50%{height:15px}}
+.seg{display:flex;background:#2a2e2b;border-radius:12px;padding:3px}
+.seg span{flex:1;text-align:center;padding:9px 2px;border-radius:9px;font-size:11.5px;font-weight:600;color:#ccc}
+.seg span.on{background:#4a504b;color:#fff}
+.setrow{padding:12px 0;border-bottom:1px solid #ffffff12}
+.setrow .k{font-size:13.5px;font-weight:600;margin-bottom:8px}
+.setrow .h{font-size:11.5px;color:#9aa39b;margin-top:6px;line-height:1.4}
+
+/* drill animation */
+.drill svg .pose{transition:none}
+.drill svg .a1{animation:p1 3.2s infinite}
+.drill svg .a2{animation:p2 3.2s infinite}
+@keyframes p1{0%,40%{opacity:1}50%,90%{opacity:0}100%{opacity:1}}
+@keyframes p2{0%,40%{opacity:0}50%,90%{opacity:1}100%{opacity:0}}
+
+/* audio table + decisions */
+table{border-collapse:collapse;width:100%;margin-top:18px;font-size:14px}
+th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-size:12px;letter-spacing:.8px;text-transform:uppercase}
+td q{color:var(--lime);quotes:"“" "”"}
+td.quiet{color:var(--muted)}
+.alts{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}
+.alt{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px}
+.alt.pick{border-color:#d8f36a66}
+.decisions{counter-reset:d;display:grid;gap:12px;margin-top:18px}
+.dec{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px 14px 58px;position:relative}
+.dec:before{counter-increment:d;content:counter(d);position:absolute;left:18px;top:16px;width:26px;height:26px;border-radius:50%;background:var(--lime);color:#000;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:13px}
+.dec .alt-no{font-size:13px;color:var(--muted);margin-top:4px}
+@media (max-width:720px){.loops,.alts{grid-template-columns:1fr}h1{font-size:30px}.page{padding:28px 16px 80px}.phone{transform-origin:top left}}
+</style></head>
+<body><div class="page">
+
+<div class="eyebrow">SwingCoach · concept study · Opus</div>
+<h1>Ears while you hit. Screen when you walk back.</h1>
+<p class="lead">The phone faces away from you for the whole time you're hitting. So the only thing that can reach you mid-session is sound. Anything you have to look at waits until you choose to walk back, and that walk-back is where the app gives its explanation and a drill.</p>
+<nav class="toc"><a href="#loops">Two loops</a><a href="#story">Storyboard</a><a href="#screens">Screens</a><a href="#audio">Audio script</a><a href="#alts">Walk-back: two directions</a><a href="#decisions">Your decisions</a></nav>
+
+<h2 id="loops">Two loops</h2>
+<div class="loops">
+  <div class="loop">
+    <span class="tag">Hitting loop · seconds</span>
+    <div class="big">Sound only</div>
+    <p>Screen faces away, so it shows nothing you'd need. Earphones carry a tick after each saved swing and a few words only when something is repeating or getting better.</p>
+    <ul>
+      <li>Good swing: a soft tick. No words.</li>
+      <li>A fault on its own: nothing. One bad swing isn't news.</li>
+      <li>A fault repeating (the existing theme rule: 4 swings and half the session): one short line, once.</li>
+      <li>Working on a drill: “Better.” when the theme's check is back in its zone, and nothing otherwise. Never “wrong”.</li>
+    </ul>
+  </div>
+  <div class="loop">
+    <span class="tag">Walk-back loop · a minute</span>
+    <div class="big">Look, understand, try</div>
+    <p>You choose when to walk back. When you get there the screen is already showing the thing worth seeing. You're three taps from a drill and back to hitting.</p>
+    <ul>
+      <li><b>What happened:</b> your swing against your own best of the session, with the drawing (exists today).</li>
+      <li><b>Why it matters:</b> a short chain from cause to what you'd feel at the strike (#88).</li>
+      <li><b>Try this:</b> one drill or feel, a looping demo, and a 5-ball block (#89).</li>
+      <li><b>Did it help:</b> the block's result against your swings before it (epic #9).</li>
+    </ul>
+  </div>
+</div>
+
+<h2 id="story">Storyboard: one range session</h2>
+<p>What you do, see and hear, start to finish. Lime lines are what you hear in your earphones.</p>
+<div class="board" id="board"></div>
+
+<h2 id="screens">Screens</h2>
+<p>New or changed screens, in the order you'd meet them. Same visual language as the app today: black, lime accent, capsules, level badges as shapes. Frames are your 15 Nov swings; drawings are hand-placed for the mockup.</p>
+<div class="screens">
+
+  <!-- 1 placement -->
+  <div class="shot">
+    <div class="label">1 · SETUP: CAMERA CHECK</div>
+    <div class="phone">
+      <div class="bg" style="background-image:url('../../../media/coaching/range-2026-11-15/swingcoach_041_dtl_20261115_125453/p01.jpg')"></div>
+      <div class="shade"></div>
+      <div class="island"></div><div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="toprow"><span class="pill">240 fps</span><span class="pill" style="color:var(--amber)">● Camera low</span></div>
+      <svg viewBox="0 0 300 650" style="position:absolute;inset:0;z-index:3">
+        <line x1="0" y1="325" x2="300" y2="325" stroke="#d8f36a" stroke-width="2.5" stroke-dasharray="9 7"/>
+        <text x="12" y="316" fill="#d8f36a" font-size="11" font-weight="700">phone height</text>
+        <rect x="0" y="230" width="300" height="80" fill="#ffb02033"/>
+        <text x="12" y="244" fill="#fff" font-size="11" font-weight="700">your hands ± a hand-span</text>
+        <circle cx="139" cy="278" r="7" fill="#fff" stroke="#000" stroke-width="2"/>
+        <path d="M250 320 L250 286 M242 296 L250 284 L258 296" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </svg>
+      <div class="sheet">
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><span class="badge b-amber">!</span><div class="title">Raise the phone a hand-span</div></div>
+        <div class="sub" style="margin-bottom:12px">Phone level with your hands at address. Until then the club checks wait; body checks still run.</div>
+        <div class="row"><div class="btn">Check again</div><div class="btn ghost">Hit anyway</div></div>
+      </div>
+      <div class="home"></div>
+    </div>
+    <div class="note"><b>When:</b> the first time you take address after Auto arms, and again if the camera moves. <b>Heard:</b> “Phone's a bit low. Raise it a hand-span.” You're standing at address facing away, so sound tells you; the screen is for when you walk over to fix it. Not blocking: Auto records either way.</div>
+  </div>
+
+  <!-- 2 hitting -->
+  <div class="shot">
+    <div class="label">2 · HITTING (AUTO, UNCHANGED)</div>
+    <div class="phone">
+      <div class="bg" style="background-image:url('../../../media/coaching/range-2026-11-15/swingcoach_006_dtl_20261115_132100/p01.jpg')"></div>
+      <div class="shade"></div>
+      <div class="island"></div><div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="toprow"><span class="pill">240 fps</span><span class="pill">🎧 Coach: words</span></div>
+      <div class="statusline"><span><span class="dot"></span>&nbsp; Swings save automatically</span><span class="pill">14 saved ›</span></div>
+      <div class="tabs"><span>Library</span><span class="on">Capture</span></div>
+      <div class="home"></div>
+    </div>
+    <div class="note"><b>Change:</b> the recap chip becomes a <b>Coach</b> chip that also sets what you hear (Off, Sounds, Words). Nothing new over the viewfinder. A passing camera check shows nothing; it only appears when it fails.</div>
+  </div>
+
+  <!-- 3 walk-up -->
+  <div class="shot">
+    <div class="label">3 · WALK-BACK: SOMETHING REPEATED</div>
+    <div class="phone">
+      <div class="bg" style="background-image:url('../../../media/coaching/range-2026-11-15/swingcoach_009_dtl_20261115_131913/p07.jpg')"></div>
+      <div class="shade"></div>
+      <div class="island"></div><div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="toprow"><span class="pill">⏸ Auto paused</span><span class="pill">Swing 13 · ¼ speed</span></div>
+      <svg viewBox="0 0 300 650" style="position:absolute;inset:0;z-index:2">
+        <line x1="95" y1="226" x2="205" y2="226" stroke="#fff" stroke-width="2" stroke-dasharray="6 5"/>
+        <rect x="95" y="236" width="110" height="16" fill="#34c75944"/>
+        <circle cx="152" cy="228" r="17" fill="none" stroke="#ffb020" stroke-width="3.5"/>
+      </svg>
+      <div class="sheet">
+        <div class="sub" style="margin-bottom:4px">4 of your last 5 swings</div>
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px"><span class="badge b-amber">!</span><div class="title">Head stayed high at impact</div></div>
+        <div class="row" style="margin-bottom:8px"><div class="btn primary">Why, and what to try</div></div>
+        <div class="row"><div class="btn ghost">Keep hitting</div></div>
+      </div>
+      <div class="home"></div>
+    </div>
+    <div class="note"><b>Trigger:</b> you leave the frame toward the camera and fill it up, i.e. you walked back. Auto pauses (camera off, like review today) and loops the clearest example of the theme with its drawing. Walk back to the mat and Auto resumes by itself. <b>No theme?</b> It loops your best swing and says “Nothing repeating. Keep going.”</div>
+  </div>
+
+  <!-- 4 what happened -->
+  <div class="shot">
+    <div class="label">4 · STEP 1 OF 3: WHAT HAPPENED</div>
+    <div class="phone">
+      <div class="fullsheet">
+        <div class="steps"><i class="on"></i><i></i><i></i></div>
+        <div class="sub">Standing up through impact · 9 of 14 swings</div>
+        <div class="title" style="margin:4px 0 12px">Head stayed high at impact</div>
+        <div class="row" style="gap:8px;margin-bottom:10px">
+          <div class="frame" style="height:250px;background-image:url('../../../media/coaching/range-2026-11-15/swingcoach_009_dtl_20261115_131913/p07.jpg');background-position:42% 30%;background-size:260%">
+            <svg viewBox="0 0 100 250"><line x1="15" y1="66" x2="85" y2="66" stroke="#fff" stroke-width="1.2" stroke-dasharray="4 3"/><rect x="15" y="72" width="70" height="9" fill="#34c75955"/><circle cx="53" cy="68" r="10" fill="none" stroke="#ffb020" stroke-width="2.5"/></svg>
+            <span class="fcap">Swing 13</span></div>
+          <div class="frame" style="height:250px;background-image:url('../../../media/coaching/range-2026-11-15/swingcoach_006_dtl_20261115_132100/p07.jpg');background-position:36% 28%;background-size:260%">
+            <svg viewBox="0 0 100 250"><line x1="15" y1="58" x2="85" y2="58" stroke="#fff" stroke-width="1.2" stroke-dasharray="4 3"/><rect x="15" y="64" width="70" height="9" fill="#34c75955"/><circle cx="45" cy="70" r="10" fill="none" stroke="#34c759" stroke-width="2.5"/></svg>
+            <span class="fcap" style="color:var(--lime)">Your best · 6</span></div>
+        </div>
+        <div class="sub" style="line-height:1.45">Dashed: head at address. Green: where good players' heads drop to. Tap either to play.</div>
+        <div style="flex:1"></div>
+        <div class="row"><div class="btn">‹</div><div class="btn primary" style="flex:3">Why it matters ›</div></div>
+      </div>
+      <div class="island"></div><div class="sb"><span>9:41</span><span>●●● ▮</span></div><div class="home"></div>
+    </div>
+    <div class="note"><b>Reuses</b> the session review's “shows it most / your best” pair, cropped to the part that matters. Past tense, as the app says today. Comparing against <b>your own</b> best swing says “you can already do this”, which is the useful part.</div>
+  </div>
+
+  <!-- 5 why -->
+  <div class="shot">
+    <div class="label">5 · STEP 2 OF 3: WHY IT MATTERS (#88)</div>
+    <div class="phone">
+      <div class="fullsheet">
+        <div class="steps"><i class="on"></i><i class="on"></i><i></i></div>
+        <div class="title" style="margin:2px 0 14px">Why it matters</div>
+        <div class="chain">
+          <div class="link"><div class="rail"><b style="background:#888"></b><s></s></div><div class="txt">Hips moved toward the ball<small>trail knee out, 11 of 14 swings</small></div></div>
+          <div class="link"><div class="rail"><b style="background:#888"></b><s></s></div><div class="txt">Arms lose their room to swing through</div></div>
+          <div class="link"><div class="rail"><b></b><s></s></div><div class="txt">Chest and head lift to make space<small>what the app measured</small></div></div>
+          <div class="link"><div class="rail"><b style="background:#fff"></b></div><div class="txt">What you might notice: thin or toe strikes, blocks right, flips left</div></div>
+        </div>
+        <div class="sub" style="margin-top:4px;line-height:1.45">The app can see the first and third steps. The strike it can't see, so it says “might”.</div>
+        <div style="flex:1"></div>
+        <div class="row"><div class="btn">‹</div><div class="btn primary" style="flex:3">What to try ›</div></div>
+      </div>
+      <div class="island"></div><div class="sb"><span>9:41</span><span>●●● ▮</span></div><div class="home"></div>
+    </div>
+    <div class="note"><b>Content:</b> one hand-written chain per fault (10 faults in the app today), sourced from the coaching records. Uses the “seen together” data already computed, here the trail knee, to name the likely cause. No paragraphs.</div>
+  </div>
+
+  <!-- 6 try this -->
+  <div class="shot">
+    <div class="label">6 · STEP 3 OF 3: TRY THIS (#89)</div>
+    <div class="phone drill">
+      <div class="fullsheet">
+        <div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+        <div class="sub">Drill</div>
+        <div class="title" style="margin:2px 0 10px">Bag behind your trail hip</div>
+        <div class="frame" style="height:210px;background:#1d211e">
+          <svg viewBox="0 0 270 210">
+            <rect x="34" y="60" width="16" height="110" rx="6" fill="#3a3f3b"/><text x="20" y="190" fill="#9aa39b" font-size="10">your bag</text>
+            <line x1="20" y1="172" x2="250" y2="172" stroke="#ffffff22"/>
+            <g class="a1" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none">
+              <circle cx="104" cy="44" r="11" fill="#fff" stroke="none"/>
+              <path d="M98 56 L72 100 L56 108"/><path d="M58 108 L70 138 L64 170"/><path d="M58 108 L84 138 L82 170"/>
+              <path d="M90 70 L120 112"/><path d="M120 112 L170 166" stroke="#d8f36a" stroke-width="3"/>
+            </g>
+            <g class="a2" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none">
+              <circle cx="110" cy="48" r="11" fill="#fff" stroke="none"/>
+              <path d="M104 60 L78 102 L56 110"/><path d="M58 110 L72 140 L66 170"/><path d="M58 110 L90 140 L92 170"/>
+              <path d="M96 74 L128 114"/><path d="M128 114 L172 166" stroke="#d8f36a" stroke-width="3"/>
+            </g>
+            <circle cx="52" cy="110" r="9" fill="none" stroke="#34c759" stroke-width="2.5"/>
+            <text x="150" y="40" fill="#d8f36a" font-size="11" font-weight="700">keep touching</text>
+            <text x="150" y="54" fill="#d8f36a" font-size="11" font-weight="700">through the ball</text>
+          </svg>
+        </div>
+        <div style="margin:12px 0 4px;font-size:13.5px;line-height:1.4">Stand your bag just behind your trail hip so it touches at address. Swing so it's still touching when the ball's gone.</div>
+        <div class="sub">Feel: chest stays over the ball until after impact.</div>
+        <div style="flex:1"></div>
+        <div class="sub" style="margin-bottom:8px">3 slow rehearsals, then 5 balls</div>
+        <div class="row" style="margin-bottom:8px"><div class="btn primary">Start · 5 balls</div></div>
+        <div class="row"><div class="btn ghost">Another drill</div><div class="btn ghost">Not today</div></div>
+      </div>
+      <div class="island"></div><div class="sb"><span>9:41</span><span>●●● ▮</span></div><div class="home"></div>
+    </div>
+    <div class="note"><b>One drill at a time,</b> chosen for the theme; “Another drill” cycles 2–3 alternatives. The demo is a looping two-pose figure, not a video, so it reads at a glance and costs nothing to make per fault. Start resumes Auto.</div>
+  </div>
+
+  <!-- 7 block in progress -->
+  <div class="shot">
+    <div class="label">7 · HITTING WITH A DRILL</div>
+    <div class="phone">
+      <div class="bg" style="background-image:url('../../../media/coaching/range-2026-11-15/swingcoach_007_dtl_20261115_132040/p01.jpg')"></div>
+      <div class="shade"></div>
+      <div class="island"></div><div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="toprow"><span class="pill">240 fps</span><span class="pill">🎧 Coach: words</span></div>
+      <div class="statusline" style="bottom:128px">
+        <span class="pill" style="height:38px;gap:10px">Bag drill <span class="dots"><i class="g"></i><i></i><i class="g"></i><i class="o"></i><i class="o"></i></span></span>
+      </div>
+      <div class="statusline"><span><span class="dot"></span>&nbsp; Swings save automatically</span><span class="pill">17 saved ›</span></div>
+      <div class="tabs"><span>Library</span><span class="on">Capture</span></div>
+      <div class="home"></div>
+    </div>
+    <div class="note"><b>One chip</b> sits with the status line, not over the golfer. A lime dot means the theme's check came back into its zone on that swing. You hear <span style="color:var(--lime)">“Better.”</span> on a lime swing and nothing on the others. After ball 5: <span style="color:var(--lime)">“That's five. Three of five were better. Have a look when you're ready.”</span></div>
+  </div>
+
+  <!-- 8 block result -->
+  <div class="shot">
+    <div class="label">8 · DID IT HELP (EPIC #9)</div>
+    <div class="phone">
+      <div class="fullsheet">
+        <div class="sub">Bag drill · head at impact</div>
+        <div class="title" style="margin:4px 0 16px">Better on 3 of 5</div>
+        <div style="background:#1a1d1b;border-radius:16px;padding:14px;margin-bottom:12px">
+          <div class="sub" style="margin-bottom:8px">Before the drill · last 5</div>
+          <div class="dots" style="margin-bottom:14px"><i class="a"></i><i class="a"></i><i class="g"></i><i class="a"></i><i class="a"></i></div>
+          <div class="sub" style="margin-bottom:8px">With the drill</div>
+          <div class="dots"><i class="g"></i><i class="a"></i><i class="g"></i><i class="g"></i><i class="a"></i></div>
+        </div>
+        <div class="frame" style="height:150px;background-image:url('../../../media/coaching/range-2026-11-15/swingcoach_007_dtl_20261115_132040/p07.jpg');background-position:40% 26%;background-size:200%"><span class="fcap" style="color:var(--lime)">Best of the block · tap to compare</span></div>
+        <div class="sub" style="margin:14px 0 8px">How did it feel?</div>
+        <div class="seg" style="margin-bottom:14px"><span>Better</span><span class="on">Same</span><span>Worse</span></div>
+        <div style="flex:1"></div>
+        <div class="row" style="margin-bottom:8px"><div class="btn primary">5 more</div><div class="btn">Try another</div></div>
+        <div class="row"><div class="btn ghost">Back to normal hitting</div></div>
+      </div>
+      <div class="island"></div><div class="sb"><span>9:41</span><span>●●● ▮</span></div><div class="home"></div>
+    </div>
+    <div class="note"><b>Two answers, kept apart:</b> what the camera measured (dots) and what you felt (one tap, optional). Both are saved with the session, so over weeks the app learns which drills move <i>your</i> numbers.</div>
+  </div>
+
+  <!-- 9 session end -->
+  <div class="shot">
+    <div class="label">9 · SESSION END (LIBRARY → SESSION)</div>
+    <div class="phone">
+      <div class="fullsheet" style="padding-top:46px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span style="font-weight:700">Session coaching</span><span style="color:var(--lime);font-weight:700">Done</span></div>
+        <div style="background:#1a1d1b;border-radius:16px;padding:14px;margin-bottom:12px">
+          <div class="sub">Worked on</div>
+          <div class="title" style="font-size:17px;margin:2px 0 10px">Head at impact · bag drill</div>
+          <svg viewBox="0 0 250 80" style="width:100%;height:80px">
+            <rect x="120" y="0" width="80" height="80" fill="#d8f36a12"/>
+            <text x="124" y="12" fill="#d8f36a" font-size="9" font-weight="700">DRILL</text>
+            <line x1="0" y1="40" x2="250" y2="40" stroke="#34c75966" stroke-dasharray="3 3"/>
+            <g fill="#ffb020"><circle cx="8" cy="20" r="4"/><circle cx="22" cy="16" r="4"/><circle cx="36" cy="24" r="4"/><circle cx="50" cy="18" r="4"/><circle cx="64" cy="28" r="4"/><circle cx="78" cy="14" r="4"/><circle cx="92" cy="22" r="4"/><circle cx="106" cy="19" r="4"/></g>
+            <g><circle cx="128" cy="44" r="4" fill="#d8f36a"/><circle cx="142" cy="26" r="4" fill="#ffb020"/><circle cx="156" cy="46" r="4" fill="#d8f36a"/><circle cx="170" cy="42" r="4" fill="#d8f36a"/><circle cx="184" cy="30" r="4" fill="#ffb020"/></g>
+            <g><circle cx="208" cy="36" r="4" fill="#ffb020"/><circle cx="222" cy="44" r="4" fill="#d8f36a"/><circle cx="236" cy="27" r="4" fill="#ffb020"/></g>
+          </svg>
+          <div class="sub">Head at impact, every swing. Under the dashed line is in zone.</div>
+        </div>
+        <div style="background:#1a1d1b;border-radius:16px;padding:14px;margin-bottom:12px">
+          <div class="sub">Take home</div>
+          <div style="font-weight:700;margin:3px 0 4px">Bag drill, no ball</div>
+          <div class="sub">10 slow swings a day. Felt: same.</div>
+        </div>
+        <div class="sub" style="padding:0 4px">Then the existing review below: 7 of 11 good, what kept happening, swings…</div>
+      </div>
+      <div class="island"></div><div class="sb"><span>9:41</span><span>●●● ▮</span></div><div class="home"></div>
+    </div>
+    <div class="note"><b>Adds</b> one card to the top of today's session review: what you worked on and whether it moved, with the drill block shaded. The take-home line carries the drill to the next session, which opens with “Last time: bag drill. Keep going?”</div>
+  </div>
+
+  <!-- 10 settings -->
+  <div class="shot">
+    <div class="label">10 · SETTINGS: COACH IN YOUR EARS (#90)</div>
+    <div class="phone">
+      <div class="fullsheet" style="padding-top:50px">
+        <div class="title" style="margin-bottom:8px">Coach</div>
+        <div class="setrow"><div class="k">In your ears</div><div class="seg"><span>Off</span><span>Sounds</span><span class="on">Words</span></div><div class="h">Words: a few words when something repeats or gets better. Music dips while it speaks.</div></div>
+        <div class="setrow"><div class="k">Tell me when</div><div class="seg"><span>Every swing</span><span class="on">It repeats</span><span>I walk back</span></div><div class="h">“It repeats” uses the session theme: 4 swings and half the session.</div></div>
+        <div class="setrow"><div class="k">Pause Auto when I walk back</div><div class="seg"><span class="on">On</span><span>Off</span></div></div>
+        <div class="setrow" style="border:0"><div class="k">Drills</div><div class="seg"><span class="on">Suggest</span><span>Never</span></div><div class="h">Off keeps the app to what it measured.</div></div>
+        <div style="margin-top:10px;display:flex;align-items:center;gap:10px"><span class="wave"><i></i><i></i><i></i><i></i></span><span class="sub">Play a sample</span></div>
+      </div>
+      <div class="island"></div><div class="sb"><span>9:41</span><span>●●● ▮</span></div><div class="home"></div>
+    </div>
+    <div class="note">Defaults lean quiet. <b>Sounds</b> is the fallback for golfers without earphones: the phone speaker can carry a tick 3 m, not a sentence.</div>
+  </div>
+</div>
+
+<h2 id="audio">Audio script</h2>
+<p>Everything the app says, and when it stays quiet. Spoken about 1.5 s after impact (positions take 0.8 s, the first reading about 1 s), while you're watching the ball, and always finished before your next address. Music dips only while it speaks.</p>
+<table>
+  <tr><th style="width:28%">Moment</th><th>What you hear</th></tr>
+  <tr><td>First address, camera off</td><td><q>Phone's a bit low. Raise it a hand-span.</q> Then, once it passes: a rising two-note chime.</td></tr>
+  <tr><td>Camera moved mid-session</td><td><q>Camera moved. Club checks paused.</q></td></tr>
+  <tr><td>Any swing saved</td><td>A soft tick. That's all.</td></tr>
+  <tr><td>Good swing</td><td class="quiet">Tick only.</td></tr>
+  <tr><td>One-off fault</td><td class="quiet">Tick only.</td></tr>
+  <tr><td>A theme appears for the first time</td><td><q>Something's repeating: your head's staying high at impact. Have a look when you're ready.</q></td></tr>
+  <tr><td>The same theme continues</td><td class="quiet">Nothing. It said it once.</td></tr>
+  <tr><td>Theme goes away on its own</td><td><q>That's better: head's dropping at impact now.</q> (the existing “that's better” rule)</td></tr>
+  <tr><td>During a drill block, swing better</td><td><q>Better.</q></td></tr>
+  <tr><td>During a drill block, not better</td><td class="quiet">Tick only. Never “wrong”.</td></tr>
+  <tr><td>Drill block done</td><td><q>That's five. Three of five were better. Have a look when you're ready.</q></td></tr>
+  <tr><td>Short swing, chip, not judged</td><td class="quiet">Tick only.</td></tr>
+  <tr><td>Asked by voice (later, #90)</td><td>You: <q>What happened there?</q> App: the last swing's finding in one line, or <q>That one was good.</q></td></tr>
+</table>
+
+<h2 id="alts">The walk-back moment: two directions</h2>
+<div class="alts">
+  <div class="alt pick">
+    <span class="tag">My pick</span>
+    <h3 style="margin-top:10px">A. The phone notices you walked back</h3>
+    <p>Auto watches for you leaving the mat toward the camera (you grow large in the frame, then leave the bottom of it). It pauses itself and starts looping the theme's clearest swing with the drawing, card underneath (screen 3). Walk back to the mat and it re-arms.</p>
+    <p><b>Why:</b> zero taps with a club in your hand, and the screen is already on the right thing when you arrive. <b>Risk:</b> the detection is new; a false pause costs a swing. Fallback is a big tap target and the setting to turn it off.</p>
+  </div>
+  <div class="alt">
+    <h3>B. Nothing changes until you tap</h3>
+    <p>Auto keeps running. The recap card already on the camera screen gets a “Why, and what to try” button. You walk over, tap it, Auto pauses.</p>
+    <p><b>Why:</b> no new detection, buildable now on what exists. <b>Cost:</b> the camera keeps recording you standing at the phone, and the card you see is whatever the last recap said, which may be 4 swings old.</p>
+    <p>B is a fine first step that A builds on: build B, then add the auto-pause.</p>
+  </div>
+</div>
+
+<h2 id="decisions">Decisions for you</h2>
+<div class="decisions">
+  <div class="dec"><b>Sound is the only mid-session channel,</b> and it defaults to “Words, when it repeats”.<div class="alt-no">Rejected: a voice after every swing (you'd tune it out by swing 10), and silence until you walk back (you'd never know when walking back is worth it).</div></div>
+  <div class="dec"><b>The app starts giving instructions,</b> but only inside the opt-in “Try this” step. Findings stay past tense (“Head stayed high”), and drills are clearly a suggestion. Today's rule says coaching is observation, not instruction, so this changes it.<div class="alt-no">Rejected: drills mixed into the finding text (“Keep your head down”), which blurs what was measured with what's advised.</div></div>
+  <div class="dec"><b>Drills are a fixed, hand-written set:</b> 2–3 per fault, sourced from the 145 coaching records, each a two-pose figure and two sentences.<div class="alt-no">Rejected: a drill generated per swing (needs a model or server, and can't be checked) and coach videos (licensing, and too long to watch at a range).</div></div>
+  <div class="dec"><b>Practice runs in 5-ball blocks</b> scored on the theme's one check, against your 5 swings before it.<div class="alt-no">Rejected: open-ended “working on” with no end. Without a block there's no before/after to show.</div></div>
+  <div class="dec"><b>“Did it help” is two separate records:</b> measured (dots) and felt (one optional tap). They're never merged into one score.<div class="alt-no">Rejected: measured only (misses the feel, which matters to golfers) and felt only (not checkable).</div></div>
+  <div class="dec"><b>The camera check speaks but doesn't block.</b> Auto records with a failing camera; only the club checks wait.<div class="alt-no">Rejected: refusing to arm until the camera passes. That's annoying on a busy range, and the body checks are still worth having.</div></div>
+</div>
+
+</div>
+<script>
+// Storyboard scenes: tripod + phone on the left, mat on the right, golfer where the panel needs them.
+const P=[
+ {t:'Set the tripod',g:'phone',c:'Phone on the tripod behind the mat, lens about level with where your hands will be. Open Capture; Auto arms.',say:'',q:''},
+ {t:'Take address',g:'address',c:'Auto reads your address. If the phone is off your hand line it says so once.',say:'“Phone\'s a bit low. Raise it a hand-span.”',warn:true},
+ {t:'Fix it, hit',g:'swing',c:'You raise it, take address again and hit. A two-note chime: club checks are on. Then just hit balls.',say:'chime ✓'},
+ {t:'Hitting',g:'swing',c:'Every swing saved and coached on the phone. Good swings and one-offs: a tick, nothing else.',say:'tick',quiet:true},
+ {t:'Something repeats',g:'follow',c:'The 4th swing in 5 with the head staying high. The app says it once.',say:'“Something\'s repeating: your head\'s staying high at impact. Have a look when you\'re ready.”'},
+ {t:'Walk back',g:'walk',c:'Whenever you like. As you walk toward the phone, Auto pauses and starts looping the clearest swing with its drawing.',say:''},
+ {t:'Look, understand',g:'atphone',c:'Your swing against your best one today, then a 4-step “why” chain. About 20 seconds.',say:''},
+ {t:'Pick a drill',g:'atphone',c:'One drill, a looping figure, two sentences. Start a 5-ball block.',say:''},
+ {t:'Rehearse, hit 5',g:'drill',c:'Three slow rehearsals, then 5 balls. On swings that are better:',say:'“Better.”'},
+ {t:'Did it help?',g:'walk',c:'After 5 the app tells you, and the screen shows before vs during. One optional tap for how it felt.',say:'“That\'s five. Three of five were better.”'},
+ {t:'Keep going or move on',g:'swing',c:'5 more, another drill, or normal hitting. The drill block stays shaded in the session.',say:'',q:''},
+ {t:'Pack up',g:'phone',c:'Session review leads with what you worked on and whether it moved. Next session opens with “Last time: bag drill.”',say:''}
+];
+function golfer(kind){
+  const s='stroke="#e9ece9" stroke-width="4" stroke-linecap="round" fill="none"';
+  const club='stroke="#d8f36a" stroke-width="2.5" stroke-linecap="round"';
+  switch(kind){
+    case 'address': return `<g ${s}><circle cx="190" cy="58" r="7" fill="#e9ece9" stroke="none"/><path d="M186 66 L172 92 L176 122"/><path d="M172 92 L168 122"/><path d="M182 74 L196 96"/></g><line x1="196" y1="96" x2="214" y2="124" ${club}/>`;
+    case 'swing': return `<g ${s}><circle cx="186" cy="56" r="7" fill="#e9ece9" stroke="none"/><path d="M184 64 L176 92 L180 122"/><path d="M176 92 L168 122"/><path d="M180 72 L166 56 L160 44"/></g><line x1="160" y1="44" x2="140" y2="34" ${club}/>`;
+    case 'follow': return `<g ${s}><circle cx="182" cy="50" r="7" fill="#e9ece9" stroke="none"/><path d="M182 58 L180 92 L184 122"/><path d="M180 92 L172 122"/><path d="M182 66 L200 54 L206 42"/></g><line x1="206" y1="42" x2="222" y2="30" ${club}/>`;
+    case 'walk': return `<g ${s}><circle cx="110" cy="54" r="7" fill="#e9ece9" stroke="none"/><path d="M110 62 L110 92 L100 122"/><path d="M110 92 L120 122"/><path d="M110 70 L100 88"/></g><path d="M150 100 L132 100 M138 94 L130 100 L138 106" stroke="#d8f36a" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+    case 'atphone': return `<g ${s}><circle cx="78" cy="52" r="7" fill="#e9ece9" stroke="none"/><path d="M78 60 L80 92 L74 122"/><path d="M80 92 L86 122"/><path d="M78 68 L62 74"/></g>`;
+    case 'drill': return `<rect x="160" y="74" width="7" height="50" rx="3" fill="#59605a"/><g ${s}><circle cx="190" cy="58" r="7" fill="#e9ece9" stroke="none"/><path d="M186 66 L172 92 L176 122"/><path d="M172 92 L168 122"/><path d="M182 74 L196 96"/></g><line x1="196" y1="96" x2="214" y2="124" ${club}/>`;
+    default: return '';
+  }
+}
+function scene(p,i){
+  const screenColor = (p.g==='walk'||p.g==='atphone') ? '#d8f36a' : '#2a2f2b';
+  return `<svg class="scene" viewBox="0 0 260 140" role="img" aria-label="${p.t}">
+    <rect x="0" y="122" width="260" height="18" fill="#1f2a22"/>
+    <rect x="140" y="118" width="100" height="6" rx="2" fill="#2f6b3b"/>
+    <g stroke="#6b726c" stroke-width="2.5" stroke-linecap="round"><line x1="40" y1="70" x2="28" y2="124"/><line x1="40" y1="70" x2="52" y2="124"/><line x1="40" y1="70" x2="40" y2="124"/></g>
+    <rect x="31" y="42" width="18" height="30" rx="4" fill="#0c0f0d" stroke="#8a918b" stroke-width="1.5"/>
+    <rect x="27" y="48" width="4" height="18" rx="1" fill="${screenColor}"/>
+    ${golfer(p.g)}
+    ${p.say ? `<g><rect x="${p.g==='atphone'?120:196}" y="8" width="52" height="20" rx="10" fill="${p.warn?'#ffb020':'#d8f36a'}" opacity=".9"/><text x="${p.g==='atphone'?146:222}" y="22" text-anchor="middle" font-size="11" font-weight="800" fill="#000">${p.quiet?'tick':'🎧'}</text></g>` : ''}
+  </svg>`;
+}
+document.getElementById('board').innerHTML=P.map((p,i)=>`<div class="panel">${scene(p,i)}<div class="cap"><div class="n">${String(i+1).padStart(2,'0')}</div><div class="t">${p.t}</div>${p.c}${p.say?`<span class="say ${p.quiet?'quiet':''}">${p.say.startsWith('“')?'🎧 '+p.say:p.say}</span>`:''}</div></div>`).join('');
+</script>
+</body></html>
