@@ -1,0 +1,3330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SwingCoach — Range Coaching UX Concept</title>
+<style>
+:root {
+  /* Presentation studio tokens */
+  --bg: #0b0d0c;
+  --surface: #131614;
+  --surface-2: #1a1e1b;
+  --line: #262b28;
+  --line-strong: #353c38;
+  --fg: #f0f2ee;
+  --muted: #98a09a;
+  --dim: #6f7771;
+
+  /* Exact SwingCoach iOS Theme.swift tokens */
+  --lime: #d8f36a;
+  --lime-dim: rgba(216, 243, 106, 0.16);
+  --green: #3ddb6e;
+  --amber: #ffbf29;
+  --red: #ff5445;
+  --neutral: #808080;
+
+  --chrome-fill: rgba(41, 41, 41, 0.80);
+  --chrome-edge: rgba(255, 255, 255, 0.20);
+  --panel: rgba(18, 18, 18, 0.92);
+  --panel-edge: rgba(255, 255, 255, 0.13);
+  --solid-panel: #1a1a1a;
+  --sheet-bg: #171717;
+  --card-s1: #1c1c1e;
+  --card-s2: #28282b;
+  --sep: rgba(255, 255, 255, 0.11);
+  --help-dark: #9c9ca2;
+  --sec-head-dark: #ccccd1;
+  --secondary-on-panel: rgba(255, 255, 255, 0.85);
+
+  --sf: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; background: var(--bg); color: var(--fg); }
+body {
+  margin: 0;
+  font-family: var(--sf);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+  padding-bottom: 120px;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: inherit;
+}
+button:focus-visible, a:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+a { color: inherit; text-decoration: none; }
+
+/* ---------- Top nav ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: rgba(11, 13, 12, 0.88);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-inner {
+  max-width: 1420px;
+  margin: 0 auto;
+  padding: 12px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+.brand-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 12px rgba(216, 243, 106, 0.45);
+}
+.brand span { color: var(--muted); font-weight: 500; }
+.nav-links {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.nav-links a {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+  padding: 6px 11px;
+  border-radius: 999px;
+  transition: background .15s, color .15s;
+}
+.nav-links a:hover { background: var(--surface-2); color: var(--fg); }
+
+/* ---------- Page container & headers ---------- */
+.wrap {
+  max-width: 1420px;
+  margin: 0 auto;
+  padding: 0 28px;
+}
+.hero {
+  padding: 54px 0 38px;
+  border-bottom: 1px solid var(--line);
+}
+.eyebrow {
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--lime);
+  margin-bottom: 12px;
+}
+.hero h1 {
+  font-size: clamp(28px, 3.6vw, 44px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  margin: 0 0 14px;
+  max-width: 24ch;
+}
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: end;
+}
+.hero-lede {
+  font-size: 15.5px;
+  color: var(--muted);
+  margin: 0;
+  max-width: 64ch;
+  line-height: 1.58;
+}
+.hero-lede b { color: var(--fg); font-weight: 600; }
+.principles-strip {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.principle-pill {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 11px 13px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.principle-pill strong {
+  display: block;
+  color: var(--fg);
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+section {
+  padding: 54px 0 0;
+}
+.sec-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+.sec-head h2 {
+  font-size: clamp(21px, 2.2vw, 28px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  margin: 0 0 5px;
+}
+.sec-head p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+  max-width: 68ch;
+}
+.tag-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+  color: var(--muted);
+}
+.tag-pill.rec {
+  background: var(--lime-dim);
+  border-color: rgba(216, 243, 106, 0.45);
+  color: var(--lime);
+}
+
+/* ---------- Storyboard (Horizontal left-to-right rail) ---------- */
+.sb-rail-wrap {
+  position: relative;
+  margin: 0 -28px;
+  padding: 0 28px;
+}
+.sb-rail {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  padding: 6px 2px 18px;
+  scroll-snap-type: x proximity;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.sb-rail::-webkit-scrollbar { height: 7px; }
+.sb-rail::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 99px; }
+.sb-card {
+  flex: 0 0 258px;
+  scroll-snap-align: start;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: border-color .18s, transform .18s;
+  text-align: left;
+}
+.sb-card:hover {
+  border-color: rgba(216, 243, 106, 0.55);
+  transform: translateY(-2px);
+}
+.sb-scene {
+  height: 150px;
+  background: #0d100e;
+  border-bottom: 1px solid var(--line);
+  position: relative;
+  overflow: hidden;
+}
+.sb-scene svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.sb-num {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(11, 13, 12, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--fg);
+}
+.sb-where {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(11, 13, 12, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--muted);
+}
+.sb-where.tripod { color: var(--lime); border-color: rgba(216, 243, 106, 0.35); }
+.sb-body {
+  padding: 12px 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+.sb-title {
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--fg);
+  line-height: 1.25;
+}
+.sb-caption {
+  font-size: 12.2px;
+  color: var(--muted);
+  line-height: 1.42;
+  margin: 0;
+}
+.sb-caption b { color: var(--fg); font-weight: 600; }
+.sb-meta {
+  margin-top: auto;
+  padding-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--dim);
+}
+.sb-jump { color: var(--lime); font-weight: 600; }
+
+/* ---------- Chapter layouts for High-Fi Mockups ---------- */
+.chapter {
+  margin-top: 42px;
+  padding-top: 34px;
+  border-top: 1px solid var(--line);
+}
+.chapter-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+.chapter-num {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--lime);
+  margin-bottom: 4px;
+}
+.chapter-header h3 {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.chapter-header p {
+  font-size: 13.5px;
+  color: var(--muted);
+  margin: 5px 0 0;
+  max-width: 72ch;
+}
+
+.mockup-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 32px;
+  align-items: start;
+}
+.mockup-row.two-col {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.mockup-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.mockup-head {
+  width: 100%;
+  max-width: 393px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mockup-head-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mockup-head h4 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.mockup-head p {
+  margin: 0;
+  font-size: 12.8px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.ctrl-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.ctrl-btn {
+  font-size: 12px;
+  font-weight: 550;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+  color: var(--muted);
+  transition: all .15s;
+}
+.ctrl-btn:hover { color: var(--fg); border-color: #4a524d; }
+.ctrl-btn.on {
+  background: var(--fg);
+  color: #111;
+  border-color: var(--fg);
+  font-weight: 650;
+}
+.ctrl-btn.lime {
+  background: var(--lime);
+  color: #111;
+  border-color: var(--lime);
+  font-weight: 650;
+}
+
+.mockup-notes {
+  width: 100%;
+  max-width: 393px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 13px 15px;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.mockup-notes b { color: var(--fg); font-weight: 600; }
+.mockup-notes ul { margin: 6px 0 0; padding-left: 17px; }
+.mockup-notes li { margin-bottom: 4px; }
+
+/* ---------- iPhone 393x852 Frame ---------- */
+.phone-shell {
+  width: 100%;
+  max-width: 393px;
+  aspect-ratio: 393 / 852;
+  position: relative;
+}
+.phone {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 393px;
+  height: 852px;
+  transform-origin: 0 0;
+  border-radius: 52px;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+  font-family: var(--sf);
+  box-shadow: 0 0 0 7px #070807, 0 0 0 8.5px #2f3330, 0 26px 60px rgba(0, 0, 0, 0.55);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.phone * { box-sizing: border-box; }
+.p-status {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 54px;
+  padding: 14px 28px 0 32px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 650;
+  z-index: 40;
+  pointer-events: none;
+  color: #fff;
+}
+.p-island {
+  position: absolute;
+  top: 11px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 122px;
+  height: 35px;
+  border-radius: 20px;
+  background: #000;
+}
+.p-sys {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.p-home {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 136px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.88);
+  z-index: 45;
+  pointer-events: none;
+}
+
+/* ---------- Exact iOS SwingCoach UI Components inside phone ---------- */
+.ios-viewfinder {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #0d120f;
+}
+.ios-viewfinder > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.ios-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.52) 0%,
+    rgba(0, 0, 0, 0.08) 18%,
+    rgba(0, 0, 0, 0) 44%,
+    rgba(0, 0, 0, 0.14) 68%,
+    rgba(0, 0, 0, 0.78) 88%,
+    rgba(0, 0, 0, 0.92) 100%
+  );
+}
+.ios-tabs {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 82px;
+  padding: 8px 32px 24px;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  background: rgba(18, 18, 18, 0.86);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-top: 0.5px solid rgba(255, 255, 255, 0.14);
+  z-index: 25;
+}
+.ios-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #8e8e93;
+  min-width: 72px;
+}
+.ios-tab.on { color: var(--lime); }
+.ios-tab svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Capture top chips */
+.ios-cap-top {
+  position: absolute;
+  top: 62px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 20;
+}
+.ios-chip {
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.48);
+  border: 0.5px solid rgba(255, 255, 255, 0.18);
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+}
+.ios-chip.active-menu {
+  border-color: rgba(216, 243, 106, 0.6);
+  background: rgba(26, 26, 26, 0.92);
+}
+.ios-chip .mono { font-variant-numeric: tabular-nums; }
+.ios-chip-right { margin-left: auto; }
+
+/* Capture bottom bar (above tabs) */
+.ios-cap-bottom {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 94px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  z-index: 20;
+}
+.ios-auto-status {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ios-auto-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.ios-rec-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff453a;
+  box-shadow: 0 0 8px rgba(255, 69, 58, 0.7);
+}
+.ios-auto-sub {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.76);
+  padding-left: 14px;
+}
+.ios-saved-pill {
+  height: 44px;
+  padding: 5px 12px 5px 5px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.48);
+  border: 0.5px solid rgba(255, 255, 255, 0.18);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ios-mini-thumb {
+  width: 26px;
+  height: 34px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #232a25;
+  border: 0.5px solid rgba(255, 255, 255, 0.48);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Solid panel over camera (Theme.swift: solidPanel #1a1a1a, radius 16) */
+.ios-solid-panel {
+  background: var(--solid-panel);
+  border: 0.5px solid var(--panel-edge);
+  border-radius: 16px;
+  padding: 12px 14px;
+  color: #fff;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+.ios-float-slot {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 152px;
+  z-index: 22;
+}
+
+/* Buttons (PanelButtonStyle: 44pt min height, 14px radius) */
+.ios-btn {
+  height: 44px;
+  border-radius: 14px;
+  padding: 0 14px;
+  font-size: 15px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  transition: opacity .15s;
+}
+.ios-btn:active { opacity: 0.72; }
+.ios-btn.lime {
+  background: var(--lime);
+  color: #000;
+}
+.ios-btn.subtle {
+  background: rgba(255, 255, 255, 0.09);
+  border: 0.5px solid rgba(255, 255, 255, 0.14);
+}
+.ios-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Exact CoachingLevelBadge (shapes ONLY, NEVER numerals) */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  flex: none;
+  color: #000;
+  font-weight: 800;
+  line-height: 1;
+}
+.badge.s20 { width: 20px; height: 20px; font-size: 11px; }
+.badge.s24 { width: 24px; height: 24px; font-size: 12px; }
+.badge.s26 { width: 26px; height: 26px; font-size: 13px; }
+.badge.s30 { width: 30px; height: 30px; font-size: 15px; }
+.badge.g { background: var(--green); }
+.badge.a { background: var(--amber); }
+.badge.r { background: var(--red); }
+.badge.n { background: var(--neutral); }
+.badge.empty {
+  background: transparent;
+  border: 1.5px dashed rgba(255, 255, 255, 0.3);
+  color: transparent;
+}
+.badge.active-slot {
+  box-shadow: 0 0 0 2.5px #fff;
+}
+
+.level-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px 2px 3px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.level-pill.r { background: rgba(255, 84, 69, 0.16); border: 1px solid rgba(255, 84, 69, 0.55); color: var(--red); }
+.level-pill.a { background: rgba(255, 191, 41, 0.16); border: 1px solid rgba(255, 191, 41, 0.55); color: var(--amber); }
+.level-pill.g { background: rgba(61, 219, 110, 0.16); border: 1px solid rgba(61, 219, 110, 0.55); color: var(--green); }
+
+/* Horizon guide lines for camera setup */
+.horizon-guide {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  pointer-events: none;
+  z-index: 12;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 14px;
+}
+.horizon-tick {
+  width: 34px;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
+  border-radius: 2px;
+}
+.horizon-label {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.65);
+  border: 0.5px solid rgba(255, 255, 255, 0.24);
+  color: #fff;
+}
+
+/* Popover menu on Capture */
+.ios-popover {
+  position: absolute;
+  top: 104px;
+  left: 16px;
+  width: 248px;
+  background: rgba(34, 34, 36, 0.96);
+  backdrop-filter: blur(22px);
+  border: 0.5px solid rgba(255, 255, 255, 0.18);
+  border-radius: 16px;
+  overflow: hidden;
+  z-index: 35;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.7);
+}
+.ios-pop-sec {
+  padding: 7px 14px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--help-dark);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.ios-pop-row {
+  padding: 10px 14px;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 0.5px solid rgba(255, 255, 255, 0.08);
+}
+.ios-pop-row.first { border-top: 0; }
+.ios-pop-row.chk { color: #fff; font-weight: 600; }
+.ios-pop-row .sub { display: block; font-size: 11.5px; color: var(--help-dark); font-weight: 400; }
+
+/* Earphone floating toast preview inside phone */
+.ear-pill {
+  position: absolute;
+  top: 108px;
+  left: 16px;
+  right: 16px;
+  z-index: 28;
+  background: rgba(20, 22, 21, 0.94);
+  border: 1px solid rgba(216, 243, 106, 0.42);
+  border-radius: 14px;
+  padding: 9px 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+}
+.ear-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--lime-dim);
+  color: var(--lime);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  margin-top: 1px;
+}
+.ear-text {
+  font-size: 12.2px;
+  line-height: 1.38;
+  color: #fff;
+}
+.ear-text b {
+  display: block;
+  font-size: 11px;
+  color: var(--lime);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 1px;
+}
+
+/* Full dark sheet screens (Direction A, Compare, Session Coaching) */
+.ios-sheet-page {
+  position: absolute;
+  inset: 0;
+  background: #0d0d0f;
+  display: flex;
+  flex-direction: column;
+  color: #fff;
+}
+.ios-nav {
+  padding: 58px 16px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 0.5px solid rgba(255, 255, 255, 0.1);
+  background: rgba(13, 13, 15, 0.96);
+  flex: none;
+}
+.ios-nav-title {
+  font-size: 16px;
+  font-weight: 650;
+  text-align: center;
+}
+.ios-nav-btn {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--lime);
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.ios-nav-btn.muted { color: #fff; font-weight: 500; }
+.ios-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 16px 24px;
+  scrollbar-width: none;
+}
+.ios-scroll::-webkit-scrollbar { display: none; }
+.ios-sticky-cta {
+  padding: 10px 16px 32px;
+  background: linear-gradient(to top, #0d0d0f 75%, rgba(13, 13, 15, 0));
+  border-top: 0.5px solid rgba(255, 255, 255, 0.08);
+  flex: none;
+}
+
+.ios-card {
+  background: var(--card-s1);
+  border: 0.5px solid rgba(255, 255, 255, 0.09);
+  border-radius: 16px;
+  padding: 13px 14px;
+  margin-bottom: 11px;
+}
+.ios-sec-label {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--sec-head-dark);
+  margin: 0 0 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ios-h3 {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  margin: 0;
+}
+.ios-body {
+  font-size: 14px;
+  line-height: 1.42;
+  color: rgba(255, 255, 255, 0.9);
+  margin: 0;
+}
+.ios-cap {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--help-dark);
+  margin: 0;
+}
+
+/* Direction B: Full-screen player + tabbed step card */
+.player-top {
+  position: absolute;
+  top: 58px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 20;
+}
+.p-chrome-pill {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--chrome-fill);
+  border: 1px solid var(--chrome-edge);
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.p-chrome-circ {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--chrome-fill);
+  border: 1px solid var(--chrome-edge);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+.player-rail {
+  position: absolute;
+  right: 12px;
+  top: 112px;
+  z-index: 20;
+  background: var(--chrome-fill);
+  border: 1px solid var(--chrome-edge);
+  border-radius: 22px;
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+}
+.rail-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  width: 40px;
+}
+.player-bottom-stack {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 24px;
+  z-index: 24;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.step-card {
+  background: var(--panel);
+  border: 0.5px solid var(--panel-edge);
+  border-radius: 20px;
+  padding: 10px 13px 11px;
+  backdrop-filter: blur(14px);
+}
+.step-seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 2px;
+  margin-bottom: 9px;
+}
+.step-seg button {
+  height: 30px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.72);
+  text-align: center;
+}
+.step-seg button.on {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+.pose-strip {
+  height: 46px;
+  border-radius: 23px;
+  background: rgba(18, 18, 18, 0.84);
+  border: 0.5px solid rgba(255, 255, 255, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+}
+.pose-chip {
+  width: 31px;
+  height: 36px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.7);
+  position: relative;
+}
+.pose-chip.on {
+  background: #fff;
+  color: #000;
+}
+.pose-pip {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  position: absolute;
+  top: 2px;
+}
+
+/* Comparison Matrix */
+.compare-box {
+  margin-top: 26px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+}
+.compare-box table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.2px;
+}
+.compare-box th, .compare-box td {
+  padding: 13px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.compare-box tr:last-child td { border-bottom: 0; }
+.compare-box th {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--muted);
+  background: var(--surface-2);
+}
+.compare-box td:first-child { font-weight: 600; color: var(--fg); width: 20%; }
+.compare-box td { color: var(--muted); }
+.compare-box td b { color: var(--fg); font-weight: 600; }
+
+/* Audio Script Section */
+.audio-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 0.95fr);
+  gap: 22px;
+  align-items: start;
+}
+.script-list {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+}
+.script-item {
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: 155px minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: start;
+}
+.script-item:last-child { border-bottom: 0; }
+.script-when {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--fg);
+}
+.script-when small {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.script-line {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: #fff;
+  line-height: 1.42;
+}
+.script-line .chime {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 650;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--lime-dim);
+  color: var(--lime);
+  margin-right: 6px;
+  vertical-align: 1px;
+}
+.script-sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 5px;
+}
+.speak-btn {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.speak-btn:hover { border-color: var(--lime); color: var(--lime); }
+
+.silence-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 18px 20px;
+}
+.silence-card h3 {
+  margin: 0 0 10px;
+  font-size: 15.5px;
+  font-weight: 650;
+}
+.silence-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.silence-list li {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.45;
+  padding-left: 16px;
+  position: relative;
+}
+.silence-list li::before {
+  content: "—";
+  position: absolute;
+  left: 0;
+  color: var(--dim);
+  font-weight: 700;
+}
+.silence-list li b { color: var(--fg); font-weight: 600; }
+
+.duck-note {
+  margin-top: 14px;
+  padding-top: 13px;
+  border-top: 1px solid var(--line);
+  font-size: 12.2px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.duck-note code {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--fg);
+  background: var(--surface-2);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+/* Decisions for the Owner */
+.decisions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 16px;
+}
+.dec-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dec-num {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--lime);
+}
+.dec-card h3 {
+  margin: 2px 0 0;
+  font-size: 16.5px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+.dec-choice {
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  padding: 11px 13px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--fg);
+}
+.dec-choice span {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--lime);
+  margin-bottom: 3px;
+}
+.dec-alt {
+  font-size: 12.8px;
+  line-height: 1.48;
+  color: var(--muted);
+}
+.dec-alt b { color: var(--fg); font-weight: 600; }
+
+/* Responsive */
+@media (max-width: 960px) {
+  .hero-grid, .audio-grid, .mockup-row.two-col { grid-template-columns: 1fr; }
+  .script-item { grid-template-columns: 1fr; gap: 8px; }
+}
+@media (max-width: 600px) {
+  .wrap { padding: 0 16px; }
+  .topbar-inner { padding: 10px 16px; }
+  .sb-rail-wrap { margin: 0 -16px; padding: 0 16px; }
+  .principles-strip { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<nav class="topbar" aria-label="Concept sections">
+  <div class="topbar-inner">
+    <div class="brand">
+      <i class="brand-dot"></i>
+      SwingCoach <span>/ Range Coaching UX Concept</span>
+    </div>
+    <div class="nav-links">
+      <a href="#storyboard">Storyboard (9)</a>
+      <a href="#ch-placement">1. Camera Check</a>
+      <a href="#ch-walkback">2. Walk-Back (A vs B)</a>
+      <a href="#ch-practice">3. Practice Loop</a>
+      <a href="#ch-session">4. Session End</a>
+      <a href="#audio">Audio Script</a>
+      <a href="#decisions">Owner Decisions</a>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="eyebrow">Design Concept · Issues #88, #89, #90, #9 &amp; Placement</div>
+    <div class="hero-grid">
+      <div>
+        <h1>Quiet at the mat. Clear at the tripod.</h1>
+        <p class="hero-lede">
+          When the phone sits on a tripod 3 metres behind you, audio and screen have different jobs.
+          <b>Earphones are the quiet tap on the shoulder</b> — never a lecture between shots.
+          <b>The tripod screen is the 30-second pit stop</b>: one drawing, two lines on why it matters,
+          one sourced feel to carry back to the mat, and honest proof of whether the next 5 swings moved into the zone.
+        </p>
+      </div>
+      <div class="principles-strip">
+        <div class="principle-pill">
+          <strong>Music stays untouched</strong>
+          Zero audio cut on launch or tab switches (#22). Duck only during a 2–4 s cue.
+        </div>
+        <div class="principle-pill">
+          <strong>Say less, measure honestly</strong>
+          Good swings stay silent. Past-tense findings only; no ball-flight or 3D claims.
+        </div>
+        <div class="principle-pill">
+          <strong>Exact SwingCoach tokens</strong>
+          Shapes in badges (<span style="color:var(--green)">✓</span> <span style="color:var(--amber)">!</span> <span style="color:var(--red)">!!</span>), never numbers. Level colours mean level only.
+        </div>
+        <div class="principle-pill">
+          <strong>Real sourced copy</strong>
+          Built from <code>docs/coaching-knowledge/</code> (Jenny Kim, Padraig Harrington, Dom Caminiti).
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= SECTION 1: STORYBOARD ================= -->
+  <section id="storyboard">
+    <div class="sec-head">
+      <div>
+        <h2>Full-Session Storyboard</h2>
+        <p>Nine moments across one real range bucket — from setting the tripod down to walking home. Click any panel to jump to its interactive 393×852 mockup below.</p>
+      </div>
+      <span class="tag-pill">Left → Right · Scrollable</span>
+    </div>
+    <div class="sb-rail-wrap">
+      <div class="sb-rail" id="sbRail"></div>
+    </div>
+  </section>
+
+  <!-- ================= CHAPTER 1: CAMERA PLACEMENT ================= -->
+  <section id="ch-placement" class="chapter">
+    <div class="chapter-header">
+      <div>
+        <div class="chapter-num">Chapter 01 · Tripod Setup &amp; Early Placement Alert</div>
+        <h3>Catch a high camera on Swing 1 — not Swing 40</h3>
+        <p>Right now, held club checks only surface later in Session Coaching. Here, live edge horizon ticks help during setup, and if Swing 1's address frame still fails placement, the golfer gets one quiet earphone whisper plus a dismissible tripod notice. Once fixed (or dismissed), the viewfinder returns to zero clutter.</p>
+      </div>
+    </div>
+
+    <div class="mockup-row two-col">
+      <!-- Screen 1: Camera placement interactive phone -->
+      <div class="mockup-col">
+        <div class="mockup-head">
+          <div class="mockup-head-top">
+            <h4>Screen 1 · Auto Capture &amp; Placement</h4>
+            <span class="tag-pill">Interactive</span>
+          </div>
+          <p>Switch states to see how placement guidance stays out of the centre viewfinder and disappears the moment the tripod passes.</p>
+          <div class="ctrl-bar" id="s1Ctrls">
+            <button class="ctrl-btn" data-s1="setup">Before Swing 1 (Setup)</button>
+            <button class="ctrl-btn on" data-s1="high">After Swing 1 (Too high)</button>
+            <button class="ctrl-btn" data-s1="good">Fixed &amp; Armed</button>
+          </div>
+        </div>
+        <div class="phone-shell"><div class="phone" id="phone-s1"></div></div>
+        <div class="mockup-notes">
+          <b>Design guardrails respected:</b>
+          <ul>
+            <li><b>No coaching colours on camera notices</b> — uses neutral monochrome white/dark slate + viewfinder icon so it never reads as a swing fault level.</li>
+            <li><b>One-time audio whisper</b> after Swing 1 if earphones are connected, never repeated on Swings 2–50.</li>
+            <li><b>Dismissible with "Got it"</b> if the golfer's tripod can't go lower — body checks keep running uninterrupted.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Screen 2: Swing 5 Recap waiting on Capture -->
+      <div class="mockup-col" id="mock-recap">
+        <div class="mockup-head">
+          <div class="mockup-head-top">
+            <h4>Screen 2 · Swing 5 Recap Waiting at Tripod</h4>
+            <span class="tag-pill">Interactive</span>
+          </div>
+          <p>After Swing 5, earphones give a 4-second tap on the shoulder. When the golfer walks back, the recap card is waiting on Capture. Tap the <code>Recap: 5</code> chip to preview the audio setting.</p>
+          <div class="ctrl-bar" id="s2Ctrls">
+            <button class="ctrl-btn on" data-s2="card">Recap card</button>
+            <button class="ctrl-btn" data-s2="menu">Open Recap &amp; Audio menu</button>
+          </div>
+        </div>
+        <div class="phone-shell"><div class="phone" id="phone-s2"></div></div>
+        <div class="mockup-notes">
+          <b>What changed from today's <code>CoachingRecapCard</code>:</b>
+          <ul>
+            <li><b>Primary CTA becomes "See why &amp; try a drill ›"</b> in accent lime (replacing "Compare last 5" as the main door into explanation + drill; "Compare 5" stays one quiet button beside it).</li>
+            <li><b>Audio setting lives inside the existing <code>Recap: 5</code> chip</b> — no extra top-bar chrome over the viewfinder.</li>
+            <li><b>Earphone icon on the chip</b> quietly confirms voice cues are active.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CHAPTER 2: WALK-BACK MOMENT (TWO DIRECTIONS) ================= -->
+  <section id="ch-walkback" class="chapter">
+    <div class="chapter-header">
+      <div>
+        <div class="chapter-num">Chapter 02 · The Walk-Back Review Moment (#88 Why + #89 What to Try)</div>
+        <h3>Two directions for the 30-second tripod pit stop</h3>
+        <p>The golfer has stepped off the mat, club in one hand, and tapped the Swing 5 recap card. Auto pauses and turns the camera off. Both mockups below are interactive — compare our recommended <b>Focus Sheet (Direction A)</b> against an <b>In-Player Tabbed Card (Direction B)</b>.</p>
+      </div>
+    </div>
+
+    <div class="mockup-row two-col">
+      <!-- Direction A: Recommended -->
+      <div class="mockup-col" id="mock-dirA">
+        <div class="mockup-head">
+          <div class="mockup-head-top">
+            <h4>Direction A · Practice Focus Sheet</h4>
+            <span class="tag-pill rec">Recommended</span>
+          </div>
+          <p>One dedicated, glanceable dark sheet: your frame + 5-swing strip → 2 lines on why it matters → 1 sourced drill with a visual cue → sticky lime button to return to Auto.</p>
+          <div class="ctrl-bar">
+            <span style="font-size:11.5px;color:var(--muted)">Try inside phone: tap swing dots, "Another drill", or "Source &amp; limits".</span>
+          </div>
+        </div>
+        <div class="phone-shell"><div class="phone" id="phone-dirA"></div></div>
+        <div class="mockup-notes">
+          <b>Why Direction A is our pick:</b>
+          <ul>
+            <li><b>Built for sun + one hand on a club:</b> Everything needed to understand and pick a feel fits without hunting across sheets or covering the video's knees.</li>
+            <li><b>Pattern-first, not single-shot-first:</b> Shows all 5 swing badges right beside the worst frame so the golfer sees the habit, not an outlier.</li>
+            <li><b>One drill at a time:</b> Matches the owner's rule in <code>docs/coaching-knowledge/README.md</code> ("one focus, one action"). "Another drill" cycles sourced alternatives from Jenny Kim &amp; Padraig Harrington without showing a noisy catalog.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Direction B: Alternative -->
+      <div class="mockup-col" id="mock-dirB">
+        <div class="mockup-head">
+          <div class="mockup-head-top">
+            <h4>Direction B · In-Player Tabbed Breakdown</h4>
+            <span class="tag-pill">Alternative</span>
+          </div>
+          <p>Keeps the golfer inside the existing Swing Player. The bottom <code>StepCard</code> gains three tabs (<code>Finding</code> · <code>Why</code> · <code>Try this</code>) plus a voice breakdown button (#78).</p>
+          <div class="ctrl-bar" id="dirBCtrls">
+            <button class="ctrl-btn" data-dirb="finding">Finding</button>
+            <button class="ctrl-btn on" data-dirb="why">Why</button>
+            <button class="ctrl-btn" data-dirb="try">Try this</button>
+          </div>
+        </div>
+        <div class="phone-shell"><div class="phone" id="phone-dirB"></div></div>
+        <div class="mockup-notes">
+          <b>Trade-offs of Direction B:</b>
+          <ul>
+            <li><b>Pros:</b> Zero new top-level screen; playable full-bleed video stays behind the text; natural stepping stone to Issue #78 (animated voiceover breakdown).</li>
+            <li><b>Cons:</b> When <code>Try this</code> is open, the card grows tall enough to crowd the golfer's lower body on portrait video, and it frames the pit stop around <i>one swing</i> instead of the 5-swing session pattern.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="compare-box">
+      <table>
+        <thead>
+          <tr>
+            <th>Dimension</th>
+            <th>Direction A · Practice Focus Sheet (Pick)</th>
+            <th>Direction B · In-Player Tabbed Card</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Mental model</td>
+            <td><b>Session pattern → Practice plan.</b> You walked back because 4 of 5 swings did the same thing; you leave with one feel for the next 5 balls.</td>
+            <td><b>Single-swing inspection.</b> You walked back to watch Swing 4, with "Why" and "Try this" tucked into its step card.</td>
+          </tr>
+          <tr>
+            <td>Visual crowding</td>
+            <td><b>Zero overlap on the drawing.</b> The 4:5 cropped frame sits in its own clean slot above the explanation and drill diagram.</td>
+            <td><b>Card competes with feet/knees.</b> Adding a drill diagram + feel + CTA over the video pushes the card up into the lower body.</td>
+          </tr>
+          <tr>
+            <td>Path to video &amp; #78</td>
+            <td>Tap the 4:5 frame (or "Open in player") anytime to enter full playback and future #78 voiceover breakdowns.</td>
+            <td>Already inside the player; #78 voiceover plays directly in place with one tap.</td>
+          </tr>
+          <tr>
+            <td>Tripod speed</td>
+            <td><b>~20–30 seconds</b> from tap to walking back to the mat. One clear lime exit: <i>Try this for 5 swings</i>.</td>
+            <td>Requires tapping across 2–3 tabs inside the card before finding the practice CTA.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= CHAPTER 3: PRACTICE LOOP ================= -->
+  <section id="ch-practice" class="chapter">
+    <div class="chapter-header">
+      <div>
+        <div class="chapter-num">Chapter 03 · Return to Mat &amp; "Is It Working?" (Epic #9)</div>
+        <h3>Close the loop: try for 5 swings, compare before &amp; after</h3>
+        <p>Tapping <b>Try this for 5 swings</b> arms Auto immediately with a quiet drill strip at the bottom edge. While hitting, any rep that lands in the green zone gets an immediate soft chime + 2-word confirmation in earphones; misses stay quiet. After Swing 10, the golfer compares Before vs. After on the exact same drawing and records whether the drill helped.</p>
+      </div>
+    </div>
+
+    <div class="mockup-row two-col">
+      <!-- Screen 4: Active Drill Capture -->
+      <div class="mockup-col" id="mock-drill">
+        <div class="mockup-head">
+          <div class="mockup-head-top">
+            <h4>Screen 4 · Auto Capture (Practicing Drill)</h4>
+            <span class="tag-pill">Interactive</span>
+          </div>
+          <p>Hit <b>+ Simulate swing</b> to watch Swings 8 → 9 → 10 fill the 5-swing drill block, hear/see the "In zone" earphone chime, and trigger the check-in card.</p>
+          <div class="ctrl-bar">
+            <button class="ctrl-btn lime" id="simSwingBtn">+ Simulate swing</button>
+            <button class="ctrl-btn" id="resetDrillBtn">Reset to 2 of 5</button>
+          </div>
+        </div>
+        <div class="phone-shell"><div class="phone" id="phone-s4"></div></div>
+        <div class="mockup-notes">
+          <b>Why 5-swing blocks with quiet positive chimes:</b>
+          <ul>
+            <li><b>Immediate reinforcement on good reps:</b> When a feel clicks (Swing 8 lands in zone), hearing a warm tone + <i>"In zone"</i> 1.5 s later links the physical sensation to the result.</li>
+            <li><b>No scolding on misses:</b> Misses stay silent during the 5-swing block — the golfer keeps swinging freely and sees the honest tally after 5 balls.</li>
+            <li><b>Clean viewfinder:</b> Just one compact pill above the bottom status bar; the live golfer remains completely unobstructed.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Screen 5: Did it help? Comparison -->
+      <div class="mockup-col" id="mock-compare">
+        <div class="mockup-head">
+          <div class="mockup-head-top">
+            <h4>Screen 5 · "Did It Help?" Comparison</h4>
+            <span class="tag-pill">Interactive</span>
+          </div>
+          <p>Side-by-side 4:5 frames (same <code>golferRegion</code> crop), session trend with a vertical drill divider, and an honest check-in. Tap <b>Helped</b> or <b>Didn't help</b> inside the phone.</p>
+          <div class="ctrl-bar" id="s5Ctrls">
+            <button class="ctrl-btn on" data-s5="improved">Outcome: Moving into zone</button>
+            <button class="ctrl-btn" data-s5="flat">Outcome: No change yet</button>
+          </div>
+        </div>
+        <div class="phone-shell"><div class="phone" id="phone-s5"></div></div>
+        <div class="mockup-notes">
+          <b>Honest transfer loop (from <code>decision-examples.md</code>):</b>
+          <ul>
+            <li><b>Never overclaims:</b> Says <i>"Moving into the zone (1/5 → 3/5)"</i> or <i>"No change yet (1/5 → 1/5)"</i> — pure 2D measurement, never claiming the swing is "fixed".</li>
+            <li><b>Transfer prompt on "Helped":</b> Offers <i>Hit 5 without the ball</i> (inspired by Ryan Ruffels C04–05: verify transfer without the aid!).</li>
+            <li><b>Instant pivot on "Didn't help":</b> Immediately queues the next sourced alternative (<i>Basket at trail foot</i>) with one tap.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CHAPTER 4: SESSION END ================= -->
+  <section id="ch-session" class="chapter">
+    <div class="chapter-header">
+      <div>
+        <div class="chapter-num">Chapter 04 · Session End &amp; At Home</div>
+        <h3>Everything tried stays in Session Coaching</h3>
+        <p>Later in the Library, <code>SessionCoachingView</code> keeps the exact structure built today, enriched with the drill divider on the trend chart, the golfer's logged outcome, and one zero-equipment home rehearsal.</p>
+      </div>
+    </div>
+
+    <div class="mockup-row two-col">
+      <div class="mockup-col" id="mock-session">
+        <div class="mockup-head">
+          <div class="mockup-head-top">
+            <h4>Screen 6 · Session Coaching (Library)</h4>
+            <span class="tag-pill">Built on SwingCoachingViews.swift</span>
+          </div>
+          <p>Scroll inside the phone to view the summary dots, lead theme + drill record, trend chart with drill marker, and home rehearsal.</p>
+        </div>
+        <div class="phone-shell"><div class="phone" id="phone-s6"></div></div>
+      </div>
+
+      <div class="mockup-col" style="align-items:stretch;justify-content:center;">
+        <div class="mockup-notes" style="max-width:none;padding:22px 24px;">
+          <div class="eyebrow" style="margin-bottom:8px;">Continuity Across the Whole App</div>
+          <h4 style="margin:0 0 10px;font-size:18px;color:var(--fg);">How the new moments plug into existing SwiftUI code</h4>
+          <ul style="font-size:13.5px;line-height:1.6;">
+            <li><b>CaptureView + AutoCoachingViews:</b> Existing <code>Recap: 5</code> chip gains the audio preference picker; <code>CoachingRecapCard</code> promotes <i>See why &amp; try a drill</i>; a lightweight <code>PracticeBlockPill</code> sits in the same bottom stack during an active 5-swing drill.</li>
+            <li><b>CoachingCameraPlacement:</b> Already computes <code>heightAboveHands</code> and <code>offHandLine</code> on P1. Surfaced once after Swing 1 if <code>!passes</code>, plus minimal edge horizon ticks on the viewfinder before Swing 1.</li>
+            <li><b>CoachingFeedback + PracticeBlock model:</b> A new lightweight record on the session stores <code>(themeID, drillID, startSwingIndex, endSwingIndex, outcome: helped | unsure | didntHelp)</code>.</li>
+            <li><b>CoachingTrendChart:</b> Renders the exact same green <code>Good</code> band + per-swing dots, plus one vertical dashed hairline labeled with the drill name at <code>startSwingIndex</code>.</li>
+            <li><b>Knowledge library (145 records):</b> Each fault maps to 2–3 curated, source-attributed drills/feels (range + at-home) with explicit applicability notes tucked behind <i>Source &amp; limits</i>.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SECTION 3: AUDIO SCRIPT ================= -->
+  <section id="audio" class="chapter">
+    <div class="sec-head">
+      <div>
+        <h2>Earphone Audio Script &amp; Silence Policy (#90 &amp; #22)</h2>
+        <p>Every spoken line is under 4 seconds, calm, and factual. Audio never explains a drill or lectures — it tells you when to adjust the tripod, when a pattern is ready to look at, or when a drill rep clicked.</p>
+      </div>
+      <span class="tag-pill">Default: Recaps &amp; Better</span>
+    </div>
+
+    <div class="audio-grid">
+      <div class="script-list" id="audioScriptList"></div>
+
+      <div class="silence-card">
+        <h3>When SwingCoach stays completely silent</h3>
+        <ul class="silence-list">
+          <li><b>Swings 1–4 of a normal block:</b> No commentary while you find a rhythm. Good swings get nothing.</li>
+          <li><b>Launch, Auto arming, and tab switches:</b> Never activates <code>AVAudioSession</code> when silent — fixes issue #22 so Spotify / Apple Music never dip or cut.</li>
+          <li><b>Misses during a 5-swing drill block:</b> In default mode, misses stay silent so you don't tighten up. Only <i>In zone</i> reps get the soft positive chime; misses are summarized gently at Swing 5 of the block.</li>
+          <li><b>Camera placement already warned or dismissed:</b> Spoken at most once per placement change — never repeated on every swing if your tripod can't go lower.</li>
+          <li><b>Short swings (chips/pitches) &amp; practice swings:</b> Measured quietly or skipped, never announced in earphones.</li>
+          <li><b>No earphones connected (phone speaker):</b> Audio defaults to <b>Off over speaker</b> at a public range so your phone never talks out loud to neighbouring bays. (Can be overridden in settings for private nets.)</li>
+        </ul>
+        <div class="duck-note">
+          <b>iOS Audio Mixing Policy (#22):</b> Keep <code>AVAudioSession</code> untouched while Auto records video-only. Only when a cue is due, activate <code>.playback</code> with <code>[.mixWithOthers, .duckOthers]</code>, play the 2–4 s cue via on-device <code>AVSpeechSynthesizer</code> (or short recorded voice clips), then deactivate with <code>.notifyOthersOnDeactivation</code> so background music smoothly swells back to full volume.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SECTION 4: DECISIONS FOR THE OWNER ================= -->
+  <section id="decisions" class="chapter">
+    <div class="sec-head">
+      <div>
+        <h2>Decisions for the Owner</h2>
+        <p>Five product calls baked into this concept. Confirm each or swap to the rejected alternative before writing Swift.</p>
+      </div>
+      <span class="tag-pill">5 Decisions</span>
+    </div>
+
+    <div class="decisions-grid">
+      <article class="dec-card">
+        <div>
+          <div class="dec-num">Decision 01 · Walk-Back Screen</div>
+          <h3>Dedicated Focus Sheet (Dir A) vs. In-Player Tabs (Dir B)</h3>
+        </div>
+        <div class="dec-choice">
+          <span>Concept picks</span>
+          <b>Direction A (Practice Focus Sheet)</b> as the primary destination from the Recap card, with one-tap entry to the full video player.
+        </div>
+        <div class="dec-alt">
+          <b>Rejected alternative:</b> Direction B (tabs inside the player's floating <code>StepCard</code>). Rejected because drill diagrams + feels crowd the golfer's legs over portrait video and anchor the moment to one swing instead of the 5-swing pattern. <i>Pick B only if you want Issue #78 (animated voiceover breakdown) to be the centrepiece of walk-back review immediately.</i>
+        </div>
+      </article>
+
+      <article class="dec-card">
+        <div>
+          <div class="dec-num">Decision 02 · Audio While Hitting</div>
+          <h3>Quiet Cadence vs. Every-Swing Voice vs. Silent-Only</h3>
+        </div>
+        <div class="dec-choice">
+          <span>Concept picks</span>
+          <b>Quiet Cadence</b> (default when earphones are connected): silent during normal hitting, 4 s spoken summary at the 5-swing recap, and an immediate soft chime + "In zone" on successful reps during an active drill block. Auto-mutes when no earphones are connected.
+        </div>
+        <div class="dec-alt">
+          <b>Rejected alternatives:</b> (1) <i>Spoken verdict after every swing</i> — on real range sessions, ~half of swings repeat the same fault, causing nagging and overthinking. (2) <i>Purely silent / walk back whenever</i> — golfers either walk back too often (breaking rhythm) or hit 30 balls with a bad camera or repeating fault before noticing.
+        </div>
+      </article>
+
+      <article class="dec-card">
+        <div>
+          <div class="dec-num">Decision 03 · Camera Placement Check</div>
+          <h3>Post-Swing-1 Check + Edge Ticks vs. Pre-Session Calibration</h3>
+        </div>
+        <div class="dec-choice">
+          <span>Concept picks</span>
+          <b>Subtle edge horizon ticks</b> on Capture before Swing 1, plus a <b>one-time alert right after Swing 1</b> (earphone whisper + dismissible tripod card) if address placement fails.
+        </div>
+        <div class="dec-alt">
+          <b>Rejected alternative:</b> A mandatory pre-session calibration step ("Stand at address for 3 seconds while we check your tripod"). Rejected because it breaks SwingCoach's core rule: <i>Auto arms immediately with no start button or setup friction</i>, and placement can't truly be verified until the golfer is standing over the ball in their actual stance anyway.
+        </div>
+      </article>
+
+      <article class="dec-card">
+        <div>
+          <div class="dec-num">Decision 04 · Drill Presentation</div>
+          <h3>One Matched Drill + Cycle vs. Browsable Drill List</h3>
+        </div>
+        <div class="dec-choice">
+          <span>Concept picks</span>
+          <b>Show 1 drill/feel at a time</b> (zero-prop range drill first, e.g. ball under trail toes) with a quiet <code>Another drill</code> pill cycling 2–3 sourced alternatives, and an <code>At home</code> option in Session Coaching.
+        </div>
+        <div class="dec-alt">
+          <b>Rejected alternative:</b> Listing 3–4 drill cards vertically under the finding. Rejected because beginners at a range bay try to combine two drills at once, contradicting the knowledge library's own rule (<i>"one focus, normally one action"</i>).
+        </div>
+      </article>
+
+      <article class="dec-card">
+        <div>
+          <div class="dec-num">Decision 05 · Practice Loop &amp; Transfer</div>
+          <h3>Explicit 5-Swing Drill Block vs. Passive Trend Only</h3>
+        </div>
+        <div class="dec-choice">
+          <span>Concept picks</span>
+          <b>Explicit 5-swing drill block</b> (<code>Try this for 5 swings</code>) that tags Swings 6–10 on the trend chart, generates a Before vs. After comparison, asks <code>Helped / Unsure / Didn't help</code>, and offers a <i>Hit 5 without the aid</i> transfer check when it helps.
+        </div>
+        <div class="dec-alt">
+          <b>Rejected alternative:</b> Showing drills passively without starting a tracked block (just letting the golfer look at the session trend later). Rejected because without a marked start swing, neither the app nor the golfer can tell which swings were before vs. during the drill, leaving Epic #9's comparison and outcome logging disconnected.
+        </div>
+      </article>
+    </div>
+  </section>
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================================
+   SVG SCENE RENDERERS (Photographic-feel driving range + exact SwingCoach lines)
+   ============================================================================ */
+
+let svgUid = 0;
+function rangeBackdrop(w = 393, h = 852, zoom = false) {
+  const uid = ++svgUid;
+  // Warm overcast UK/driving-range palette so white/green/amber/red/lime lines pop cleanly
+  return `
+  <defs>
+    <linearGradient id="sky-${uid}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3c4c57"/>
+      <stop offset="52%" stop-color="#6b7b82"/>
+      <stop offset="100%" stop-color="#8b9694"/>
+    </linearGradient>
+    <linearGradient id="turf-${uid}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#374e36"/>
+      <stop offset="45%" stop-color="#293d29"/>
+      <stop offset="100%" stop-color="#1b261c"/>
+    </linearGradient>
+    <linearGradient id="mat-${uid}" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#273129"/>
+      <stop offset="100%" stop-color="#181f1a"/>
+    </linearGradient>
+    <radialGradient id="sun-${uid}" cx="75%" cy="18%" r="45%">
+      <stop offset="0%" stop-color="rgba(230,238,225,0.22)"/>
+      <stop offset="100%" stop-color="rgba(230,238,225,0)"/>
+    </radialGradient>
+  </defs>
+  <rect width="${w}" height="${h}" fill="url(#sky-${uid})"/>
+  <rect width="${w}" height="${h}" fill="url(#sun-${uid})"/>
+  <!-- Distant treeline -->
+  <path d="M0 ${h*0.36} Q${w*0.14} ${h*0.32} ${w*0.26} ${h*0.35} T${w*0.56} ${h*0.335} T${w*0.84} ${h*0.345} L${w} ${h*0.33} L${w} ${h*0.44} L0 ${h*0.44} Z" fill="#2c3a32" opacity="0.82"/>
+  <path d="M0 ${h*0.39} Q${w*0.2} ${h*0.365} ${w*0.42} ${h*0.385} T${w*0.85} ${h*0.375} L${w} ${h*0.385} L${w} ${h*0.46} L0 ${h*0.46} Z" fill="#233128"/>
+  <!-- Range turf -->
+  <rect x="0" y="${h*0.42}" width="${w}" height="${h*0.58}" fill="url(#turf-${uid})"/>
+  <!-- Yardage markers & perspective bands -->
+  <polygon points="${w*0.22},${h*0.42} ${w*0.78},${h*0.42} ${w*1.1},${h*0.78} ${-w*0.1},${h*0.78}" fill="rgba(255,255,255,0.03)"/>
+  <line x1="${w*0.12}" y1="${h*0.51}" x2="${w*0.88}" y2="${h*0.51}" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
+  <rect x="${w*0.64}" y="${h*0.44}" width="16" height="9" rx="1.5" fill="rgba(240,242,238,0.45)"/>
+  <line x1="${w*0.64+8}" y1="${h*0.44+9}" x2="${w*0.64+8}" y2="${h*0.465}" stroke="rgba(240,242,238,0.35)" stroke-width="1.2"/>
+  <!-- Bay roof edge & divider post -->
+  ${zoom ? '' : `
+  <polygon points="0,0 ${w},0 ${w},${h*0.09} 0,${h*0.11}" fill="#171b19" opacity="0.55"/>
+  <rect x="${w*0.04}" y="${h*0.10}" width="10" height="${h*0.75}" fill="#1a1e1c" opacity="0.65"/>
+  `}
+  <!-- Driving range mat -->
+  <polygon points="${w*0.12},${h*0.67} ${w*0.92},${h*0.67} ${w*1.04},${h*0.95} ${w*0.02},${h*0.95}" fill="url(#mat-${uid})" stroke="rgba(255,255,255,0.08)" stroke-width="1.2"/>
+  <polygon points="${w*0.24},${h*0.71} ${w*0.84},${h*0.71} ${w*0.90},${h*0.88} ${w*0.18},${h*0.88}" fill="#223525" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
+  <!-- Range basket in background -->
+  <path d="M${w*0.78} ${h*0.665} L${w*0.85} ${h*0.665} L${w*0.838} ${h*0.708} L${w*0.792} ${h*0.708} Z" fill="#18231c" stroke="rgba(255,255,255,0.18)" stroke-width="1"/>
+  <circle cx="${w*0.805}" cy="${h*0.663}" r="2.5" fill="#e8ece6" opacity="0.85"/>
+  <circle cx="${w*0.818}" cy="${h*0.662}" r="2.5" fill="#e8ece6" opacity="0.85"/>
+  <circle cx="${w*0.83}" cy="${h*0.664}" r="2.5" fill="#e8ece6" opacity="0.75"/>
+  `;
+}
+
+/**
+ * Down-the-line golfer SVG figure + exact SwingCoach coaching drawings
+ * mode: 'address' | 'addressHighCam' | 'impactFault' | 'impactGood' | 'impactAmber'
+ * coords in 393x852 space; can be cropped cleanly via viewBox for 4:5 frames.
+ */
+function golferSceneSVG(opts = {}) {
+  const {
+    mode = 'address',
+    viewBox = '0 0 393 852',
+    showDrawing = true,
+    showTrail = false,
+    revealStage = 3,
+    showTag = false,
+    cameraHighOverlay = false,
+    ballUnderToes = false,
+    className = ''
+  } = opts;
+
+  // Golfer sits slightly left of center facing right (down-the-line right-handed)
+  // Address coordinates (393x852):
+  // Head ~(176, 368), Hips ~(142, 488), Trail knee ~(167, 578), Feet ~(148, 668)
+  // Hands ~(206, 512), Ball ~(274, 672)
+  const yShift = mode === 'addressHighCam' ? 46 : 0; // High camera shifts golfer lower in frame, hands below horizon (y=426)
+
+  let figure = '';
+  let drawing = '';
+
+  if (mode === 'address' || mode === 'addressHighCam') {
+    const y = yShift;
+    figure = `
+      <g transform="translate(0, ${y})">
+        <!-- Soft shadow on mat -->
+        <ellipse cx="165" cy="676" rx="44" ry="8" fill="rgba(0,0,0,0.42)"/>
+        <!-- Golf ball on rubber tee -->
+        <circle cx="274" cy="672" r="4.8" fill="#f5f7f2" stroke="rgba(0,0,0,0.45)" stroke-width="1"/>
+        <!-- Lead leg (slightly behind) -->
+        <path d="M148 505 L162 582 L156 664" stroke="#1e2429" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <!-- Trail leg (foreground) -->
+        <path d="M140 502 L166 578 L150 668" stroke="#2c353d" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <!-- Shoes -->
+        <path d="M138 668 L178 669 C182 669 183 662 176 660 L154 657 L138 661 Z" fill="#e7eae6" stroke="#111" stroke-width="1"/>
+        <!-- Torso (navy golf polo) -->
+        <path d="M130 492 C128 456 146 410 171 394 C185 386 199 398 197 416 C194 446 177 488 158 506 Z" fill="#213447" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
+        <!-- Belt -->
+        <path d="M132 492 L160 502" stroke="#121416" stroke-width="5" stroke-linecap="round"/>
+        <!-- Head + cap -->
+        <circle cx="187" cy="374" r="17" fill="#d9b297"/>
+        <path d="M170 370 C172 354 198 352 204 366 L216 371 L192 373 Z" fill="#182026"/>
+        <!-- Arms hanging to hands -->
+        <path d="M186 414 L194 468 L207 510" stroke="#213447" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M194 468 L207 510" stroke="#d9b297" stroke-width="12" stroke-linecap="round" fill="none"/>
+        <!-- Hands on grip -->
+        <circle cx="208" cy="512" r="8" fill="#e6e8e4" stroke="#222" stroke-width="1"/>
+        <!-- Club shaft + iron head -->
+        <line x1="205" y1="506" x2="270" y2="670" stroke="#cfd5d8" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M266 668 L280 673 L276 677 L263 673 Z" fill="#d8dde0" stroke="#111" stroke-width="0.8"/>
+      </g>
+    `;
+    if (cameraHighOverlay) {
+      // Mid-frame horizon line (y=426) vs actual hands at y=512+46 = 558
+      drawing = `
+        <line x1="24" y1="426" x2="369" y2="426" stroke="rgba(255,255,255,0.55)" stroke-width="1.5" stroke-dasharray="6 5"/>
+        <circle cx="208" cy="${512+y}" r="7" fill="none" stroke="#fff" stroke-width="2"/>
+        <line x1="208" y1="432" x2="208" y2="${500+y}" stroke="#fff" stroke-width="2" stroke-dasharray="3 3"/>
+        <polygon points="208,${504+y} 203,${494+y} 213,${494+y}" fill="#fff"/>
+      `;
+    }
+  } else {
+    // IMPACT (P7): compare trailKneeFault (+14%, red), impactAmber (+10%, amber), impactGood (+4%, green)
+    const kneeX = mode === 'impactFault' ? 212 : mode === 'impactAmber' ? 196 : 176;
+    const kneeY = mode === 'impactFault' ? 578 : mode === 'impactAmber' ? 579 : 582;
+    const hipX = mode === 'impactFault' ? 168 : mode === 'impactAmber' ? 156 : 144;
+    const headY = mode === 'impactFault' ? 372 : 382;
+    const subjCol = mode === 'impactFault' ? '#ff5445' : mode === 'impactAmber' ? '#ffbf29' : '#3ddb6e';
+    const tagText = 'Trail knee at impact';
+
+    figure = `
+      <g>
+        <ellipse cx="168" cy="676" rx="46" ry="8" fill="rgba(0,0,0,0.42)"/>
+        ${ballUnderToes ? `
+          <!-- Golf ball tucked under trail toes (Jenny Kim drill) -->
+          <circle cx="171" cy="672" r="5.2" fill="#f7f9f5" stroke="#111" stroke-width="1.2"/>
+        ` : ''}
+        <!-- Clubhead trail (accentLime, if enabled) -->
+        ${showTrail ? `
+          <path d="M126 300 C172 340 232 458 269 666" stroke="rgba(0,0,0,0.45)" stroke-width="6" stroke-linecap="round" fill="none"/>
+          <path d="M126 300 C172 340 232 458 269 666" stroke="#d8f36a" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <circle cx="269" cy="666" r="4.5" fill="#d8f36a" stroke="rgba(0,0,0,0.6)" stroke-width="1.5"/>
+        ` : ''}
+        <!-- Lead leg posted -->
+        <path d="M${hipX+12} 498 L168 580 L158 664" stroke="#1b2126" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <!-- Trail leg (key subject of the drawing) -->
+        <path d="M${hipX} 500 L${kneeX} ${kneeY} L162 662" stroke="#2f3942" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <!-- Trail shoe (heel slightly raised at impact) -->
+        <path d="M144 654 L179 669 C183 670 183 663 177 660 L155 647 Z" fill="#e7eae6" stroke="#111" stroke-width="1"/>
+        <!-- Torso rotated open at impact -->
+        <path d="M${hipX-8} 492 C${hipX-4} 454 ${hipX+16} 412 ${hipX+42} 396 C${hipX+56} 388 ${hipX+68} 402 ${hipX+63} 422 C${hipX+58} 450 ${hipX+36} 488 ${hipX+18} 504 Z" fill="#213447" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
+        <path d="M${hipX-5} 493 L${hipX+20} 501" stroke="#121416" stroke-width="5" stroke-linecap="round"/>
+        <!-- Head -->
+        <circle cx="${hipX+46}" cy="${headY}" r="17" fill="#d9b297"/>
+        <path d="M${hipX+29} ${headY-4} C${hipX+32} ${headY-20} ${hipX+58} ${headY-22} ${hipX+63} ${headY-8} L${hipX+74} ${headY-3} L${hipX+51} ${headY-1} Z" fill="#182026"/>
+        <!-- Arms delivering club into ball -->
+        <path d="M${hipX+50} 418 L${hipX+62} 466 L${hipX+76} 508" stroke="#213447" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M${hipX+62} 466 L${hipX+76} 508" stroke="#d9b297" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+        <circle cx="${hipX+77}" cy="510" r="7.5" fill="#e6e8e4" stroke="#222" stroke-width="1"/>
+        <!-- Shaft & impact ball -->
+        <line x1="${hipX+75}" y1="504" x2="271" y2="669" stroke="#d2d8db" stroke-width="3.2" stroke-linecap="round"/>
+        <path d="M267 667 L281 671 L277 676 L264 672 Z" fill="#dce1e4" stroke="#111" stroke-width="0.8"/>
+        <circle cx="275" cy="671" r="4.5" fill="#f5f7f2" stroke="rgba(0,0,0,0.45)" stroke-width="1"/>
+      </g>
+    `;
+
+    if (showDrawing) {
+      // Exact CoachingDrawingLayer style:
+      // 1. Address reference line (x=166, white dashed, opacity 0.7, dark halo)
+      // 2. Tour-pro Good Zone (x=164..186, green fill 0.18 + crisp green stroke + dark halo)
+      // 3. Subject measurement (vertical line + solid dot at trail knee in level colour)
+      const refX = 166;
+      const zoneL = 164, zoneR = 186;
+      const topY = 530, botY = 638;
+      drawing = `
+        <g>
+          ${revealStage >= 2 ? `
+            <!-- Green Good Zone band -->
+            <rect x="${zoneL}" y="${topY}" width="${zoneR - zoneL}" height="${botY - topY}" rx="4" fill="rgba(61,219,110,0.20)"/>
+            <rect x="${zoneL}" y="${topY}" width="${zoneR - zoneL}" height="${botY - topY}" rx="4" fill="none" stroke="rgba(0,0,0,0.55)" stroke-width="5"/>
+            <rect x="${zoneL}" y="${topY}" width="${zoneR - zoneL}" height="${botY - topY}" rx="4" fill="none" stroke="#3ddb6e" stroke-width="2.5"/>
+          ` : ''}
+          ${revealStage >= 1 ? `
+            <!-- Address reference line (white dashed) -->
+            <line x1="${refX}" y1="${topY-8}" x2="${refX}" y2="${botY+8}" stroke="rgba(0,0,0,0.55)" stroke-width="4.5" stroke-dasharray="7 5" opacity="0.7"/>
+            <line x1="${refX}" y1="${topY-8}" x2="${refX}" y2="${botY+8}" stroke="#ffffff" stroke-width="2.2" stroke-dasharray="7 5" opacity="0.78"/>
+          ` : ''}
+          ${revealStage >= 3 ? `
+            <!-- Subject trail knee line + dot -->
+            <line x1="${kneeX}" y1="${topY}" x2="${kneeX}" y2="${botY}" stroke="rgba(0,0,0,0.6)" stroke-width="6.5" stroke-linecap="round"/>
+            <line x1="${kneeX}" y1="${topY}" x2="${kneeX}" y2="${botY}" stroke="${subjCol}" stroke-width="3.8" stroke-linecap="round"/>
+            <circle cx="${kneeX}" cy="${kneeY}" r="8.5" fill="${subjCol}" stroke="rgba(0,0,0,0.75)" stroke-width="2"/>
+            ${showTag ? `
+              <g transform="translate(${kneeX + 16}, ${kneeY - 14})">
+                <rect x="0" y="0" width="128" height="25" rx="6" fill="${subjCol}" stroke="rgba(0,0,0,0.5)" stroke-width="1"/>
+                <text x="8" y="16.5" fill="#000" font-size="12" font-weight="700" font-family="-apple-system,sans-serif">${tagText}</text>
+              </g>
+            ` : ''}
+          ` : ''}
+        </g>
+      `;
+    }
+  }
+
+  return `<svg class="${className}" viewBox="${viewBox}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    ${rangeBackdrop(393, 852, viewBox !== '0 0 393 852')}
+    ${figure}
+    ${drawing}
+  </svg>`;
+}
+
+/* ============================================================================
+   MINI INSTRUCTIONAL DRILL DIAGRAMS (Clean crisp vector cues)
+   ============================================================================ */
+function drillDiagramSVG(id) {
+  if (id === 'toes') {
+    return `<svg viewBox="0 0 116 82" width="116" height="82" aria-hidden="true">
+      <rect width="116" height="82" rx="10" fill="#131514"/>
+      <!-- Mat surface -->
+      <line x1="10" y1="68" x2="106" y2="68" stroke="#3c443f" stroke-width="2"/>
+      <!-- Golf ball under trail toes -->
+      <circle cx="76" cy="60" r="8" fill="#f0f2ee" stroke="#111" stroke-width="1.2"/>
+      <circle cx="74" cy="58" r="1.1" fill="#bbb"/><circle cx="78" cy="59" r="1.1" fill="#bbb"/><circle cx="75" cy="62" r="1.1" fill="#bbb"/>
+      <!-- Trail leg + golf shoe angled lightly over ball -->
+      <path d="M40 16 L46 46" stroke="#808a84" stroke-width="11" stroke-linecap="round"/>
+      <path d="M35 46 L52 46 L86 52 C92 53 92 61 85 62 L66 61 L50 67 L32 67 C28 67 28 56 35 46 Z" fill="#2c3330" stroke="#e4e8e2" stroke-width="1.5"/>
+      <!-- Soft lift / stay-back cue arrow -->
+      <path d="M62 28 C52 24 44 26 36 30" stroke="#d8f36a" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+      <polygon points="33,31 41,25 41,34" fill="#d8f36a"/>
+      <text x="58" y="19" fill="#d8f36a" font-size="9.5" font-weight="700" font-family="-apple-system,sans-serif">Stay light</text>
+    </svg>`;
+  }
+  if (id === 'basket') {
+    return `<svg viewBox="0 0 116 82" width="116" height="82" aria-hidden="true">
+      <rect width="116" height="82" rx="10" fill="#131514"/>
+      <line x1="10" y1="68" x2="106" y2="68" stroke="#3c443f" stroke-width="2"/>
+      <!-- Tipped range basket over trail foot -->
+      <path d="M56 38 L92 42 L86 67 L52 67 Z" fill="rgba(216,243,106,0.12)" stroke="#d8f36a" stroke-width="1.6" stroke-dasharray="3 2"/>
+      <!-- Trail shin staying clear behind basket edge -->
+      <path d="M42 14 L46 52 L60 64" stroke="#8e9892" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <path d="M54 64 L76 64" stroke="#e4e8e2" stroke-width="6" stroke-linecap="round"/>
+      <!-- Gap indicator -->
+      <line x1="48" y1="36" x2="56" y2="36" stroke="#d8f36a" stroke-width="2"/>
+      <text x="12" y="24" fill="#d8f36a" font-size="9.5" font-weight="700" font-family="-apple-system,sans-serif">Keep gap</text>
+    </svg>`;
+  }
+  if (id === 'open') {
+    return `<svg viewBox="0 0 116 82" width="116" height="82" aria-hidden="true">
+      <rect width="116" height="82" rx="10" fill="#131514"/>
+      <!-- Target line (top-down view) -->
+      <line x1="14" y1="22" x2="102" y2="22" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" stroke-dasharray="4 4"/>
+      <circle cx="58" cy="22" r="4" fill="#f0f2ee"/>
+      <!-- Open stance footprints -->
+      <ellipse cx="42" cy="54" rx="12" ry="5.5" transform="rotate(-24 42 54)" fill="#2e3531" stroke="#e4e8e2" stroke-width="1.5"/>
+      <ellipse cx="74" cy="46" rx="12" ry="5.5" transform="rotate(-8 74 46)" fill="#2e3531" stroke="#e4e8e2" stroke-width="1.5"/>
+      <!-- Rotate arrow -->
+      <path d="M74 64 C58 72 40 68 30 58" stroke="#d8f36a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <polygon points="27,55 36,57 30,64" fill="#d8f36a"/>
+      <text x="64" y="74" fill="#d8f36a" font-size="9.5" font-weight="700" font-family="-apple-system,sans-serif">Turn open</text>
+    </svg>`;
+  }
+  // Harrington staggered trail-foot-back home rehearsal
+  return `<svg viewBox="0 0 116 82" width="116" height="82" aria-hidden="true">
+    <rect width="116" height="82" rx="10" fill="#131514"/>
+    <line x1="14" y1="22" x2="102" y2="22" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <!-- Lead foot forward, trail foot stepped well back -->
+    <ellipse cx="44" cy="40" rx="12" ry="5.5" transform="rotate(-12 44 40)" fill="#2e3531" stroke="#e4e8e2" stroke-width="1.5"/>
+    <ellipse cx="76" cy="60" rx="12" ry="5.5" transform="rotate(6 76 60)" fill="#2e3531" stroke="#d8f36a" stroke-width="1.6"/>
+    <!-- Pelvis-under arrow -->
+    <path d="M72 50 C62 46 56 44 50 43" stroke="#d8f36a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <polygon points="46,43 54,39 53,47" fill="#d8f36a"/>
+    <text x="12" y="72" fill="#9c9ca2" font-size="9.2" font-weight="600" font-family="-apple-system,sans-serif">No club needed</text>
+  </svg>`;
+}
+
+/* ============================================================================
+   SHARED PHONE CHROME HELPERS
+   ============================================================================ */
+function phoneStatusBar() {
+  return `
+    <div class="p-status">
+      <span>9:41</span>
+      <div class="p-island"></div>
+      <div class="p-sys">
+        <svg width="17" height="12" viewBox="0 0 17 12" fill="#fff"><rect x="0" y="7" width="3" height="5" rx="0.8"/><rect x="4.5" y="5" width="3" height="7" rx="0.8"/><rect x="9" y="2.5" width="3" height="9.5" rx="0.8"/><rect x="13.5" y="0" width="3" height="12" rx="0.8"/></svg>
+        <svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x="0.7" y="1" width="20" height="10" rx="2.6" stroke="#fff" stroke-width="1.2"/><rect x="2.5" y="2.8" width="14.5" height="6.4" rx="1.2" fill="#fff"/><path d="M22 4.2v3.6" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg>
+      </div>
+    </div>
+    <div class="p-home"></div>
+  `;
+}
+
+function phoneTabs(active = 'capture') {
+  return `
+    <div class="ios-tabs">
+      <div class="ios-tab ${active === 'library' ? 'on' : ''}">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 15l5-5 4 4 3-3 6 5"/></svg>
+        Library
+      </div>
+      <div class="ios-tab ${active === 'capture' ? 'on' : ''}">
+        <svg viewBox="0 0 24 24"><path d="M8 5l1.5-2h5L16 5h3a2 2 0 012 2v11a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z"/><circle cx="12" cy="12.5" r="3.6"/></svg>
+        Capture
+      </div>
+    </div>
+  `;
+}
+
+function badgeHTML(kind, size = 's24', extra = '') {
+  const glyph = kind === 'g' ? '✓' : kind === 'a' ? '!' : kind === 'r' ? '!!' : kind === 'n' ? '—' : '';
+  return `<span class="badge ${kind} ${size} ${extra}" aria-hidden="true">${glyph}</span>`;
+}
+
+function earIconSVG(size = 13) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>`;
+}
+
+function camIconSVG(size = 15) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>`;
+}
+
+/* ============================================================================
+   SECTION 1: STORYBOARD (9 PANELS)
+   ============================================================================ */
+const STORYBOARD = [
+  {
+    n: '01', where: 'At tripod', whereCls: 'tripod', title: 'Set up & walk off',
+    caption: '<b>Sees</b> Auto armed with quiet edge horizon ticks ("Aim middle at hands"). <b>Does</b> sets tripod behind mat, walks to ball.',
+    target: '#ch-placement',
+    svg: `<svg viewBox="0 0 258 150">
+      <rect width="258" height="150" fill="#111613"/>
+      <rect y="94" width="258" height="56" fill="#1e2d20"/>
+      <!-- Tripod + phone -->
+      <line x1="66" y1="88" x2="54" y2="128" stroke="#6f7771" stroke-width="2.5"/>
+      <line x1="66" y1="88" x2="78" y2="128" stroke="#6f7771" stroke-width="2.5"/>
+      <line x1="66" y1="88" x2="66" y2="132" stroke="#4f5752" stroke-width="2"/>
+      <rect x="61" y="64" width="10" height="22" rx="2.5" fill="#1c1f1d" stroke="#d8f36a" stroke-width="1.5"/>
+      <!-- Dashed camera sightline at hand height -->
+      <line x1="74" y1="75" x2="176" y2="75" stroke="#d8f36a" stroke-width="1.4" stroke-dasharray="4 4" opacity="0.7"/>
+      <!-- Golfer walking to mat -->
+      <circle cx="188" cy="48" r="8" fill="#d9b297"/>
+      <path d="M188 57 L186 88 L178 122 M186 88 L196 122 M187 64 L204 82" stroke="#dce2dc" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <line x1="204" y1="82" x2="220" y2="122" stroke="#98a09a" stroke-width="2"/>
+      <circle cx="223" cy="123" r="3" fill="#fff"/>
+    </svg>`
+  },
+  {
+    n: '02', where: 'At mat · Swing 1', whereCls: '', title: 'Early placement catch',
+    caption: '<b>Hears</b> music duck once: <i>"Camera\'s a bit high — lower to hand height for club checks."</i> <b>Does</b> steps back and lowers tripod 20 cm.',
+    target: '#ch-placement',
+    svg: `<svg viewBox="0 0 258 150">
+      <rect width="258" height="150" fill="#111613"/>
+      <rect y="94" width="258" height="56" fill="#1e2d20"/>
+      <!-- High tripod -->
+      <line x1="56" y1="68" x2="42" y2="128" stroke="#6f7771" stroke-width="2.5"/>
+      <line x1="56" y1="68" x2="70" y2="128" stroke="#6f7771" stroke-width="2.5"/>
+      <rect x="51" y="42" width="10" height="22" rx="2.5" fill="#1c1f1d" stroke="#fff" stroke-width="1.5"/>
+      <!-- Down arrow showing lower tripod -->
+      <line x1="32" y1="48" x2="32" y2="78" stroke="#d8f36a" stroke-width="2.2"/>
+      <polygon points="32,83 27,75 37,75" fill="#d8f36a"/>
+      <!-- Speech bubble to earphones -->
+      <rect x="92" y="24" width="150" height="44" rx="10" fill="#1b1f1c" stroke="rgba(216,243,106,0.5)" stroke-width="1.2"/>
+      <text x="103" y="42" fill="#d8f36a" font-size="9.5" font-weight="700" font-family="-apple-system,sans-serif">EARPHONES · ONCE</text>
+      <text x="103" y="57" fill="#f0f2ee" font-size="10.5" font-family="-apple-system,sans-serif">"Camera's a bit high…"</text>
+      <!-- Golfer at mat -->
+      <circle cx="192" cy="88" r="7" fill="#d9b297"/>
+      <path d="M192 96 L190 118 L184 134 M190 118 L198 134" stroke="#dce2dc" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+    </svg>`
+  },
+  {
+    n: '03', where: 'At mat · Swings 2–4', whereCls: '', title: 'Quiet rhythm with music',
+    caption: '<b>Hears</b> only their music (zero voice chatter). <b>Does</b> hits swings 2, 3, and 4 while Auto saves &amp; measures silently.',
+    target: '#ch-placement',
+    svg: `<svg viewBox="0 0 258 150">
+      <rect width="258" height="150" fill="#111613"/>
+      <rect y="94" width="258" height="56" fill="#1e2d20"/>
+      <!-- Music waveform -->
+      <path d="M26 42 Q42 26 58 42 T90 42 T122 42" stroke="#535d56" stroke-width="2.2" fill="none"/>
+      <text x="26" y="64" fill="#98a09a" font-size="10.5" font-weight="600" font-family="-apple-system,sans-serif">Music uninterrupted</text>
+      <text x="26" y="79" fill="#6f7771" font-size="10" font-family="-apple-system,sans-serif">Coach silent · saving swings</text>
+      <!-- Golfer mid-swing -->
+      <circle cx="186" cy="54" r="8" fill="#d9b297"/>
+      <path d="M186 63 L180 92 L172 124 M180 92 L192 124" stroke="#dce2dc" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <path d="M182 68 L164 46 L146 32" stroke="#d8f36a" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+      <circle cx="218" cy="124" r="3" fill="#fff"/>
+    </svg>`
+  },
+  {
+    n: '04', where: 'At mat · Swing 5', whereCls: '', title: 'Pattern emerges (Recap)',
+    caption: '<b>Hears</b> soft double-tone + <i>"Five swings. Trail knee moved out on four of five. Walk back to see why."</i>',
+    target: '#mock-recap',
+    svg: `<svg viewBox="0 0 258 150">
+      <rect width="258" height="150" fill="#111613"/>
+      <!-- Mini Recap card preview -->
+      <rect x="20" y="20" width="218" height="72" rx="12" fill="#1a1a1a" stroke="rgba(255,255,255,0.16)"/>
+      <rect x="30" y="30" width="38" height="52" rx="6" fill="#253428"/>
+      <line x1="48" y1="42" x2="48" y2="74" stroke="#3ddb6e" stroke-width="4" opacity="0.4"/>
+      <line x1="56" y1="42" x2="56" y2="74" stroke="#ff5445" stroke-width="2.5"/>
+      <text x="78" y="47" fill="#fff" font-size="11" font-weight="700" font-family="-apple-system,sans-serif">Trail knee moved out</text>
+      <text x="78" y="61" fill="#9c9ca2" font-size="9.5" font-family="-apple-system,sans-serif">4 of 5 swings · 2.9:1</text>
+      <rect x="78" y="68" width="110" height="16" rx="6" fill="#d8f36a"/>
+      <text x="90" y="79" fill="#000" font-size="9" font-weight="700" font-family="-apple-system,sans-serif">See why &amp; drill ›</text>
+      <!-- Earphone cue bar -->
+      <rect x="20" y="102" width="218" height="30" rx="9" fill="rgba(216,243,106,0.12)" stroke="rgba(216,243,106,0.4)"/>
+      <text x="32" y="121" fill="#d8f36a" font-size="10.5" font-weight="600" font-family="-apple-system,sans-serif">♪ "4 of 5 · walk back to see why"</text>
+    </svg>`
+  },
+  {
+    n: '05', where: 'At tripod · 30 s', whereCls: 'tripod', title: 'Walk back: See why',
+    caption: '<b>Sees</b> worst frame + green zone + 2 plain lines explaining why early knee drive crowds arm space.',
+    target: '#mock-dirA',
+    svg: `<svg viewBox="0 0 258 150">
+      <rect width="258" height="150" fill="#111312"/>
+      <!-- Focus sheet preview -->
+      <rect x="34" y="14" width="190" height="122" rx="14" fill="#18191b" stroke="rgba(255,255,255,0.16)"/>
+      <rect x="46" y="26" width="54" height="66" rx="7" fill="#253428"/>
+      <rect x="64" y="40" width="10" height="38" fill="rgba(61,219,110,0.3)" stroke="#3ddb6e" stroke-width="1"/>
+      <line x1="82" y1="40" x2="82" y2="78" stroke="#ff5445" stroke-width="2.5"/>
+      <circle cx="82" cy="58" r="4" fill="#ff5445"/>
+      <!-- 5 badges -->
+      <circle cx="116" cy="36" r="6" fill="#3ddb6e"/><circle cx="132" cy="36" r="6" fill="#ffbf29"/><circle cx="148" cy="36" r="6" fill="#ff5445"/><circle cx="164" cy="36" r="6" fill="#ff5445"/><circle cx="180" cy="36" r="6" fill="#ffbf29"/>
+      <rect x="110" y="50" width="98" height="6" rx="3" fill="#fff" opacity="0.85"/>
+      <rect x="110" y="62" width="84" height="5" rx="2.5" fill="#9c9ca2" opacity="0.7"/>
+      <rect x="110" y="72" width="92" height="5" rx="2.5" fill="#9c9ca2" opacity="0.7"/>
+      <rect x="46" y="102" width="166" height="22" rx="8" fill="#24272a"/>
+      <text x="56" y="116" fill="#d8f36a" font-size="9.5" font-weight="700" font-family="-apple-system,sans-serif">WHY: Less room for hands through impact</text>
+    </svg>`
+  },
+  {
+    n: '06', where: 'At tripod', whereCls: 'tripod', title: 'Pick 1 feel & go',
+    caption: '<b>Sees</b> one zero-prop drill (<i>Ball under trail toes</i>) + 1-line feel. <b>Does</b> taps <i>Try this for 5 swings</i>, walks back.',
+    target: '#mock-dirA',
+    svg: `<svg viewBox="0 0 258 150">
+      <rect width="258" height="150" fill="#111312"/>
+      <rect x="26" y="16" width="206" height="118" rx="14" fill="#1a1c1e" stroke="rgba(255,255,255,0.16)"/>
+      <text x="40" y="36" fill="#9c9ca2" font-size="9.5" font-weight="700" font-family="-apple-system,sans-serif">ONE THING TO TRY</text>
+      <text x="40" y="54" fill="#fff" font-size="13" font-weight="700" font-family="-apple-system,sans-serif">Ball under trail toes</text>
+      <text x="40" y="71" fill="#d8f36a" font-size="10.5" font-weight="600" font-family="-apple-system,sans-serif">“Light on trail toes. Turn through.”</text>
+      <!-- Tiny shoe+ball -->
+      <circle cx="202" cy="64" r="6" fill="#fff"/>
+      <path d="M180 56 L212 60" stroke="#98a09a" stroke-width="5" stroke-linecap="round"/>
+      <!-- Sticky lime CTA -->
+      <rect x="40" y="92" width="178" height="28" rx="10" fill="#d8f36a"/>
+      <text x="72" y="110" fill="#000" font-size="11.5" font-weight="700" font-family="-apple-system,sans-serif">Try this for 5 swings</text>
+    </svg>`
+  },
+  {
+    n: '07', where: 'At mat · Swings 6–10', whereCls: '', title: 'Feel clicks in real time',
+    caption: '<b>Hears</b> warm tone + <i>"In zone"</i> on Swing 8 (misses stay silent). <b>Sees</b> (on screen) drill strip ticking 1..5.',
+    target: '#mock-drill',
+    svg: `<svg viewBox="0 0 258 150">
+      <rect width="258" height="150" fill="#111613"/>
+      <rect y="94" width="258" height="56" fill="#1e2d20"/>
+      <!-- Sound wave + green chime -->
+      <rect x="20" y="22" width="142" height="36" rx="10" fill="rgba(61,219,110,0.14)" stroke="rgba(61,219,110,0.55)"/>
+      <text x="32" y="44" fill="#3ddb6e" font-size="11" font-weight="700" font-family="-apple-system,sans-serif">♪  "In zone. Stayed back."</text>
+      <!-- Drill pill at bottom -->
+      <rect x="20" y="98" width="154" height="34" rx="10" fill="#1a1a1a" stroke="rgba(255,255,255,0.16)"/>
+      <circle cx="38" cy="115" r="7" fill="#ffbf29"/><circle cx="58" cy="115" r="7" fill="#3ddb6e"/><circle cx="78" cy="115" r="7" fill="#3ddb6e"/>
+      <circle cx="98" cy="115" r="7" fill="none" stroke="#666" stroke-dasharray="2 2"/><circle cx="118" cy="115" r="7" fill="none" stroke="#666" stroke-dasharray="2 2"/>
+      <text x="134" y="119" fill="#9c9ca2" font-size="10" font-weight="700" font-family="-apple-system,sans-serif">3/5</text>
+      <!-- Golfer with ball under toes -->
+      <circle cx="204" cy="54" r="7.5" fill="#d9b297"/>
+      <path d="M204 62 L200 92 L194 122 M200 92 L208 120" stroke="#dce2dc" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <circle cx="212" cy="122" r="3.2" fill="#d8f36a"/>
+    </svg>`
+  },
+  {
+    n: '08', where: 'At tripod · Check-in', whereCls: 'tripod', title: 'Did it help? (Before/After)',
+    caption: '<b>Sees</b> Swing 4 (red) beside Swing 10 (green) + trend stepping into zone. <b>Does</b> taps <i>Helped</i> → tries 5 without the ball.',
+    target: '#mock-compare',
+    svg: `<svg viewBox="0 0 258 150">
+      <rect width="258" height="150" fill="#111312"/>
+      <!-- Before / After mini frames -->
+      <rect x="24" y="16" width="96" height="72" rx="9" fill="#233126" stroke="rgba(255,84,69,0.55)"/>
+      <line x1="68" y1="28" x2="68" y2="78" stroke="#3ddb6e" stroke-width="8" opacity="0.25"/>
+      <line x1="86" y1="28" x2="86" y2="78" stroke="#ff5445" stroke-width="3"/>
+      <text x="32" y="30" fill="#fff" font-size="9" font-weight="700" font-family="-apple-system,sans-serif">Before · #4</text>
+      <rect x="138" y="16" width="96" height="72" rx="9" fill="#233126" stroke="rgba(61,219,110,0.65)"/>
+      <line x1="182" y1="28" x2="182" y2="78" stroke="#3ddb6e" stroke-width="8" opacity="0.25"/>
+      <line x1="184" y1="28" x2="184" y2="78" stroke="#3ddb6e" stroke-width="3"/>
+      <text x="146" y="30" fill="#fff" font-size="9" font-weight="700" font-family="-apple-system,sans-serif">With drill · #10</text>
+      <!-- Arrow -->
+      <text x="124" y="56" fill="#d8f36a" font-size="14" font-weight="700">→</text>
+      <!-- Check-in pills -->
+      <rect x="24" y="100" width="66" height="28" rx="9" fill="#d8f36a"/>
+      <text x="39" y="118" fill="#000" font-size="10.5" font-weight="700" font-family="-apple-system,sans-serif">Helped</text>
+      <rect x="96" y="100" width="66" height="28" rx="9" fill="#252729"/>
+      <text x="112" y="118" fill="#fff" font-size="10.5" font-weight="600" font-family="-apple-system,sans-serif">Unsure</text>
+      <rect x="168" y="100" width="66" height="28" rx="9" fill="#252729"/>
+      <text x="177" y="118" fill="#fff" font-size="10.5" font-weight="600" font-family="-apple-system,sans-serif">Another</text>
+    </svg>`
+  },
+  {
+    n: '09', where: 'At home · Library', whereCls: 'tripod', title: 'Session record & home feel',
+    caption: '<b>Sees</b> trend chart with the drill divider + one no-club rehearsal for home (Harrington staggered stance).',
+    target: '#mock-session',
+    svg: `<svg viewBox="0 0 258 150">
+      <rect width="258" height="150" fill="#111312"/>
+      <rect x="20" y="18" width="218" height="114" rx="12" fill="#1a1c1e" stroke="rgba(255,255,255,0.14)"/>
+      <!-- Green Good Zone band -->
+      <rect x="32" y="64" width="194" height="26" rx="3" fill="rgba(61,219,110,0.2)"/>
+      <!-- Vertical drill divider -->
+      <line x1="128" y1="30" x2="128" y2="104" stroke="#d8f36a" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <text x="133" y="40" fill="#d8f36a" font-size="9" font-weight="700" font-family="-apple-system,sans-serif">Ball under toes</text>
+      <!-- Dots stepping down into zone -->
+      <circle cx="44" cy="74" r="4" fill="#3ddb6e"/>
+      <circle cx="64" cy="52" r="4" fill="#ffbf29"/>
+      <circle cx="84" cy="40" r="4" fill="#ff5445"/>
+      <circle cx="104" cy="36" r="4" fill="#ff5445"/>
+      <circle cx="120" cy="54" r="4" fill="#ffbf29"/>
+      <circle cx="144" cy="56" r="4" fill="#ffbf29"/>
+      <circle cx="164" cy="74" r="4" fill="#3ddb6e"/>
+      <circle cx="184" cy="70" r="4" fill="#3ddb6e"/>
+      <circle cx="204" cy="58" r="4" fill="#ffbf29"/>
+      <circle cx="220" cy="76" r="4" fill="#3ddb6e"/>
+      <text x="32" y="120" fill="#9c9ca2" font-size="9.5" font-family="-apple-system,sans-serif">Saved · Trail knee 1/5 → 3/5 in zone</text>
+    </svg>`
+  }
+];
+
+function renderStoryboard() {
+  document.getElementById('sbRail').innerHTML = STORYBOARD.map(item => `
+    <a class="sb-card" href="${item.target}">
+      <div class="sb-scene">
+        ${item.svg}
+        <span class="sb-num">${item.n}</span>
+        <span class="sb-where ${item.whereCls}">${item.where}</span>
+      </div>
+      <div class="sb-body">
+        <div class="sb-title">${item.title}</div>
+        <p class="sb-caption">${item.caption}</p>
+        <div class="sb-meta">
+          <span>Tap to inspect</span>
+          <span class="sb-jump">View screen ↓</span>
+        </div>
+      </div>
+    </a>
+  `).join('');
+}
+
+/* ============================================================================
+   SCREEN 1: AUTO CAPTURE — CAMERA PLACEMENT CHECK
+   ============================================================================ */
+let s1State = 'high';
+function renderS1() {
+  const el = document.getElementById('phone-s1');
+  const isSetup = s1State === 'setup';
+  const isHigh = s1State === 'high';
+  const savedCount = isSetup ? 0 : isHigh ? 1 : 2;
+
+  el.innerHTML = `
+    <div class="ios-viewfinder">
+      ${golferSceneSVG({
+        mode: isHigh ? 'addressHighCam' : 'address',
+        cameraHighOverlay: isHigh
+      })}
+      <div class="ios-shade"></div>
+    </div>
+    ${phoneStatusBar()}
+
+    ${isSetup ? `
+      <div class="horizon-guide">
+        <div class="horizon-tick"></div>
+        <div class="horizon-label">Aim middle line at your hands</div>
+        <div class="horizon-tick"></div>
+      </div>
+    ` : ''}
+
+    <div class="ios-cap-top">
+      <div class="ios-chip"><span class="mono">240 fps</span></div>
+      <div class="ios-chip">${earIconSVG(13)}<span>Recap: 5</span></div>
+      ${isHigh ? `
+        <div class="ios-chip ios-chip-right" style="border-color:rgba(255,255,255,0.45);background:rgba(26,26,26,0.9);">
+          ${camIconSVG(14)}<span>Too high</span>
+        </div>
+      ` : ''}
+    </div>
+
+    ${isHigh ? `
+      <div class="ear-pill">
+        <div class="ear-icon">${earIconSVG(13)}</div>
+        <div class="ear-text">
+          <b>Spoken once after Swing 1 · music ducked 2.5 s</b>
+          “Camera’s a bit high — lower the tripod to hand height for club checks, or keep hitting for body checks.”
+        </div>
+      </div>
+
+      <div class="ios-float-slot">
+        <div class="ios-solid-panel">
+          <div style="display:flex;align-items:flex-start;gap:11px;">
+            <div style="width:42px;height:48px;border-radius:10px;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;flex:none;color:#fff;">
+              <svg width="26" height="32" viewBox="0 0 26 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <rect x="7" y="2" width="12" height="10" rx="2"/>
+                <line x1="13" y1="15" x2="13" y2="27" stroke="#d8f36a" stroke-width="2.2"/>
+                <polyline points="8.5,23 13,28 17.5,23" stroke="#d8f36a" stroke-width="2.2"/>
+              </svg>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <div style="font-size:17px;font-weight:700;line-height:1.2;">Camera too high</div>
+                <button class="ios-close" data-s1-dismiss aria-label="Dismiss notice">✕</button>
+              </div>
+              <div style="font-size:13.5px;color:var(--secondary-on-panel);margin-top:3px;line-height:1.35;">
+                Lower the tripod to hand height for club checks. Body checks are still running.
+              </div>
+              <div style="margin-top:10px;display:flex;gap:8px;">
+                <button class="ios-btn lime" style="height:40px;font-size:14px;" data-s1-fix>Lowered — check next swing</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    ` : ''}
+
+    <div class="ios-cap-bottom">
+      <div class="ios-auto-status">
+        <div class="ios-auto-line"><i class="ios-rec-dot"></i>Auto is on</div>
+        <div class="ios-auto-sub">${isSetup ? 'Walk to the mat and hit' : isHigh ? 'Club checks held · body active' : 'Camera level · all checks active'}</div>
+      </div>
+      <div class="ios-saved-pill">
+        <div class="ios-mini-thumb">
+          ${savedCount > 0 ? golferSceneSVG({ mode: 'impactFault', viewBox: '115 335 170 220', showDrawing: false }) : '<span style="font-size:11px;opacity:.5;">⛳</span>'}
+        </div>
+        <span>${savedCount} saved</span>
+        <span style="opacity:.6;font-size:13px;">›</span>
+      </div>
+    </div>
+    ${phoneTabs('capture')}
+  `;
+
+  el.querySelector('[data-s1-dismiss]')?.addEventListener('click', () => setS1('good'));
+  el.querySelector('[data-s1-fix]')?.addEventListener('click', () => setS1('good'));
+}
+
+function setS1(next) {
+  s1State = next;
+  document.querySelectorAll('#s1Ctrls button').forEach(b => b.classList.toggle('on', b.dataset.s1 === next));
+  renderS1();
+}
+
+/* ============================================================================
+   SCREEN 2: AUTO CAPTURE — SWING 5 RECAP + AUDIO MENU
+   ============================================================================ */
+let s2State = 'card';
+function renderS2() {
+  const el = document.getElementById('phone-s2');
+  const showMenu = s2State === 'menu';
+
+  el.innerHTML = `
+    <div class="ios-viewfinder">
+      ${golferSceneSVG({ mode: 'address' })}
+      <div class="ios-shade"></div>
+    </div>
+    ${phoneStatusBar()}
+
+    <div class="ios-cap-top">
+      <div class="ios-chip"><span class="mono">240 fps</span></div>
+      <button class="ios-chip ${showMenu ? 'active-menu' : ''}" data-s2-toggle>
+        ${earIconSVG(13)}<span>Recap: 5</span>
+      </button>
+    </div>
+
+    ${showMenu ? `
+      <div class="ios-popover" role="menu">
+        <div class="ios-pop-sec">Recap cadence</div>
+        <div class="ios-pop-row first">Every swing</div>
+        <div class="ios-pop-row chk">Every 5 swings <span style="color:var(--lime)">✓</span></div>
+        <div class="ios-pop-row">Every 10 swings</div>
+        <div class="ios-pop-row">Only when I ask</div>
+        <div class="ios-pop-sec" style="border-top:0.5px solid rgba(255,255,255,0.12);padding-top:9px;">Earphones audio</div>
+        <div class="ios-pop-row first chk">
+          <div>Recaps &amp; in-zone chimes<span class="sub">Ducks music · silent on speaker</span></div>
+          <span style="color:var(--lime)">✓</span>
+        </div>
+        <div class="ios-pop-row">
+          <div>Chimes only<span class="sub">No voice, tone when recap ready</span></div>
+        </div>
+        <div class="ios-pop-row">Off (screen only)</div>
+        <div class="ios-pop-row" style="border-top:0.5px solid rgba(255,255,255,0.14);color:var(--lime);font-weight:600;">Show recap now</div>
+      </div>
+    ` : `
+      <div class="ear-pill">
+        <div class="ear-icon">${earIconSVG(13)}</div>
+        <div class="ear-text">
+          <b>Spoken at Swing 5 · 4 s · music restored after</b>
+          “Five swings. Trail knee moved out toward the ball on four of five. Walk back to see why and try a drill.”
+        </div>
+      </div>
+    `}
+
+    <div class="ios-float-slot">
+      <div class="ios-solid-panel">
+        <div style="display:flex;gap:12px;align-items:stretch;">
+          <!-- Cropped 4:5 Swing 4 example picture -->
+          <div style="width:94px;min-height:132px;border-radius:10px;overflow:hidden;position:relative;flex:none;background:#111;">
+            ${golferSceneSVG({ mode: 'impactFault', viewBox: '95 340 205 290', showDrawing: true })}
+            <span style="position:absolute;top:5px;left:5px;font-size:11px;font-weight:650;padding:2px 6px;border-radius:999px;background:#1a1a1a;color:#fff;font-variant-numeric:tabular-nums;">Swing 4</span>
+          </div>
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+              <div>
+                <div style="font-size:18px;font-weight:700;line-height:1.18;">Trail knee moved out toward the ball</div>
+                <div style="font-size:12px;color:var(--secondary-on-panel);margin-top:4px;font-variant-numeric:tabular-nums;">4 of 5 swings · tempo 2.9:1</div>
+              </div>
+              <span class="ios-close">✕</span>
+            </div>
+            <div style="display:flex;gap:5px;align-items:center;">
+              ${badgeHTML('g','s20')}
+              ${badgeHTML('a','s20')}
+              ${badgeHTML('r','s20')}
+              ${badgeHTML('r','s20')}
+              ${badgeHTML('a','s20')}
+            </div>
+            <div style="display:flex;gap:7px;margin-top:auto;">
+              <a href="#mock-dirA" class="ios-btn lime" style="height:40px;font-size:14px;flex:1;">See why &amp; drill ›</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ios-cap-bottom">
+      <div class="ios-auto-status">
+        <div class="ios-auto-line"><i class="ios-rec-dot"></i>Auto is on</div>
+        <div class="ios-auto-sub">Camera level · all checks active</div>
+      </div>
+      <div class="ios-saved-pill">
+        <div class="ios-mini-thumb">${golferSceneSVG({ mode: 'impactFault', viewBox: '115 335 170 220', showDrawing: false })}</div>
+        <span>5 saved</span>
+        <span style="opacity:.6;font-size:13px;">›</span>
+      </div>
+    </div>
+    ${phoneTabs('capture')}
+  `;
+
+  el.querySelector('[data-s2-toggle]')?.addEventListener('click', () => setS2(showMenu ? 'card' : 'menu'));
+}
+
+function setS2(next) {
+  s2State = next;
+  document.querySelectorAll('#s2Ctrls button').forEach(b => b.classList.toggle('on', b.dataset.s2 === next));
+  renderS2();
+}
+
+/* ============================================================================
+   DIRECTION A (RECOMMENDED): PRACTICE FOCUS SHEET
+   Real sourced drills from docs/coaching-knowledge/sources/DdHAGJkKLFB.md & p_HZJ2u0TIo.md
+   ============================================================================ */
+const DRILLS = [
+  {
+    id: 'toes',
+    tag: 'At the range · Golf ball only',
+    name: 'Ball under your trail toes',
+    feel: '“Light on the trail toes. Turn through.”',
+    steps: [
+      'Tuck one golf ball under the front of your trail toes.',
+      'Make controlled swings keeping pressure off the ball so your trail hip stays back.'
+    ],
+    source: 'Jenny Kim · Early-extension drills (DdHAGJkKLFB.md)',
+    limit: 'Demonstration only — no measured before/after in source. Aim to feel less forward push into the trail forefoot, not a frozen trail leg.'
+  },
+  {
+    id: 'basket',
+    tag: 'At the range · Range bucket',
+    name: 'Bucket over your trail foot',
+    feel: '“Keep the gap between your trail shin and the bucket.”',
+    steps: [
+      'Tip an empty range bucket over your trail foot.',
+      'Swing without your trail shin pushing into the top edge of the bucket.'
+    ],
+    source: 'Jenny Kim · Early-extension drills (DdHAGJkKLFB.md)',
+    limit: 'Discourages early knee/hip drive toward the ball. Later movement through finish is fine.'
+  },
+  {
+    id: 'open',
+    tag: 'At the range · No prop',
+    name: 'Open stance and rotate',
+    feel: '“Clear the lead hip out of the way and turn through.”',
+    steps: [
+      'Drop your lead foot slightly back from the target line.',
+      'Hit half-to-full swings feeling your hips rotate open instead of thrusting forward.'
+    ],
+    source: 'Jenny Kim · Early-extension drills (DdHAGJkKLFB.md)',
+    limit: 'Opening the stance is a temporary rehearsal constraint, not a permanent setup rule.'
+  },
+  {
+    id: 'staggered',
+    tag: 'At home · No club or ball',
+    name: 'Trail-foot-back rehearsal',
+    feel: '“Trail hip turns under the lead side.”',
+    steps: [
+      'Draw your trail foot back a step behind your lead foot.',
+      'Rehearse moving the trail knee and pelvis under the lead side rather than out toward the ball.'
+    ],
+    source: 'Padraig Harrington · Hip & pelvis movement (p_HZJ2u0TIo.md)',
+    limit: 'Deliberate rehearsal shape without shots — verify transfer back to a normal stance.'
+  }
+];
+
+const SWINGS_FIRST5 = [
+  { n: 1, kind: 'g', mode: 'impactGood', word: 'In zone', val: '+5%' },
+  { n: 2, kind: 'a', mode: 'impactAmber', word: 'A little out', val: '+10%' },
+  { n: 3, kind: 'r', mode: 'impactFault', word: 'Well out', val: '+13%' },
+  { n: 4, kind: 'r', mode: 'impactFault', word: 'Well out', val: '+14%' },
+  { n: 5, kind: 'a', mode: 'impactAmber', word: 'A little out', val: '+11%' }
+];
+
+let dirASwingIdx = 3; // Swing 4 (shows it most)
+let dirADrillIdx = 0;
+let dirAShowLimits = false;
+let dirACompareOpen = false;
+
+function renderDirA() {
+  const el = document.getElementById('phone-dirA');
+  const sw = SWINGS_FIRST5[dirASwingIdx];
+  const drill = DRILLS[dirADrillIdx];
+
+  if (dirACompareOpen) {
+    el.innerHTML = `
+      <div class="ios-sheet-page">
+        ${phoneStatusBar()}
+        <div class="ios-nav">
+          <button class="ios-nav-btn muted" data-dira-compare>‹ Focus</button>
+          <div class="ios-nav-title">Compare last 5</div>
+          <a href="#mock-recap" class="ios-nav-btn">Done</a>
+        </div>
+        <div class="ios-scroll">
+          <div style="margin-bottom:10px;">
+            <div style="font-size:18px;font-weight:700;">Trail knee moved out toward the ball</div>
+            <div style="font-size:13px;color:var(--help-dark);margin-top:2px;">On 4 of 5 judged swings · tap any swing to open</div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            ${SWINGS_FIRST5.map((s, idx) => `
+              <button data-dira-pick="${idx}" style="text-align:left;">
+                <div style="aspect-ratio:4/5;border-radius:11px;overflow:hidden;background:#111;position:relative;">
+                  ${golferSceneSVG({ mode: s.mode, viewBox: '98 345 200 288', showDrawing: true })}
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;margin-top:6px;">
+                  ${badgeHTML(s.kind,'s20')}
+                  <span style="font-size:13px;font-weight:600;">Swing ${s.n}</span>
+                  <span style="margin-left:auto;font-size:11.5px;color:var(--help-dark);">${s.word}</span>
+                </div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+    el.querySelector('[data-dira-compare]')?.addEventListener('click', () => { dirACompareOpen = false; renderDirA(); });
+    el.querySelectorAll('[data-dira-pick]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        dirASwingIdx = Number(btn.dataset.diraPick);
+        dirACompareOpen = false;
+        renderDirA();
+      });
+    });
+    return;
+  }
+
+  el.innerHTML = `
+    <div class="ios-sheet-page">
+      ${phoneStatusBar()}
+      <div class="ios-nav">
+        <a href="#mock-recap" class="ios-nav-btn muted">‹ Camera</a>
+        <div class="ios-nav-title">Last 5 swings</div>
+        <button class="ios-nav-btn" data-dira-compare>Compare 5</button>
+      </div>
+
+      <div class="ios-scroll">
+        <!-- Header finding -->
+        <div style="margin-bottom:12px;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;">
+            <span style="font-size:12px;font-weight:650;color:var(--help-dark);">Impact (P7) · 4 of 5 swings</span>
+          </div>
+          <h3 class="ios-h3">Trail knee moved out toward the ball</h3>
+        </div>
+
+        <!-- Visual frame + interactive 5-swing strip -->
+        <div class="ios-card" style="padding:11px;">
+          <div style="display:flex;gap:12px;align-items:stretch;">
+            <div style="width:134px;height:166px;border-radius:11px;overflow:hidden;position:relative;flex:none;background:#111;">
+              ${golferSceneSVG({ mode: sw.mode, viewBox: '98 345 200 288', showDrawing: true })}
+              <span style="position:absolute;top:6px;left:6px;font-size:11px;font-weight:650;padding:2px 7px;border-radius:999px;background:rgba(16,16,16,0.88);font-variant-numeric:tabular-nums;">Swing ${sw.n}</span>
+              <span style="position:absolute;bottom:6px;left:6px;font-size:11px;font-weight:650;padding:2px 7px;border-radius:999px;background:rgba(16,16,16,0.82);color:${sw.kind==='g'?'var(--green)':sw.kind==='a'?'var(--amber)':'var(--red)'};">${sw.word}</span>
+            </div>
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;">
+              <div>
+                <div style="font-size:12px;font-weight:650;color:var(--sec-head-dark);margin-bottom:6px;">How to read the drawing</div>
+                <div style="display:flex;flex-direction:column;gap:5px;font-size:12px;color:rgba(255,255,255,0.88);line-height:1.3;">
+                  <div style="display:flex;align-items:center;gap:6px;"><i style="width:14px;border-top:2px dashed #fff;display:inline-block;"></i> Address position</div>
+                  <div style="display:flex;align-items:center;gap:6px;"><i style="width:14px;height:8px;border-radius:2px;background:rgba(61,219,110,0.3);border:1.5px solid var(--green);display:inline-block;"></i> Good zone (pros)</div>
+                  <div style="display:flex;align-items:center;gap:6px;"><i style="width:14px;height:3px;border-radius:2px;background:${sw.kind==='g'?'var(--green)':sw.kind==='a'?'var(--amber)':'var(--red)'};display:inline-block;"></i> You at impact</div>
+                </div>
+              </div>
+              <div>
+                <div style="font-size:11px;color:var(--help-dark);margin-bottom:5px;">Tap a swing</div>
+                <div style="display:flex;gap:6px;">
+                  ${SWINGS_FIRST5.map((s, idx) => `
+                    <button data-dira-sw="${idx}" style="display:flex;flex-direction:column;align-items:center;gap:2px;">
+                      ${badgeHTML(s.kind, 's24', idx === dirASwingIdx ? 'active-slot' : '')}
+                      <span style="font-size:11px;color:${idx===dirASwingIdx?'#fff':'var(--help-dark)'};font-variant-numeric:tabular-nums;">${s.n}</span>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- WHY IT MATTERS (#88) -->
+        <div class="ios-card">
+          <div class="ios-sec-label">
+            <span>Why it matters</span>
+            <button data-dira-limits style="font-size:11.5px;color:var(--help-dark);text-decoration:underline;text-underline-offset:3px;">${dirAShowLimits ? 'Hide limits' : 'Limits'}</button>
+          </div>
+          <p class="ios-body">
+            Your trail knee drove forward past its address line into impact. When the lower body moves toward the ball early, your arms and club have less space to pass through cleanly.
+          </p>
+          ${dirAShowLimits ? `
+            <p class="ios-cap" style="margin-top:8px;padding-top:8px;border-top:0.5px solid var(--sep);">
+              Measured in 2D from down the line (good zone: −1% to +8% of body height; Swing ${sw.n}: ${sw.val}). Does not measure ball flight, strike, or 3D pelvis force.
+            </p>
+          ` : ''}
+        </div>
+
+        <!-- WHAT TO TRY (#89) — One drill at a time -->
+        <div class="ios-card" style="border-color:rgba(216,243,106,0.28);">
+          <div class="ios-sec-label">
+            <span style="color:var(--lime);">One thing to try</span>
+            <button data-dira-next style="font-size:12px;font-weight:650;color:#fff;background:rgba(255,255,255,0.12);padding:4px 10px;border-radius:999px;">
+              Another drill (${dirADrillIdx + 1}/${DRILLS.length}) ↻
+            </button>
+          </div>
+
+          <div style="font-size:11.5px;color:var(--help-dark);margin-bottom:3px;">${drill.tag}</div>
+          <div style="font-size:17px;font-weight:700;margin-bottom:8px;">${drill.name}</div>
+
+          <div style="display:flex;gap:11px;align-items:center;margin-bottom:9px;">
+            <div style="flex:none;">${drillDiagramSVG(drill.id)}</div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:11px;font-weight:700;color:var(--help-dark);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:3px;">Feel to take to the mat</div>
+              <div style="font-size:15px;font-weight:650;color:var(--lime);line-height:1.3;">${drill.feel}</div>
+            </div>
+          </div>
+
+          <ol style="margin:0;padding-left:18px;font-size:13px;color:rgba(255,255,255,0.86);line-height:1.4;">
+            ${drill.steps.map(st => `<li style="margin-bottom:3px;">${st}</li>`).join('')}
+          </ol>
+
+          <div style="margin-top:8px;padding-top:7px;border-top:0.5px solid var(--sep);font-size:11px;color:var(--help-dark);line-height:1.35;">
+            Source: ${drill.source}. ${drill.limit}
+          </div>
+        </div>
+      </div>
+
+      <div class="ios-sticky-cta">
+        <a href="#mock-drill" class="ios-btn lime">Try this for 5 swings</a>
+      </div>
+    </div>
+  `;
+
+  el.querySelectorAll('[data-dira-sw]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      dirASwingIdx = Number(btn.dataset.diraSw);
+      renderDirA();
+    });
+  });
+  el.querySelector('[data-dira-next]')?.addEventListener('click', () => {
+    dirADrillIdx = (dirADrillIdx + 1) % DRILLS.length;
+    renderDirA();
+  });
+  el.querySelector('[data-dira-limits]')?.addEventListener('click', () => {
+    dirAShowLimits = !dirAShowLimits;
+    renderDirA();
+  });
+  el.querySelector('[data-dira-compare]')?.addEventListener('click', () => {
+    dirACompareOpen = true;
+    renderDirA();
+  });
+}
+
+/* ============================================================================
+   DIRECTION B (ALTERNATIVE): IN-PLAYER TABBED STEP CARD
+   ============================================================================ */
+let dirBTab = 'why';
+function renderDirB() {
+  const el = document.getElementById('phone-dirB');
+  const drill = DRILLS[0];
+
+  let cardContent = '';
+  if (dirBTab === 'finding') {
+    cardContent = `
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
+        <span style="font-size:13px;font-weight:600;color:rgba(255,255,255,0.82);">Impact (P7) · <span style="background:rgba(255,255,255,0.14);padding:2px 7px;border-radius:999px;font-size:11px;">1/2</span></span>
+        <span style="font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid rgba(255,255,255,0.34);">All checks ›</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:9px;">
+        ${badgeHTML('r','s26')}
+        <div>
+          <div style="font-size:13px;font-weight:650;color:var(--red);">Well out</div>
+          <div style="font-size:18px;font-weight:700;line-height:1.18;">Trail knee moved out toward the ball</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="ios-btn" style="height:40px;font-size:14px;">▶ Play swing</button>
+        <button class="ios-btn lime" style="height:40px;font-size:14px;" data-dirb-go="why">Why it matters ›</button>
+      </div>
+    `;
+  } else if (dirBTab === 'why') {
+    cardContent = `
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+        <span style="font-size:12px;font-weight:650;color:var(--sec-head-dark);">Impact (P7) · Seen on 4 of last 5 swings</span>
+        <span style="font-size:11.5px;color:var(--lime);font-weight:600;">🔊 Listen</span>
+      </div>
+      <p style="margin:0 0 9px;font-size:13.8px;line-height:1.4;color:rgba(255,255,255,0.92);">
+        White dashed line is address; green is where tour pros stay. Your trail knee drove forward into impact, leaving less room for your arms to pass through.
+      </p>
+      <div style="display:flex;gap:8px;">
+        <button class="ios-btn" style="height:40px;font-size:14px;" data-dirb-go="finding">‹ Finding</button>
+        <button class="ios-btn lime" style="height:40px;font-size:14px;" data-dirb-go="try">What to try ›</button>
+      </div>
+    `;
+  } else {
+    cardContent = `
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+        <span style="font-size:12px;font-weight:650;color:var(--lime);">Drill · Golf ball only</span>
+        <span style="font-size:11.5px;color:var(--help-dark);">Jenny Kim</span>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:9px;">
+        <div style="transform:scale(0.86);transform-origin:left center;margin-right:-14px;">${drillDiagramSVG('toes')}</div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:15px;font-weight:700;line-height:1.2;">${drill.name}</div>
+          <div style="font-size:12.5px;color:var(--lime);font-weight:600;margin-top:3px;line-height:1.3;">${drill.feel}</div>
+          <div style="font-size:11.5px;color:var(--help-dark);margin-top:2px;">Ball under trail toes, feel hip stay back.</div>
+        </div>
+      </div>
+      <a href="#mock-drill" class="ios-btn lime" style="height:40px;font-size:14px;">Practice this for 5 swings</a>
+    `;
+  }
+
+  el.innerHTML = `
+    <div class="ios-viewfinder">
+      ${golferSceneSVG({ mode: 'impactFault', showDrawing: true, showTrail: false })}
+      <div class="ios-shade"></div>
+    </div>
+    ${phoneStatusBar()}
+
+    <!-- Player top bar -->
+    <div class="player-top">
+      <div class="p-chrome-pill">Done</div>
+      <div class="p-chrome-pill" style="font-size:13px;font-variant-numeric:tabular-nums;">4 of 5</div>
+      <div style="display:flex;gap:7px;">
+        <div class="p-chrome-circ" title="Voiceover breakdown (#78)">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        </div>
+        <div class="p-chrome-circ">☆</div>
+      </div>
+    </div>
+
+    <!-- Folded player tool rail -->
+    <div class="player-rail">
+      <div class="rail-btn"><span style="font-size:15px;">◫</span>Layers</div>
+      <div class="rail-btn"><span style="font-size:15px;">✎</span>Draw</div>
+      <div class="rail-btn"><span style="font-size:15px;">ⓘ</span>Info</div>
+    </div>
+
+    <!-- Bottom floating StepCard + Scrubber + Pose Strip -->
+    <div class="player-bottom-stack">
+      <div class="step-card">
+        <div class="step-seg">
+          <button class="${dirBTab==='finding'?'on':''}" data-dirb-go="finding">Finding</button>
+          <button class="${dirBTab==='why'?'on':''}" data-dirb-go="why">Why</button>
+          <button class="${dirBTab==='try'?'on':''}" data-dirb-go="try">Try this</button>
+        </div>
+        ${cardContent}
+      </div>
+
+      <!-- Compact scrubber line -->
+      <div style="display:flex;align-items:center;gap:10px;padding:0 6px;">
+        <span style="font-size:12px;font-weight:600;color:rgba(255,255,255,0.85);font-variant-numeric:tabular-nums;">P7 · 0.94s</span>
+        <div style="flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,0.28);position:relative;">
+          <div style="width:68%;height:100%;border-radius:2px;background:var(--lime);"></div>
+          <div style="position:absolute;left:68%;top:-4px;width:12px;height:12px;border-radius:50%;background:#fff;margin-left:-6px;"></div>
+        </div>
+        <span style="font-size:12px;font-weight:600;color:rgba(255,255,255,0.8);">¼×</span>
+      </div>
+
+      <!-- Pose strip P1-P10 -->
+      <div class="pose-strip">
+        ${[1,2,3,4,5,6,7,8,9,10].map(p => {
+          const pip = p === 2 ? 'var(--amber)' : p === 4 ? 'var(--green)' : p === 7 ? 'var(--red)' : null;
+          return `<div class="pose-chip ${p===7?'on':''}">
+            ${pip ? `<i class="pose-pip" style="background:${pip}"></i>` : ''}
+            <span>P${p}</span>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+  `;
+
+  el.querySelectorAll('[data-dirb-go]').forEach(btn => {
+    btn.addEventListener('click', () => setDirB(btn.dataset.dirbGo));
+  });
+}
+
+function setDirB(tab) {
+  dirBTab = tab;
+  document.querySelectorAll('#dirBCtrls button').forEach(b => b.classList.toggle('on', b.dataset.dirb === tab));
+  renderDirB();
+}
+
+/* ============================================================================
+   SCREEN 4: AUTO CAPTURE — PRACTICING THE DRILL (SWINGS 6..10)
+   ============================================================================ */
+const DRILL_RESULTS = [
+  { swing: 6, kind: 'a', note: 'Silent on miss — keep rhythm', chime: false },
+  { swing: 7, kind: 'g', note: '♪ Soft chime · “In zone. Trail knee stayed back.”', chime: true },
+  { swing: 8, kind: 'g', note: '♪ Soft chime · “In zone. Two in a row.”', chime: true },
+  { swing: 9, kind: 'a', note: 'Silent on miss — one swing left in block', chime: false },
+  { swing: 10, kind: 'g', note: '♪ “Five swings with the drill. Three of five in zone — up from one before. Walk back to compare.”', chime: true }
+];
+
+let drillCount = 2; // starts at 2 of 5 (Swings 6 & 7 done)
+function renderS4() {
+  const el = document.getElementById('phone-s4');
+  const done = drillCount >= 5;
+  const latest = DRILL_RESULTS[drillCount - 1];
+  const totalSaved = 5 + drillCount;
+
+  el.innerHTML = `
+    <div class="ios-viewfinder">
+      ${golferSceneSVG({
+        mode: latest.kind === 'g' ? 'impactGood' : 'address',
+        showDrawing: false,
+        ballUnderToes: true
+      })}
+      <div class="ios-shade"></div>
+    </div>
+    ${phoneStatusBar()}
+
+    <div class="ios-cap-top">
+      <div class="ios-chip"><span class="mono">240 fps</span></div>
+      <div class="ios-chip">${earIconSVG(13)}<span>Drill: ${drillCount}/5</span></div>
+    </div>
+
+    ${latest.chime ? `
+      <div class="ear-pill" style="${done ? '' : 'border-color:rgba(61,219,110,0.55);'}">
+        <div class="ear-icon" style="${done ? '' : 'background:rgba(61,219,110,0.16);color:var(--green);'}">${earIconSVG(13)}</div>
+        <div class="ear-text">
+          <b style="${done ? '' : 'color:var(--green);'}">${done ? 'Block complete · Swing 10' : 'Positive rep chime · Swing ' + latest.swing}</b>
+          ${latest.note}
+        </div>
+      </div>
+    ` : `
+      <div class="ear-pill" style="border-color:rgba(255,255,255,0.18);">
+        <div class="ear-icon" style="background:rgba(255,255,255,0.1);color:#9c9ca2;">${earIconSVG(13)}</div>
+        <div class="ear-text" style="color:var(--help-dark);">
+          <b style="color:#ccc;">Earphones silent · Swing ${latest.swing}</b>
+          ${latest.note}
+        </div>
+      </div>
+    `}
+
+    <div class="ios-float-slot">
+      ${done ? `
+        <!-- Drill Check-in Card ready at tripod -->
+        <div class="ios-solid-panel">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px;">
+            <div>
+              <div style="font-size:12px;font-weight:650;color:var(--lime);">Drill check-in · Ball under trail toes</div>
+              <div style="font-size:19px;font-weight:700;margin-top:2px;">Moving into the zone</div>
+            </div>
+            <span class="ios-close">✕</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;background:rgba(255,255,255,0.06);border-radius:11px;padding:9px 10px;margin-bottom:10px;">
+            <div>
+              <div style="font-size:11px;color:var(--help-dark);margin-bottom:5px;">Before · 1/5 in zone</div>
+              <div style="display:flex;gap:4px;">${['g','a','r','r','a'].map(k=>badgeHTML(k,'s20')).join('')}</div>
+            </div>
+            <div style="border-left:0.5px solid rgba(255,255,255,0.14);padding-left:9px;">
+              <div style="font-size:11px;color:var(--lime);margin-bottom:5px;">With drill · 3/5 in zone</div>
+              <div style="display:flex;gap:4px;">${DRILL_RESULTS.map(r=>badgeHTML(r.kind,'s20')).join('')}</div>
+            </div>
+          </div>
+          <a href="#mock-compare" class="ios-btn lime" style="height:42px;font-size:14.5px;">Compare before &amp; after ›</a>
+        </div>
+      ` : `
+        <!-- Compact Practice Pill while hitting -->
+        <div class="ios-solid-panel" style="padding:11px 13px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+            <div>
+              <div style="font-size:11.5px;font-weight:650;color:var(--lime);">Trying · Trail knee at impact</div>
+              <div style="font-size:14.5px;font-weight:650;">Ball under trail toes</div>
+            </div>
+            <span style="font-size:12px;color:var(--help-dark);font-variant-numeric:tabular-nums;">${drillCount} of 5</span>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div style="display:flex;gap:7px;">
+              ${[0,1,2,3,4].map(i => i < drillCount ? badgeHTML(DRILL_RESULTS[i].kind, 's24') : badgeHTML('empty', 's24')).join('')}
+            </div>
+            <span style="font-size:12px;color:var(--help-dark);">End drill</span>
+          </div>
+        </div>
+      `}
+    </div>
+
+    <div class="ios-cap-bottom">
+      <div class="ios-auto-status">
+        <div class="ios-auto-line"><i class="ios-rec-dot"></i>Auto is on</div>
+        <div class="ios-auto-sub">${done ? 'Check-in ready at tripod' : 'Chime on in-zone reps'}</div>
+      </div>
+      <div class="ios-saved-pill">
+        <div class="ios-mini-thumb">${golferSceneSVG({ mode: 'impactGood', viewBox: '115 335 170 220', showDrawing: false })}</div>
+        <span>${totalSaved} saved</span>
+        <span style="opacity:.6;font-size:13px;">›</span>
+      </div>
+    </div>
+    ${phoneTabs('capture')}
+  `;
+}
+
+/* ============================================================================
+   SCREEN 5: "DID IT HELP?" COMPARISON (BEFORE VS AFTER + TREND DIVIDER)
+   ============================================================================ */
+let s5Outcome = 'improved';
+let s5Vote = null; // null | 'helped' | 'unsure' | 'no'
+
+function trendSVG(improved = true) {
+  // Trail knee values (% of body height), good zone -1% to +8%
+  // Swings 1-5: +5, +10, +13, +14, +11
+  // Swings 6-10 (improved): +9.5, +4, +3, +9, +2
+  // Swings 6-10 (flat): +11, +13, +12, +6, +13
+  const vals = improved
+    ? [5, 10, 13, 14, 11, 9.5, 4, 3, 9, 2]
+    : [5, 10, 13, 14, 11, 11, 13, 12, 6, 13];
+  const cols = vals.map(v => v <= 8 ? '#3ddb6e' : v < 12.5 ? '#ffbf29' : '#ff5445');
+  const minV = -3, maxV = 16;
+  const W = 330, H = 92, plotW = 282;
+  const y = v => H - 8 - ((v - minV) / (maxV - minV)) * (H - 18);
+  const x = i => 10 + (i / (vals.length - 1)) * (plotW - 20);
+  const zTop = y(8), zBot = y(-1);
+  const divX = (x(4) + x(5)) / 2;
+
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="92" aria-label="Session trend chart">
+    <!-- Good zone band -->
+    <rect x="0" y="${zTop.toFixed(1)}" width="${W}" height="${(zBot - zTop).toFixed(1)}" rx="3" fill="rgba(61,219,110,0.2)"/>
+    <text x="${W - 4}" y="${((zTop + zBot)/2 + 4).toFixed(1)}" text-anchor="end" fill="#3ddb6e" font-size="11" font-weight="700" font-family="-apple-system,sans-serif">Good</text>
+    <!-- Vertical drill start divider -->
+    <line x1="${divX.toFixed(1)}" y1="6" x2="${divX.toFixed(1)}" y2="${H-4}" stroke="#d8f36a" stroke-width="1.3" stroke-dasharray="3 3"/>
+    <text x="${(divX + 5).toFixed(1)}" y="14" fill="#d8f36a" font-size="10.5" font-weight="650" font-family="-apple-system,sans-serif">Ball under toes</text>
+    <!-- Subtle connecting line -->
+    <polyline points="${vals.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>
+    <!-- Dots -->
+    ${vals.map((v,i)=>`<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4.3" fill="${cols[i]}" stroke="#0d0d0f" stroke-width="1.2"/>`).join('')}
+  </svg>`;
+}
+
+function renderS5() {
+  const el = document.getElementById('phone-s5');
+  const imp = s5Outcome === 'improved';
+
+  let followUp = '';
+  if (s5Vote === 'helped') {
+    followUp = `
+      <div style="background:rgba(216,243,106,0.12);border:1px solid rgba(216,243,106,0.42);border-radius:12px;padding:10px 12px;margin-top:9px;">
+        <div style="font-size:13px;font-weight:650;color:var(--lime);">Logged as helped · Next step: transfer</div>
+        <div style="font-size:12.2px;color:rgba(255,255,255,0.86);margin-top:2px;line-height:1.38;">Take the ball away and see if the feel holds on 5 normal swings.</div>
+      </div>
+    `;
+  } else if (s5Vote === 'no') {
+    followUp = `
+      <div style="background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.18);border-radius:12px;padding:10px 12px;margin-top:9px;">
+        <div style="font-size:13px;font-weight:650;color:#fff;">Logged · Try a different feel</div>
+        <div style="font-size:12.2px;color:var(--help-dark);margin-top:2px;line-height:1.38;">Next sourced option: <b style="color:#fff;">Bucket over your trail foot</b> (physical shin barrier).</div>
+      </div>
+    `;
+  } else if (s5Vote === 'unsure') {
+    followUp = `
+      <div style="background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.18);border-radius:12px;padding:10px 12px;margin-top:9px;">
+        <div style="font-size:13px;font-weight:650;color:#fff;">Logged as unsure</div>
+        <div style="font-size:12.2px;color:var(--help-dark);margin-top:2px;">Five more swings will tell if the feel settles in.</div>
+      </div>
+    `;
+  }
+
+  const primaryCTA = s5Vote === 'helped'
+    ? 'Hit 5 without the ball'
+    : s5Vote === 'no'
+      ? 'Try “Bucket over trail foot” (5 swings)'
+      : 'Hit 5 more with this drill';
+
+  el.innerHTML = `
+    <div class="ios-sheet-page">
+      ${phoneStatusBar()}
+      <div class="ios-nav">
+        <a href="#mock-drill" class="ios-nav-btn muted">‹ Camera</a>
+        <div class="ios-nav-title">Drill check-in</div>
+        <a href="#mock-session" class="ios-nav-btn">Done</a>
+      </div>
+
+      <div class="ios-scroll">
+        <div style="margin-bottom:10px;">
+          <div style="font-size:12px;font-weight:650;color:var(--help-dark);">Ball under trail toes · Impact (P7)</div>
+          <h3 class="ios-h3" style="margin-top:2px;">${imp ? 'Moving into the zone' : 'No change yet'}</h3>
+          <div style="font-size:13.5px;color:var(--secondary-on-panel);margin-top:3px;">
+            ${imp ? 'Trail knee stayed in zone on 3 of 5 swings — up from 1 of 5 before.' : 'Trail knee stayed in zone on 1 of 5 swings — same as before the drill.'}
+          </div>
+        </div>
+
+        <!-- Side by side Before vs With drill (same golferRegion 4:5 crop) -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:11px;">
+          <div>
+            <div style="font-size:12px;font-weight:650;margin-bottom:5px;color:var(--sec-head-dark);">Before drill</div>
+            <div style="aspect-ratio:4/5;border-radius:11px;overflow:hidden;position:relative;background:#111;">
+              ${golferSceneSVG({ mode: 'impactFault', viewBox: '98 345 200 288', showDrawing: true })}
+              <span style="position:absolute;top:6px;left:6px;font-size:11px;font-weight:650;padding:2px 6px;border-radius:999px;background:rgba(16,16,16,0.88);">Swing 4</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;margin-top:5px;">
+              ${badgeHTML('r','s20')}
+              <span style="font-size:12px;color:var(--help-dark);">Well out</span>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:12px;font-weight:650;margin-bottom:5px;color:${imp?'var(--lime)':'var(--sec-head-dark)'};">With drill</div>
+            <div style="aspect-ratio:4/5;border-radius:11px;overflow:hidden;position:relative;background:#111;">
+              ${golferSceneSVG({ mode: imp ? 'impactGood' : 'impactAmber', viewBox: '98 345 200 288', showDrawing: true, ballUnderToes: true })}
+              <span style="position:absolute;top:6px;left:6px;font-size:11px;font-weight:650;padding:2px 6px;border-radius:999px;background:rgba(16,16,16,0.88);">Swing 10</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;margin-top:5px;">
+              ${badgeHTML(imp ? 'g' : 'a','s20')}
+              <span style="font-size:12px;color:var(--help-dark);">${imp ? 'In zone' : 'A little out'}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Trend chart with vertical drill divider -->
+        <div class="ios-card" style="padding:11px 13px;">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px;">
+            <span style="font-size:13.5px;font-weight:650;">Trail knee at impact</span>
+            <span style="font-size:11.5px;color:var(--help-dark);">Good: −1% to +8%</span>
+          </div>
+          ${trendSVG(imp)}
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--help-dark);margin-top:2px;">
+            <span>Swing 1</span><span>Swing 10</span>
+          </div>
+        </div>
+
+        <!-- Record whether it helped (Epic #9) -->
+        <div class="ios-card" style="padding:12px 13px;">
+          <div style="font-size:13.5px;font-weight:650;margin-bottom:8px;">Did this feel help?</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;">
+            <button data-vote="helped" class="ios-btn ${s5Vote==='helped'?'lime':'subtle'}" style="height:40px;font-size:13.5px;">Helped</button>
+            <button data-vote="unsure" class="ios-btn ${s5Vote==='unsure'?'lime':'subtle'}" style="height:40px;font-size:13.5px;">Unsure</button>
+            <button data-vote="no" class="ios-btn ${s5Vote==='no'?'lime':'subtle'}" style="height:40px;font-size:13.5px;">Didn't help</button>
+          </div>
+          ${followUp}
+        </div>
+      </div>
+
+      <div class="ios-sticky-cta">
+        <a href="#mock-drill" class="ios-btn lime">${primaryCTA}</a>
+      </div>
+    </div>
+  `;
+
+  el.querySelectorAll('[data-vote]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      s5Vote = btn.dataset.vote;
+      renderS5();
+    });
+  });
+}
+
+function setS5Outcome(val) {
+  s5Outcome = val;
+  s5Vote = null;
+  document.querySelectorAll('#s5Ctrls button').forEach(b => b.classList.toggle('on', b.dataset.s5 === val));
+  renderS5();
+}
+
+/* ============================================================================
+   SCREEN 6: SESSION COACHING (AT HOME / LIBRARY)
+   ============================================================================ */
+function renderS6() {
+  const el = document.getElementById('phone-s6');
+  const all10 = ['g','a','r','r','a','a','g','g','a','g'];
+
+  el.innerHTML = `
+    <div class="ios-sheet-page">
+      ${phoneStatusBar()}
+      <div class="ios-nav">
+        <span style="width:44px;"></span>
+        <div class="ios-nav-title">Session coaching</div>
+        <span class="ios-nav-btn">Done</span>
+      </div>
+
+      <div class="ios-scroll">
+        <!-- Summary card (matches SwingCoachingViews.swift) -->
+        <div class="ios-card">
+          <div style="font-size:19px;font-weight:700;margin-bottom:8px;">4 of 10 swings good</div>
+          <div style="height:0.5px;background:var(--sep);margin-bottom:9px;"></div>
+          <div style="display:flex;flex-wrap:wrap;gap:9px;margin-bottom:8px;">
+            ${all10.map(k => badgeHTML(k, 's26')).join('')}
+          </div>
+          <div style="font-size:12px;color:var(--help-dark);">Camera level from Swing 2 · 1 swing had club checks held (camera too high)</div>
+        </div>
+
+        <!-- What kept happening + logged drill outcome -->
+        <div class="ios-sec-label" style="padding:4px 4px 0;">What kept happening</div>
+        <div class="ios-card">
+          <div style="font-size:12px;font-weight:650;color:var(--help-dark);margin-bottom:3px;">Start here</div>
+          <div style="font-size:18px;font-weight:700;line-height:1.2;margin-bottom:7px;">Trail knee moved out toward the ball</div>
+          <div class="level-pill a" style="margin-bottom:6px;">${badgeHTML('a','s20')} Typically a little out</div>
+          <div style="font-size:12px;color:var(--help-dark);margin-bottom:10px;">6 of 10 measured · trail knee at impact</div>
+
+          <!-- Logged drill badge -->
+          <div style="background:rgba(216,243,106,0.10);border:0.5px solid rgba(216,243,106,0.38);border-radius:11px;padding:9px 11px;margin-bottom:10px;">
+            <div style="font-size:12.5px;font-weight:650;color:var(--lime);">Tried: Ball under trail toes · Helped</div>
+            <div style="font-size:12px;color:rgba(255,255,255,0.85);margin-top:2px;">Before: 1 of 5 in zone → With drill: 3 of 5 in zone</div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div>
+              <div style="font-size:11.5px;font-weight:650;margin-bottom:4px;">Shows it most</div>
+              <div style="aspect-ratio:4/5;border-radius:9px;overflow:hidden;background:#111;">
+                ${golferSceneSVG({ mode: 'impactFault', viewBox: '98 345 200 288', showDrawing: true })}
+              </div>
+              <div style="font-size:11.5px;color:var(--help-dark);margin-top:4px;">Swing 4</div>
+            </div>
+            <div>
+              <div style="font-size:11.5px;font-weight:650;margin-bottom:4px;">Your best here</div>
+              <div style="aspect-ratio:4/5;border-radius:9px;overflow:hidden;background:#111;">
+                ${golferSceneSVG({ mode: 'impactGood', viewBox: '98 345 200 288', showDrawing: true, ballUnderToes: true })}
+              </div>
+              <div style="font-size:11.5px;color:var(--help-dark);margin-top:4px;">Swing 10 · with drill</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Swing by swing trend -->
+        <div class="ios-sec-label" style="padding:4px 4px 0;">Swing by swing</div>
+        <div class="ios-card" style="padding:11px 13px;">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;">
+            <span style="font-size:13.5px;font-weight:650;">Trail knee at impact</span>
+            <span style="font-size:11.5px;color:var(--help-dark);">Good: −1% to +8%</span>
+          </div>
+          ${trendSVG(true)}
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--help-dark);">
+            <span>First swing</span><span>Last swing</span>
+          </div>
+        </div>
+
+        <!-- At-home rehearsal (#89) -->
+        <div class="ios-sec-label" style="padding:4px 4px 0;">Practice at home</div>
+        <div class="ios-card">
+          <div style="display:flex;gap:11px;align-items:center;">
+            <div style="flex:none;">${drillDiagramSVG('staggered')}</div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:11px;color:var(--lime);font-weight:650;">No club or ball needed</div>
+              <div style="font-size:15px;font-weight:700;margin:2px 0 4px;">Trail-foot-back rehearsal</div>
+              <div style="font-size:12.2px;color:rgba(255,255,255,0.85);line-height:1.35;">Step your trail foot back and feel the trail hip turn under your lead side instead of forward.</div>
+            </div>
+          </div>
+          <div style="font-size:11px;color:var(--help-dark);margin-top:8px;">Source: Padraig Harrington (p_HZJ2u0TIo.md)</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ============================================================================
+   SECTION 3: AUDIO SCRIPT LIST + OPTIONAL CLIENT-SIDE SPEECH PREVIEW
+   ============================================================================ */
+const AUDIO_SCRIPT = [
+  {
+    when: 'After Swing 1 (if placement fails)',
+    meta: 'Once per camera issue · ~3.2 s',
+    chime: 'Soft tap',
+    line: 'Camera’s a bit high. Lower the tripod to hand height for club checks, or keep hitting for body checks.',
+    note: 'Never repeated once spoken or dismissed. Silent if Swing 1 passes placement.'
+  },
+  {
+    when: 'Swing 5 Recap (Theme found)',
+    meta: 'Default Recap: 5 · ~4.0 s',
+    chime: 'Double tone',
+    line: 'Five swings. Trail knee moved out toward the ball on four of five. Walk back to see why and try a drill.',
+    note: 'Names the pattern in past tense and invites a pit stop — never lectures drills into earphones.'
+  },
+  {
+    when: 'Swing 5 Recap (Nothing repeating)',
+    meta: 'Default Recap: 5 · ~2.1 s',
+    chime: 'Warm tick',
+    line: 'Five swings — nothing kept repeating. Keep going.',
+    note: 'Confirms the golfer is doing well without forcing a walk back to the tripod.'
+  },
+  {
+    when: 'During Drill Block (In-zone rep)',
+    meta: 'Swings 6–9 · ~1.8 s',
+    chime: 'Rising chime',
+    line: 'In zone. Trail knee stayed back.',
+    note: 'Plays ~1.5 s after impact while the physical feel is still fresh in muscle memory. Misses stay silent.'
+  },
+  {
+    when: 'After 5 Drill Swings (Improved)',
+    meta: 'Swing 10 check-in · ~4.2 s',
+    chime: 'Double tone',
+    line: 'Five swings with the drill. Trail knee stayed in zone on three of five, up from one before. Walk back to compare.',
+    note: 'States the exact count before vs. after. No exaggerated praise.'
+  },
+  {
+    when: 'After 5 Drill Swings (No change)',
+    meta: 'Swing 10 check-in · ~3.8 s',
+    chime: 'Neutral tone',
+    line: 'Five swings with the drill — still moving out on four of five. Walk back to try a different feel.',
+    note: 'Honest, calm, and immediately offers an alternative rather than repeating the same cue.'
+  },
+  {
+    when: 'Optional: “Every swing” mode',
+    meta: 'Opt-in only · ~2.0 s',
+    chime: 'Single tap',
+    line: 'Trail knee moved out a little.',
+    note: 'Only if the golfer explicitly picks “Every swing” in the Recap chip. Good swings still stay silent.'
+  }
+];
+
+function renderAudioScript() {
+  const canSpeak = typeof window.speechSynthesis !== 'undefined';
+  document.getElementById('audioScriptList').innerHTML = AUDIO_SCRIPT.map((item, idx) => `
+    <div class="script-item">
+      <div class="script-when">${item.when}<small>${item.meta}</small></div>
+      <div>
+        <div class="script-line"><span class="chime">${item.chime}</span>“${item.line}”</div>
+        <div class="script-sub">${item.note}</div>
+      </div>
+      ${canSpeak ? `<button class="speak-btn" data-speak="${idx}" title="Browser TTS pacing preview">▶ Preview</button>` : ''}
+    </div>
+  `).join('');
+
+  document.querySelectorAll('[data-speak]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const item = AUDIO_SCRIPT[Number(btn.dataset.speak)];
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(item.line);
+      u.rate = 0.98;
+      window.speechSynthesis.speak(u);
+    });
+  });
+}
+
+/* ============================================================================
+   RESPONSIVE PHONE SCALING & WIRING
+   ============================================================================ */
+function scalePhones() {
+  document.querySelectorAll('.phone-shell').forEach(shell => {
+    const phone = shell.firstElementChild;
+    if (!phone) return;
+    const scale = shell.clientWidth / 393;
+    phone.style.transform = `scale(${scale})`;
+  });
+}
+
+document.querySelectorAll('#s1Ctrls button').forEach(b => b.addEventListener('click', () => setS1(b.dataset.s1)));
+document.querySelectorAll('#s2Ctrls button').forEach(b => b.addEventListener('click', () => setS2(b.dataset.s2)));
+document.querySelectorAll('#dirBCtrls button').forEach(b => b.addEventListener('click', () => setDirB(b.dataset.dirb)));
+document.querySelectorAll('#s5Ctrls button').forEach(b => b.addEventListener('click', () => setS5Outcome(b.dataset.s5)));
+
+document.getElementById('simSwingBtn').addEventListener('click', () => {
+  drillCount = drillCount >= 5 ? 1 : drillCount + 1;
+  renderS4();
+});
+document.getElementById('resetDrillBtn').addEventListener('click', () => {
+  drillCount = 2;
+  renderS4();
+});
+
+renderStoryboard();
+renderS1();
+renderS2();
+renderDirA();
+renderDirB();
+renderS4();
+renderS5();
+renderS6();
+renderAudioScript();
+scalePhones();
+window.addEventListener('resize', scalePhones);
+</script>
+</body>
+</html>
