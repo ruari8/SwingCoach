@@ -991,8 +991,8 @@ final class SwingCoachingTests: XCTestCase {
         ])
     }
 
-    /// Four frames give too few checks for a swing to be judged; these
-    /// tests are about the club checks, so that is set aside.
+    /// With no top frame the swing isn't judged; these tests are about
+    /// the club checks, so that is set aside.
     private func judgedSteepSwing(addressGrip: (Double, Double) = (0.30, 0.52)) throws -> SwingCoachingReport {
         var report = try XCTUnwrap(CoachingAnalyzer.analyze(steepSwing(addressGrip: addressGrip)))
         report.positionsUnclear = false
@@ -1102,12 +1102,28 @@ final class SwingCoachingTests: XCTestCase {
     }
 
     func testHeldClubChecksDoNotCountTowardEnoughOfTheSwingBeingSeen() throws {
-        // Four frames give fewer than 8 judged checks either way; what
-        // counts is which checks are counted.
-        let good = try XCTUnwrap(CoachingAnalyzer.analyze(steepSwing()))
-        let held = try XCTUnwrap(CoachingAnalyzer.analyze(steepSwing(addressGrip: (0.30, 0.60))))
-        XCTAssertGreaterThan(good.metrics.filter(\.isJudged).count, held.metrics.filter(\.isJudged).count)
-        XCTAssertLessThan(held.metrics.filter(\.isJudged).count, CoachingAnalyzer.minimumJudgedMetrics)
+        // At the top the hips and head weren't found and the wrists are
+        // shaky: enough for the positions to look right, with no check of
+        // its own. That leaves the 3 club checks and 6 body checks at impact.
+        let golfer = SyntheticSwing()
+        var top = golfer.frame(4, grip: (0.20, 0.20), head: (0.10, 0.10), wristConfidence: 0.1)
+        for joint in ["leftHip", "rightHip", "root", "neck", "nose"] { top.joints[joint] = nil }
+        top.silhouette = nil
+        func report(addressGrip: (Double, Double)) throws -> SwingCoachingReport {
+            var evidence = steepSwing(addressGrip: addressGrip)
+            evidence.frames.append(top)
+            return try XCTUnwrap(CoachingAnalyzer.analyze(evidence))
+        }
+        let good = try report(addressGrip: (0.30, 0.52))
+        let held = try report(addressGrip: (0.30, 0.60))
+        // The same 9 scored checks are measured from either camera, and
+        // 9 is enough. Only what is judged differs.
+        let minimum = CoachingAnalyzer.minimumJudgedMetrics
+        XCTAssertEqual(good.metrics.map(\.id), held.metrics.map(\.id))
+        XCTAssertGreaterThanOrEqual(held.metrics.filter(\.definition.scored).count, minimum)
+        XCTAssertGreaterThanOrEqual(good.metrics.filter(\.isJudged).count, minimum)
+        XCTAssertLessThan(held.metrics.filter(\.isJudged).count, minimum)
+        XCTAssertFalse(good.positionsUnclear)
         XCTAssertTrue(held.positionsUnclear)
     }
 

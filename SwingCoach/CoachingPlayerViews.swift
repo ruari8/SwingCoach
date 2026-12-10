@@ -1281,8 +1281,8 @@ struct SwingCoachingPanel: View {
     /// the tripod: out of zone, one plain word over the title says how far
     /// ("Well out"), semibold at the body size, since it carries the
     /// meaning beside the badge's glyph. The drawing's own colours say
-    /// which line is the swing, and the key and the camera caveat are in
-    /// All checks.
+    /// which line is the swing, and the key is in All checks. A club check
+    /// held for the camera is never a step, so there is no camera note here.
     private func titleRow(_ badge: some View, _ text: String, level: String, severity: Int?) -> some View {
         HStack(alignment: severity == nil ? .firstTextBaseline : .center, spacing: 10) {
             badge
@@ -1640,8 +1640,8 @@ struct CoachingLegend: View {
     var neutral = false
     /// Keys only what the pictures beside it show the way the key draws
     /// it (the recap's comparison): You, the zone, and Address only where
-    /// it is the dashed ring round the head. The full key and the camera
-    /// caveat are in All checks.
+    /// it is the dashed ring round the head. The full key is in All checks,
+    /// with what to do with the camera on a held club check.
     var picturedOnly = false
     /// Keys the zone tracks of All checks' rows once, in its header: you
     /// as a dot in your level's colour, good players' zone as a band.

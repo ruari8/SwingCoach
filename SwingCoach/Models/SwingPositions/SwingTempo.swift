@@ -10,7 +10,8 @@
 //  `SwingPositions.takeawayStartClipTime`. Times are converted from the clip's
 //  slow-motion timeline to real milliseconds using the capture's real time
 //  scale (e.g. 8 for 240 fps exported at 30 fps, 4 for 120 fps at 30 fps).
-//  Top (P4) sits on the 30 fps position-model grid (±33 ms).
+//  Top (P4) sits on the 30 fps position model's 33 ms grid, and a top can be
+//  off by more than one step.
 //
 
 import Foundation
@@ -117,8 +118,9 @@ nonisolated struct SwingTempoTrend: Equatable {
     }
 
     /// Direction of the session's tempo ratio between the first and second half,
-    /// attributed to whichever phase (backswing or downswing) actually shifted past
-    /// the ±33 ms P4 grid noise.
+    /// attributed to whichever phase (backswing or downswing) actually shifted by
+    /// more than one step of P4's 33 ms grid. A single top can be off by more
+    /// than one step; each half's median takes that.
     enum Direction: Equatable {
         case steady
         case longerBackswing
@@ -170,9 +172,9 @@ nonisolated struct SwingTempoTrend: Equatable {
     }
 
     /// Compares the first half of samples against the second half. Requires both
-    /// a ratio shift >= `ratioShiftThreshold` and a phase-time shift past P4's
-    /// ±33 ms grid noise, then names whichever phase (backswing or downswing)
-    /// drove the ratio change.
+    /// a ratio shift >= `ratioShiftThreshold` and a phase-time shift of more than
+    /// one step of P4's 33 ms grid (a single top can be off by more than one),
+    /// then names whichever phase (backswing or downswing) drove the ratio change.
     var direction: Direction? {
         guard samples.count >= Self.minimumDirectionSamples else { return nil }
         let half = samples.count / 2

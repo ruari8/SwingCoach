@@ -63,7 +63,7 @@ Limits of the set:
 
 A club check from down the line is a flat picture of a 3D direction, so it moves with where the camera stands. Body checks don't. So club checks are held unless the camera, read off the address frame, passes.
 
-The line reading is the weak one: the ankle line is followed five to ten times its own length, so a small ankle slip grows with it. Past 3–4 m it goes unsure before the camera counts as too far.
+The line reading is the weak one: the ankle line is followed five to ten times its own length, so a small ankle slip grows with it. Past 3–4 m it goes unsure and the club checks are held. Past about 6 m, with lens data, the camera reads as too far whatever the stance.
 
 What it assumes, and can't check:
 - The phone is upright. A 5° tilt reads as a camera about 25 cm higher or lower. Tilt isn't recorded.
