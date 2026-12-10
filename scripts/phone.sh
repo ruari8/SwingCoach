@@ -5,8 +5,9 @@
 #   scripts/phone.sh run              build signed Debug, install over the existing app, launch
 #   scripts/phone.sh pull <out-dir>   copy CaptureDiagnostics and swing_library.json off the phone
 #
-# Ask Ruari before running anything but `check`: the phone may be locked or upstairs, and
-# prompts on it need a person. There is deliberately no uninstall: it deletes Ruari's swings.
+# Run `check` first: the phone may be locked or unplugged, and prompts on it need a person.
+# There is deliberately no uninstall: it deletes Ruari's swings. For test runs, launch with
+# -sandbox-data <name> (see AppDataRoot.swift) so test swings stay out of the real library.
 # Pull diagnostics before installing a new build; they rotate.
 set -euo pipefail
 

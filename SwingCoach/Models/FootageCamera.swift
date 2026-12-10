@@ -19,6 +19,12 @@
 //                                     of the detector's swings; the detector still
 //                                     runs and its decisions are logged.
 //
+//  Pair with -sandbox-data <name> (AppDataRoot.swift) to keep test swings out
+//  of the real library, e.g. from a Mac:
+//    xcrun devicectl device process launch --device <id> --terminate-existing \
+//      Pear.ai.SwingCoach -- -footage-camera range15 -footage-camera-time-scale 8 \
+//      -footage-camera-impacts 4.55,13.25 -sandbox-data test
+//
 //  Relative paths resolve against the app's Documents folder. A directory
 //  plays its .mov/.mp4 files in name order, e.g. a KeptRecordings session.
 //

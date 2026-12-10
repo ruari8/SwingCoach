@@ -80,8 +80,7 @@ final class SwingCoachingStore: ObservableObject {
     private let directory: URL
 
     private init() {
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        directory = support.appendingPathComponent("SwingCoaching", isDirectory: true)
+        directory = AppDataRoot.support.appendingPathComponent("SwingCoaching", isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     }
 

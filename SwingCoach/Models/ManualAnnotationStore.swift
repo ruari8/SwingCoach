@@ -73,8 +73,7 @@ final class ManualAnnotationStore: ObservableObject {
     private let storageURL: URL
 
     private init() {
-        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
-        storageURL = documents.appendingPathComponent("manual_annotations.json")
+        storageURL = AppDataRoot.documents.appendingPathComponent("manual_annotations.json")
         loadFromDisk()
     }
 
