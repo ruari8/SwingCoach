@@ -268,7 +268,13 @@ def footage_source(video_id):
         path = folder / ".detectorTestV3" / video["filename"]
         if path.is_file():
             return video, path
-    raise Blocked(f"footage needs the private .detectorTestV3/{video['filename']} (main checkout or this one)")
+    for media_root in (ROOT / ".media", main_checkout / ".media", main_checkout.parent / "SwingCoachMedia"):
+        cont = media_root / "sessions" / "continuous"
+        if cont.is_dir():
+            for match in sorted(cont.glob(f"*{video_id}.*")):
+                if match.is_file():
+                    return video, match
+    raise Blocked(f"footage needs {video['filename']} in .detectorTestV3/ or SwingCoachMedia/sessions/continuous/")
 
 
 def footage_before(run):

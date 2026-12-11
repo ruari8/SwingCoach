@@ -21,6 +21,7 @@ __pycache__/
 *.sublime-workspace
 
 # Video testing
+.media
 .videos/
 detector_model/
 .detectorTestV2
