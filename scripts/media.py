@@ -35,12 +35,24 @@ from typing import Any
 REPO = Path(__file__).resolve().parents[1]
 VIDEO_EXTS = {".mov", ".mp4", ".m4v", ".mkv"}
 SIDE_META_EXTS = {".json", ".jsonl", ".csv", ".txt", ".log", ".png"}
-PHONE_XCODE_ID = "00008150-001838EE36F8401C"
 PHONE_BUNDLE = "Pear.ai.SwingCoach"
 
 SWING_DATE_RE = re.compile(r"_(20\d{2})(\d{2})(\d{2})_\d{6}")
 DMY_DIR_RE = re.compile(r"^(\d{1,2})[:_-](\d{1,2})(?:[_-]?range.*)?$", re.IGNORECASE)
 ISO_PREFIX_RE = re.compile(r"^(20\d{2}-\d{2}-\d{2})(?:_|$)")
+SCALE_TAG_RE = re.compile(r"_(\d+(?:\.\d+)?)x(?:\.[^.]+)?$", re.IGNORECASE)
+
+
+def phone_xcode_id(repo: Path = REPO) -> str:
+    env = os.environ.get("SWINGCOACH_PHONE_ID")
+    if env:
+        return env.strip()
+    phone_sh = repo / "scripts" / "phone.sh"
+    if phone_sh.is_file():
+        m = re.search(r"^XCODE_ID=([^\s#]+)", phone_sh.read_text(), re.MULTILINE)
+        if m:
+            return m.group(1).strip().strip("\"'")
+    raise RuntimeError("Could not determine phone XCODE_ID (set SWINGCOACH_PHONE_ID or check scripts/phone.sh)")
 
 
 def main_checkout_root(repo: Path = REPO) -> Path:
@@ -178,20 +190,31 @@ def infer_date_from_path(path: Path, probe: dict[str, Any] | None = None) -> str
         return f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
     if probe and probe.get("created_at"):
         return probe["created_at"]
-    # Check folder name like 15:11_range_session (DD:MM) using mtime year
-    year = dt.datetime.fromtimestamp(path.stat().st_mtime).year
+    # Check folder name like 15:11_range_session (DD:MM) using mtime; if that
+    # date would be in the future relative to mtime (e.g. Dec ingested in Jan), roll back 1 year.
+    mtime_dt = dt.datetime.fromtimestamp(path.stat().st_mtime)
     m = DMY_DIR_RE.match(path.name)
     if m:
         day, month = int(m.group(1)), int(m.group(2))
         if 1 <= month <= 12 and 1 <= day <= 31:
-            return f"{year:04d}-{month:02d}-{day:02d}"
-    return dt.datetime.fromtimestamp(path.stat().st_mtime).strftime("%Y-%m-%d")
+            year = mtime_dt.year
+            try:
+                candidate = dt.date(year, month, day)
+                if candidate > mtime_dt.date():
+                    candidate = dt.date(year - 1, month, day)
+                return candidate.isoformat()
+            except ValueError:
+                pass
+    return mtime_dt.strftime("%Y-%m-%d")
 
 
 def infer_time_scale(path: Path, probe: dict[str, Any], label_info: dict[str, Any] | None) -> float:
     if label_info and label_info.get("time_scale"):
         return float(label_info["time_scale"])
-    # iPhone 240fps slo-mo recordings exported at 30fps are 8x slow motion.
+    m = SCALE_TAG_RE.search(path.name)
+    if m:
+        return float(m.group(1))
+    # Unlabelled iPhone 240fps slo-mo recordings exported at 30fps are 8x slow motion.
     dur = float(probe.get("duration_sec") or 0)
     fps = float(probe.get("fps") or 0)
     if 25 <= fps <= 31 and dur >= 400:
@@ -265,7 +288,7 @@ def build_index(media_root: Path, repo: Path = REPO) -> dict[str, Any]:
                 continue
             probe = ffprobe_video(p)
             dur = float(probe.get("duration_sec") or 0.0)
-            scale = 8.0 if (25 <= float(probe.get("fps") or 0) <= 31 and dur >= 60) else 1.0
+            scale = infer_time_scale(p, probe, None)
             fixtures.append({
                 "id": p.stem,
                 "date": infer_date_from_path(p, probe),
@@ -299,21 +322,59 @@ def load_or_build_index(media_root: Path, repo: Path = REPO) -> dict[str, Any]:
     return build_index(media_root, repo)
 
 
-def apfs_clone_or_copy(src: Path, dst: Path, move: bool = False, dry_run: bool = False) -> str:
-    if dst.exists():
-        if dst.stat().st_size == src.stat().st_size:
-            return "skipped (already exists)"
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def files_identical(a: Path, b: Path) -> bool:
+    if a.stat().st_size != b.stat().st_size:
+        return False
+    if a.stat().st_ino == b.stat().st_ino and a.stat().st_dev == b.stat().st_dev:
+        return True
+    if quick_file_signature(a) != quick_file_signature(b):
+        return False
+    return sha256_file(a) == sha256_file(b)
+
+
+def non_clobbering_destination(src: Path, dst: Path) -> tuple[Path, bool]:
+    """Return (target_path, already_identical). Never returns an existing file with different content."""
+    if not dst.exists():
+        return dst, False
+    if files_identical(src, dst):
+        return dst, True
+    stem, suffix = dst.stem, dst.suffix
+    n = 2
+    while True:
+        cand = dst.with_name(f"{stem}_{n}{suffix}")
+        if not cand.exists():
+            return cand, False
+        if files_identical(src, cand):
+            return cand, True
+        n += 1
+
+
+def apfs_clone_or_copy(src: Path, dst: Path, move: bool = False, dry_run: bool = False) -> tuple[Path, str]:
+    target, identical = non_clobbering_destination(src, dst)
+    if identical:
+        note = "skipped (identical already exists; source kept)" if move else "skipped (identical already exists)"
+        return target, note
+    renamed = target != dst
+    suffix = " (renamed to avoid overwrite)" if renamed else ""
     if dry_run:
-        return f"would {'move' if move else 'clone'} -> {dst}"
-    dst.parent.mkdir(parents=True, exist_ok=True)
+        return target, f"would {'move' if move else 'clone'}{suffix}"
+    target.parent.mkdir(parents=True, exist_ok=True)
     if move:
-        shutil.move(str(src), str(dst))
-        return "moved"
-    r = subprocess.run(["cp", "-c", str(src), str(dst)], capture_output=True)
+        shutil.move(str(src), str(target))
+        return target, f"moved{suffix}"
+    r = subprocess.run(["cp", "-c", str(src), str(target)], capture_output=True)
     if r.returncode != 0:
-        shutil.copy2(src, dst)
-        return "copied"
-    return "cloned"
+        shutil.copy2(src, target)
+        return target, f"copied{suffix}"
+    return target, f"cloned{suffix}"
 
 
 def is_continuous_video(path: Path, probe: dict[str, Any]) -> bool:
@@ -371,13 +432,13 @@ def ingest_paths(
                         dst = media_root / "sessions" / "continuous" / f"{session_date}_{slug}{ext}"
                     else:
                         dst = auto_dst_dir / f.name
-                    st = apfs_clone_or_copy(f, dst, move=move, dry_run=dry_run)
-                    actions.append({"src": str(f), "dst": str(dst), "status": st})
+                    target, st = apfs_clone_or_copy(f, dst, move=move, dry_run=dry_run)
+                    actions.append({"src": str(f), "dst": str(target), "status": st})
                 elif ext in SIDE_META_EXTS:
-                    dst_name = "metadata.json" if f.name == "metadata 2.json" and not (auto_dst_dir / "metadata.json").exists() else f.name
+                    dst_name = "metadata.json" if f.name == "metadata 2.json" else f.name
                     dst = auto_dst_dir / dst_name
-                    st = apfs_clone_or_copy(f, dst, move=move, dry_run=dry_run)
-                    actions.append({"src": str(f), "dst": str(dst), "status": st})
+                    target, st = apfs_clone_or_copy(f, dst, move=move, dry_run=dry_run)
+                    actions.append({"src": str(f), "dst": str(target), "status": st})
         else:
             ext = p.suffix.lower()
             if ext not in VIDEO_EXTS and ext not in SIDE_META_EXTS:
@@ -391,26 +452,29 @@ def ingest_paths(
                 dst = media_root / "sessions" / "continuous" / f"{session_date}_{slug}{ext}"
             else:
                 dst = media_root / "sessions" / "auto-clips" / session_date / p.name
-            st = apfs_clone_or_copy(p, dst, move=move, dry_run=dry_run)
-            actions.append({"src": str(p), "dst": str(dst), "status": st})
+            target, st = apfs_clone_or_copy(p, dst, move=move, dry_run=dry_run)
+            actions.append({"src": str(p), "dst": str(target), "status": st})
     return actions
 
 
 def discover_downloads_candidates(downloads: Path, days: int, media_root: Path) -> list[Path]:
     cutoff = dt.datetime.now().timestamp() - days * 86400
-    known_sizes: set[int] = set()
+    known_sigs: set[str] = set()
     for sub in ("sessions/continuous", "sessions/auto-clips"):
         root = media_root / sub
         if root.exists():
             for f in root.rglob("*"):
-                if f.is_file() and f.suffix.lower() in VIDEO_EXTS:
-                    known_sizes.add(f.stat().st_size)
+                if f.is_file() and not f.is_symlink() and f.suffix.lower() in VIDEO_EXTS:
+                    try:
+                        known_sigs.add(quick_file_signature(f))
+                    except OSError:
+                        pass
 
     candidates: list[Path] = []
     if not downloads.is_dir():
         return candidates
     for item in sorted(downloads.iterdir()):
-        if item.name.startswith("."):
+        if item.name.startswith(".") or item.is_symlink():
             continue
         try:
             mtime = item.stat().st_mtime
@@ -420,14 +484,14 @@ def discover_downloads_candidates(downloads: Path, days: int, media_root: Path) 
             continue
         if item.is_dir():
             name_l = item.name.lower()
-            vids = [f for f in item.iterdir() if f.is_file() and f.suffix.lower() in VIDEO_EXTS]
+            vids = [f for f in item.iterdir() if f.is_file() and not f.is_symlink() and f.suffix.lower() in VIDEO_EXTS]
             if not vids:
                 continue
             looks_like_range = "range" in name_l or "swing" in name_l or any("swingcoach_" in f.name.lower() for f in vids)
-            if looks_like_range and any(f.stat().st_size not in known_sizes for f in vids):
+            if looks_like_range and any(quick_file_signature(f) not in known_sigs for f in vids):
                 candidates.append(item)
         elif item.is_file() and item.suffix.lower() in VIDEO_EXTS:
-            if item.stat().st_size in known_sizes:
+            if quick_file_signature(item) in known_sigs:
                 continue
             name_l = item.name.lower()
             if "screenrecording" in name_l:
@@ -460,6 +524,7 @@ def find_duplicates(media_root: Path, repo: Path = REPO) -> list[dict[str, Any]]
         media_root / "sessions",
     ]
     by_size: dict[int, list[Path]] = defaultdict(list)
+    seen_inodes: set[tuple[int, int]] = set()
     for root in roots:
         if not root.exists():
             continue
@@ -468,12 +533,18 @@ def find_duplicates(media_root: Path, repo: Path = REPO) -> list[dict[str, Any]]
             for fn in fns:
                 if Path(fn).suffix.lower() in VIDEO_EXTS:
                     p = Path(dp) / fn
+                    if p.is_symlink():
+                        continue
                     try:
-                        sz = p.stat().st_size
+                        st = p.stat()
                     except OSError:
                         continue
-                    if sz >= 5 * 1024 * 1024:  # ignore tiny <5 MB synthetic clips
-                        by_size[sz].append(p)
+                    inode_key = (st.st_dev, st.st_ino)
+                    if inode_key in seen_inodes:
+                        continue
+                    seen_inodes.add(inode_key)
+                    if st.st_size >= 5 * 1024 * 1024:  # ignore tiny <5 MB synthetic clips
+                        by_size[st.st_size].append(p)
 
     groups: list[dict[str, Any]] = []
     for sz, paths in sorted(by_size.items(), key=lambda kv: -kv[0]):
@@ -488,18 +559,32 @@ def find_duplicates(media_root: Path, repo: Path = REPO) -> list[dict[str, Any]]
         for sig, matched in by_sig.items():
             if len(matched) < 2:
                 continue
-            # Prefer SwingCoachMedia copy as canonical
-            ordered = sorted(matched, key=lambda x: (0 if str(media_root) in str(x) else 1, str(x)))
-            groups.append({
-                "size_mb": round(sz / (1024 * 1024), 1),
-                "reclaimable_mb": round(sz * (len(ordered) - 1) / (1024 * 1024), 1),
-                "canonical": str(ordered[0]),
-                "duplicates": [str(x) for x in ordered[1:]],
-            })
+            by_full: dict[str, list[Path]] = defaultdict(list)
+            for p in matched:
+                try:
+                    by_full[sha256_file(p)].append(p)
+                except OSError:
+                    continue
+            for full_hash, exact in by_full.items():
+                if len(exact) < 2:
+                    continue
+                # Prefer SwingCoachMedia copy as canonical
+                ordered = sorted(exact, key=lambda x: (0 if str(media_root) in str(x) else 1, str(x)))
+                groups.append({
+                    "size_mb": round(sz / (1024 * 1024), 1),
+                    "reclaimable_mb": round(sz * (len(ordered) - 1) / (1024 * 1024), 1),
+                    "canonical": str(ordered[0]),
+                    "duplicates": [str(x) for x in ordered[1:]],
+                })
     return groups
 
 
-def resolve_query(index: dict[str, Any], media_root: Path, query: str) -> tuple[str, dict[str, Any], Path] | None:
+def resolve_query(
+    index: dict[str, Any],
+    media_root: Path,
+    query: str,
+    kind_filter: str | None = None,
+) -> tuple[str, dict[str, Any], Path] | None:
     q = query.strip().lower()
     cont = index.get("continuous") or []
     auto = index.get("auto_clips") or []
@@ -515,13 +600,22 @@ def resolve_query(index: dict[str, Any], media_root: Path, query: str) -> tuple[
         item = sorted(fix, key=lambda x: (x.get("date") or "", x["id"]))[-1]
         return ("phone_fixtures", item, media_root / item["rel_path"])
 
+    buckets: list[tuple[str, list[dict[str, Any]]]] = [
+        ("continuous", cont),
+        ("phone_fixtures", fix),
+        ("auto_clips", auto),
+    ]
+    if kind_filter:
+        norm = kind_filter.replace("-", "_")
+        buckets = [b for b in buckets if b[0] == norm]
+
     # Exact id or alias match first
-    for kind, items in (("continuous", cont), ("phone_fixtures", fix), ("auto_clips", auto)):
+    for kind, items in buckets:
         for item in items:
             if item["id"].lower() == q or (item.get("alias") or "").lower() == q:
                 return (kind, item, media_root / item["rel_path"])
     # Substring match
-    for kind, items in (("continuous", cont), ("phone_fixtures", fix), ("auto_clips", auto)):
+    for kind, items in buckets:
         for item in items:
             if q in item["id"].lower() or q in (item.get("rel_path") or "").lower():
                 return (kind, item, media_root / item["rel_path"])
@@ -567,7 +661,7 @@ def cmd_list(args: argparse.Namespace) -> int:
 def cmd_find(args: argparse.Namespace) -> int:
     media_root = resolve_media_root()
     index = load_or_build_index(media_root)
-    hit = resolve_query(index, media_root, args.query)
+    hit = resolve_query(index, media_root, args.query, kind_filter=args.type)
     if not hit:
         print(f"No media matching {args.query!r}", file=sys.stderr)
         return 1
@@ -652,13 +746,17 @@ def cmd_push_phone(args: argparse.Namespace) -> int:
     remote_name = args.name or item["id"]
     push_src = src_path
 
-    if args.slice and src_path.is_file():
+    if args.slice is not None:
+        if not src_path.is_file():
+            print("--slice only applies to a single continuous video file, not an auto-clip folder.", file=sys.stderr)
+            return 2
         src_slice_sec = args.slice * scale
         fixture_dir = media_root / "phone-fixtures"
         fixture_dir.mkdir(parents=True, exist_ok=True)
-        out_name = f"{item['id']}_{int(args.slice)}s{src_path.suffix.lower()}"
+        out_name = f"{item['id']}_{int(args.slice)}s_{scale:g}x{src_path.suffix.lower()}"
         fixture_path = fixture_dir / out_name
-        if not fixture_path.is_file():
+        stale = (not fixture_path.is_file()) or (src_path.stat().st_mtime > fixture_path.stat().st_mtime)
+        if stale or args.force:
             print(f"Creating {args.slice:g}s real-time slice ({src_slice_sec:g}s source) -> {fixture_path}")
             subprocess.run(
                 [
@@ -680,6 +778,7 @@ def cmd_push_phone(args: argparse.Namespace) -> int:
         push_src = fixture_path
         remote_name = fixture_path.stem
 
+    device_id = phone_xcode_id()
     dest_rel = f"Documents/SimMedia/{remote_name}/{push_src.name}" if push_src.is_file() else f"Documents/SimMedia/{remote_name}"
     print(f"Pushing {push_src} -> phone:{dest_rel}")
     subprocess.run(
@@ -690,7 +789,7 @@ def cmd_push_phone(args: argparse.Namespace) -> int:
             "copy",
             "to",
             "--device",
-            PHONE_XCODE_ID,
+            device_id,
             "--domain-type",
             "appDataContainer",
             "--domain-identifier",
@@ -711,7 +810,7 @@ def cmd_push_phone(args: argparse.Namespace) -> int:
         "process",
         "launch",
         "--device",
-        PHONE_XCODE_ID,
+        device_id,
         "--terminate-existing",
         PHONE_BUNDLE,
         "--",
@@ -719,12 +818,14 @@ def cmd_push_phone(args: argparse.Namespace) -> int:
         footage_arg,
         "-footage-camera-time-scale",
         f"{scale:g}",
-        "-sandbox-data",
-        args.sandbox,
     ]
+    if args.sandbox:
+        launch_cmd += ["-sandbox-data", args.sandbox]
     impacts = item.get("impacts_real_sec") or []
     if args.use_labels and impacts:
-        kept = [t for t in impacts if not args.slice or t <= args.slice]
+        # Leave a small margin when slicing with -c copy, since stream-copy cuts on keyframes.
+        actual_dur = float(ffprobe_video(push_src).get("duration_sec") or 0.0) / scale if args.slice else None
+        kept = [t for t in impacts if actual_dur is None or t <= max(0.0, actual_dur - 0.5)]
         if kept:
             launch_cmd += ["-footage-camera-impacts", ",".join(f"{t:.3f}" for t in kept)]
 
@@ -746,6 +847,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     pf = sub.add_parser("find", help="Print the path to a session or fixture by id, alias, date, or latest-*")
     pf.add_argument("query")
+    pf.add_argument("--type", choices=["continuous", "auto-clips", "phone-fixtures"], help="Restrict match to one category")
     pf.set_defaults(func=cmd_find)
 
     pr = sub.add_parser("rebuild-index", help="Rescan SwingCoachMedia and write index.json")
@@ -770,8 +872,9 @@ def build_parser() -> argparse.ArgumentParser:
     pp = sub.add_parser("push-phone", help="Push a continuous session (or real-time slice) to iPhone for simulation")
     pp.add_argument("query")
     pp.add_argument("--slice", type=float, help="Optional real-time seconds slice (stream-copied into phone-fixtures/)")
+    pp.add_argument("--force", action="store_true", help="Regenerate cached slice in phone-fixtures/")
     pp.add_argument("--name", help="Subfolder name under phone Documents/SimMedia/")
-    pp.add_argument("--sandbox", default="sim-test", help="Sandbox name for -sandbox-data (default: sim-test)")
+    pp.add_argument("--sandbox", help="Optional sandbox name passed via -sandbox-data (requires a build with sandbox support)")
     pp.add_argument("--use-labels", action="store_true", help="Pass ground-truth -footage-camera-impacts if available")
     pp.add_argument("--launch", action="store_true", help="Launch the app immediately after pushing")
     pp.set_defaults(func=cmd_push_phone)

@@ -119,6 +119,76 @@ class MediaScriptTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {"SWINGCOACH_MEDIA_ROOT": str(self.media_root)}):
             self.assertEqual(media.resolve_media_root(repo=self.root), self.media_root.resolve())
 
+    def test_ingest_never_overwrites_different_content_even_same_size(self) -> None:
+        d1 = self.root / "Downloads" / "s1"
+        d2 = self.root / "Downloads" / "s2"
+        d1.mkdir(parents=True)
+        d2.mkdir(parents=True)
+        (d1 / "swingcoach_001_dtl_20261115_100000.mp4").write_bytes(b"aaaa")
+        (d1 / "metadata.json").write_text('{"run": 1}')
+        (d2 / "swingcoach_002_dtl_20261115_110000.mp4").write_bytes(b"bbbb")
+        # Same exact byte length as run 1, different content!
+        (d2 / "metadata.json").write_text('{"run": 2}')
+
+        with mock.patch.object(media, "ffprobe_video", return_value={"duration_sec": 23.0, "fps": 30.0}):
+            media.ingest_paths([d1], media_root=self.media_root)
+            media.ingest_paths([d2], media_root=self.media_root)
+
+        dst = self.media_root / "sessions/auto-clips/2026-11-15"
+        self.assertEqual((dst / "metadata.json").read_text(), '{"run": 1}')
+        self.assertEqual((dst / "metadata_2.json").read_text(), '{"run": 2}')
+
+        # Re-ingesting d2 identically should skip, not create metadata_3.json
+        with mock.patch.object(media, "ffprobe_video", return_value={"duration_sec": 23.0, "fps": 30.0}):
+            actions = media.ingest_paths([d2], media_root=self.media_root)
+        self.assertFalse((dst / "metadata_3.json").exists())
+        self.assertTrue(all("skipped" in a["status"] for a in actions))
+
+    def test_find_type_filter_disambiguates_same_date(self) -> None:
+        c = self.media_root / "sessions/continuous/2026-09-06_range-part1.mov"
+        c.write_bytes(b"video")
+        a = self.media_root / "sessions/auto-clips/2026-09-06"
+        a.mkdir()
+        (a / "swingcoach_001_dtl_20260906_120000.mp4").write_bytes(b"clip")
+
+        with mock.patch.object(media, "ffprobe_video", return_value={"duration_sec": 600.0, "fps": 30.0}):
+            idx = media.build_index(self.media_root, repo=self.root)
+
+        hit_cont = media.resolve_query(idx, self.media_root, "2026-09-06", kind_filter="continuous")
+        hit_auto = media.resolve_query(idx, self.media_root, "2026-09-06", kind_filter="auto-clips")
+        self.assertEqual(hit_cont[2], c)
+        self.assertEqual(hit_auto[2], a)
+
+    def test_dmy_december_ingested_in_january_rolls_year_back(self) -> None:
+        folder = self.root / "28:12_range_session"
+        folder.mkdir()
+        jan_ts = media.dt.datetime(2027, 1, 3, 12, 0).timestamp()
+        os.utime(folder, (jan_ts, jan_ts))
+        self.assertEqual(media.infer_date_from_path(folder), "2026-12-28")
+
+    def test_fixture_scale_tag_parsed_without_duration_cutoff(self) -> None:
+        f = self.media_root / "phone-fixtures/2026-11-06_range_5s_8x.mov"
+        f.write_bytes(b"short")
+        with mock.patch.object(media, "ffprobe_video", return_value={"duration_sec": 40.0, "fps": 30.0}):
+            idx = media.build_index(self.media_root, repo=self.root)
+        self.assertEqual(idx["phone_fixtures"][0]["time_scale"], 8.0)
+
+    def test_verify_footage_source_matches_zero_padded_continuous_files(self) -> None:
+        sys.path.insert(0, str(Path(__file__).resolve().parent / "verification"))
+        import verify  # noqa: E402
+
+        c4 = self.media_root / "sessions/continuous/2026-05-29_v3-test04.mp4"
+        c4.write_bytes(b"v3-test4")
+        fake_repo = self.root / "repo"
+        fake_repo.mkdir()
+        (fake_repo / ".media").symlink_to(self.media_root)
+        with mock.patch.object(verify, "ROOT", fake_repo), \
+             mock.patch.object(verify, "FOOTAGE_LABELS", Path(__file__).resolve().parents[1] / "detector_workbench/validation/labels/detector_test_v3_labels.json"), \
+             mock.patch.object(verify, "sh", return_value=str(fake_repo / ".git")):
+            video, found = verify.footage_source("test4")
+        self.assertEqual(video["id"], "test4")
+        self.assertEqual(found.resolve(), c4.resolve())
+
 
 if __name__ == "__main__":
     unittest.main()

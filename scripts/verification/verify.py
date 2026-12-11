@@ -37,6 +37,7 @@ import fcntl
 import json
 import os
 import plistlib
+import re
 import shutil
 import signal
 import sqlite3
@@ -271,8 +272,13 @@ def footage_source(video_id):
     for media_root in (ROOT / ".media", main_checkout / ".media", main_checkout.parent / "SwingCoachMedia"):
         cont = media_root / "sessions" / "continuous"
         if cont.is_dir():
-            for match in sorted(cont.glob(f"*{video_id}.*")):
-                if match.is_file():
+            for match in sorted(cont.iterdir()):
+                if not match.is_file():
+                    continue
+                m = re.search(r"(?:v3-|unseen-|^)(test)(\d+)", match.stem, re.IGNORECASE)
+                if m and f"test{int(m.group(2))}" == video_id.lower():
+                    return video, match
+                if match.name == video["filename"]:
                     return video, match
     raise Blocked(f"footage needs {video['filename']} in .detectorTestV3/ or SwingCoachMedia/sessions/continuous/")
 

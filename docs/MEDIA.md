@@ -8,10 +8,10 @@ All private range footage and training media stay out of Git and live in one sha
   ```bash
   python3 scripts/media.py list
   ```
-- **Get the exact path to a session** (by date, id, `test15`, `latest-continuous`, or `latest-auto`):
+- **Get the exact path to a session** (by date, id, `test15`, `latest-continuous`, or `latest-auto`; use `--type` when a date has both continuous and auto-clip sessions):
   ```bash
   python3 scripts/media.py find latest-continuous
-  python3 scripts/media.py find 2026-11-15
+  python3 scripts/media.py find 2026-11-15 --type auto-clips
   python3 scripts/media.py find test15
   ```
 - **Ingest a new AirDropped range session from `~/Downloads`:**
@@ -25,9 +25,13 @@ All private range footage and training media stay out of Git and live in one sha
   # Or point directly at an AirDropped folder or long .MOV file
   python3 scripts/media.py ingest ~/Downloads/my_range_folder
   ```
-- **Audit exact duplicate video files across `~/Downloads`, `.detectorTestV3/`, and `SwingCoachMedia/` (read-only):**
+- **Audit exact duplicate video files (full SHA-256 verified, skipping symlinks/hard links) across `~/Downloads`, `.detectorTestV3/`, and `SwingCoachMedia/` (read-only):**
   ```bash
   python3 scripts/media.py duplicates
+  ```
+- **Refresh `index.json` after moving or adding files by hand:**
+  ```bash
+  python3 scripts/media.py rebuild-index
   ```
 
 ## Directory layout (`SwingCoachMedia/`)
@@ -59,7 +63,7 @@ Labels stay in Git under `detector_workbench/validation/labels/` and are automat
    python3 scripts/media.py push-phone latest-continuous --slice 60
    ```
    Add `--use-labels` when testing a labelled session (`test15`, `test19`, etc.) to pass ground-truth `-footage-camera-impacts`, and `--launch` to start the app right away.
-3. Keep test swings out of your real library by passing `-sandbox-data <name>` (see `FootageCamera.swift` and `scripts/phone.sh`), then pull diagnostics with `scripts/phone.sh pull <out-dir>`.
+3. `FootageCamera` runs skip saving to Photos by default (`ClipStoragePreference.swift`), though on `main` clips still save into the app's local library. If your build includes `-sandbox-data` support, pass `--sandbox <name>` to `push-phone` to keep test swings in a throwaway sandbox folder. Pull diagnostics afterwards with `scripts/phone.sh pull <out-dir>`.
 
 ## Relationship between `SwingCoach` and `detectSwings`
 
