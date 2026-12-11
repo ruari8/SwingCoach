@@ -173,13 +173,11 @@ class SwingLibrary: ObservableObject {
     static let shared = SwingLibrary()
 
     private init() {
-        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
-        storageURL = documents.appendingPathComponent("swing_library.json")
+        storageURL = AppDataRoot.documents.appendingPathComponent("swing_library.json")
 
         // Local-only clips are originals, so this persistent directory must
         // participate in device backup, including for existing installations.
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        var videos = support.appendingPathComponent("SwingVideos", isDirectory: true)
+        var videos = AppDataRoot.support.appendingPathComponent("SwingVideos", isDirectory: true)
         try? FileManager.default.createDirectory(at: videos, withIntermediateDirectories: true)
         var resourceValues = URLResourceValues()
         resourceValues.isExcludedFromBackup = false

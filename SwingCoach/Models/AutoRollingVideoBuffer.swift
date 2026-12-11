@@ -525,6 +525,18 @@ nonisolated final class AutoRollingVideoBuffer: @unchecked Sendable {
         try? FileManager.default.removeItem(at: prepared.url)
     }
 
+    /// Frames between keyframes: every 2 real seconds. A saved clip starts at
+    /// the keyframe before it, so this bounds the hidden frames each clip carries.
+    /// DEBUG: `-writer-keyframe-seconds <s>` overrides it for A/B runs.
+    private static func keyFrameInterval(expectedFPS: Int) -> Int {
+        var seconds = 2.0
+        #if DEBUG
+        let override = UserDefaults.standard.double(forKey: "writer-keyframe-seconds")
+        if override > 0 { seconds = override }
+        #endif
+        return max(1, Int((Double(expectedFPS) * seconds).rounded()))
+    }
+
     private static func makeWriter(format formatDescription: CMFormatDescription, rotation videoRotationAngle: CGFloat,
                                    expectedFPS: Int, generation: UUID) throws -> PreparedWriter {
         let dimensions = CMVideoFormatDescriptionGetDimensions(formatDescription)
@@ -546,7 +558,7 @@ nonisolated final class AutoRollingVideoBuffer: @unchecked Sendable {
             AVVideoCompressionPropertiesKey: [
                 AVVideoExpectedSourceFrameRateKey: expectedFPS,
                 AVVideoAverageBitRateKey: averageBitRate,
-                AVVideoMaxKeyFrameIntervalKey: expectedFPS * 2
+                AVVideoMaxKeyFrameIntervalKey: keyFrameInterval(expectedFPS: expectedFPS)
             ]
         ]
         let url = Self.tempURL()
@@ -620,9 +632,13 @@ nonisolated final class AutoRollingVideoBuffer: @unchecked Sendable {
                 chunk.pendingReadIndex += 1
             } else {
                 let message = chunk.writer.error?.localizedDescription ?? "unknown writer error"
+                let failure = chunk.writer.error as NSError?
+                let underlying = failure?.userInfo[NSUnderlyingErrorKey] as? NSError
                 CaptureCadenceDiagnostics.shared.emit("writer-append-failed", id: chunk.id.uuidString,
                     values: ["pendingFrames": Double(chunk.pendingSamples.count - chunk.pendingReadIndex)],
-                    state: ["error": message])
+                    state: ["error": message,
+                            "code": failure.map { "\($0.domain) \($0.code)" } ?? "none",
+                            "underlying": underlying.map { "\($0.domain) \($0.code)" } ?? "none"])
                 print("❌ Auto rolling buffer append failed: \(message)")
                 chunk.pendingSamples.removeAll(keepingCapacity: false)
                 chunk.pendingReadIndex = 0
