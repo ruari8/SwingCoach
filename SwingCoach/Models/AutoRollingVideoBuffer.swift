@@ -632,9 +632,13 @@ nonisolated final class AutoRollingVideoBuffer: @unchecked Sendable {
                 chunk.pendingReadIndex += 1
             } else {
                 let message = chunk.writer.error?.localizedDescription ?? "unknown writer error"
+                let failure = chunk.writer.error as NSError?
+                let underlying = failure?.userInfo[NSUnderlyingErrorKey] as? NSError
                 CaptureCadenceDiagnostics.shared.emit("writer-append-failed", id: chunk.id.uuidString,
                     values: ["pendingFrames": Double(chunk.pendingSamples.count - chunk.pendingReadIndex)],
-                    state: ["error": message])
+                    state: ["error": message,
+                            "code": failure.map { "\($0.domain) \($0.code)" } ?? "none",
+                            "underlying": underlying.map { "\($0.domain) \($0.code)" } ?? "none"])
                 print("❌ Auto rolling buffer append failed: \(message)")
                 chunk.pendingSamples.removeAll(keepingCapacity: false)
                 chunk.pendingReadIndex = 0
