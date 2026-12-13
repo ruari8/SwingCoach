@@ -22,6 +22,7 @@
 
 import AVFoundation
 import Combine
+import os
 import Foundation
 
 @MainActor
@@ -199,6 +200,8 @@ final class SwingCoachingStore: ObservableObject {
     /// default: it has not been checked on a phone.
     nonisolated static var coachesWhileAutoRecords: Bool {
         UserDefaults.standard.bool(forKey: ExperimentalSettingKey.coachDuringAuto)
+            || UserDefaults.standard.bool(forKey: RangeCoach.voiceKey)
+            || RangeCoach.practicing.withLock { $0 }
     }
 
     /// Set by the camera while Auto is recording (not while it is paused
