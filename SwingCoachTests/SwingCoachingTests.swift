@@ -165,6 +165,24 @@ final class SwingCoachingTests: XCTestCase {
     }
 
     @MainActor
+    func testNinetySwingsNeedNoRequestsUntilAskedAndReuseOneLesson() async throws {
+        final class Counter: RangeExplaining {
+            var calls = 0
+            func words(for lesson: RangeLesson) async throws -> RangeWords {
+                calls += 1
+                return lesson.local
+            }
+        }
+        let provider = Counter()
+        let explainer = RangeExplainer(provider: provider)
+        let lesson = try XCTUnwrap(RangeLesson.all[.headHeightImpact])
+        for _ in 0..<90 { _ = explainer.snapshot(lesson) }
+        XCTAssertEqual(provider.calls, 0)
+        for _ in 0..<90 { await explainer.request(lesson) }
+        XCTAssertEqual(provider.calls, 1)
+    }
+
+    @MainActor
     func testEveryDrawingHasAnOfflineLessonAndBridgeFailureKeepsIt() async throws {
         struct Unavailable: RangeExplaining {
             func words(for lesson: RangeLesson) async throws -> RangeWords { throw URLError(.notConnectedToInternet) }
@@ -173,7 +191,7 @@ final class SwingCoachingTests: XCTestCase {
         for metric in CoachingMetricID.allCases {
             let lesson = try XCTUnwrap(RangeLesson.all[metric])
             XCTAssertFalse(lesson.source.isEmpty)
-            await explainer.warm(lesson)
+            await explainer.request(lesson)
             XCTAssertEqual(explainer.snapshot(lesson), lesson.local)
             XCTAssertFalse(lesson.local.why.isEmpty)
         }
