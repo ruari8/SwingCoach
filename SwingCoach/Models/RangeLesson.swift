@@ -19,7 +19,7 @@ nonisolated struct RangeLesson: Identifiable {
         for (key, row) in rows where row.count == 2 {
             guard let metric = CoachingMetricID(rawValue: key) else { continue }
             lessons[metric] = RangeLesson(metric: metric, source: row[0],
-                local: RangeWords(why: row[1], voice: CoachingMetricDefinition.definition(metric).measures))
+                local: RangeWords(why: row[1], voice: row[1]))
         }
         return lessons
     }()
@@ -35,10 +35,10 @@ nonisolated struct RangeDrill {
         let over = theme.direction > 0
         switch theme.metric {
         case .headHeightImpact:
-            feel = "Turn through to a balanced finish"
-            range = "Make one slow turn through the strike. Let your head move naturally. Pick a target and hit a smooth shot, then check the circle again."
-            home = "Cross your arms in front of a mirror. Turn through slowly and notice when you start to rise. Avoid forcing your head down."
-            source = "vGGIn2IAW-Q · C04–05"
+            feel = "Brush past the line"
+            range = "With a mid-iron, take two slow rehearsals without a ball. Brush the mat just beyond an imaginary line. Then hit three easy shots from the line."
+            home = "Without a club, fold your arms across your chest. Turn through in a mirror and watch when your chest starts to rise. Let your head move freely."
+            source = "PGA · Baby Powder Low Point Drill"
         case .hipDepthImpact, .postureImpact, .trailKneeImpact:
             feel = "Lead pocket turns back"
             range = "Make two slow turns through impact. Let your lead pocket turn behind you, then hit an easy shot to a target."
@@ -113,7 +113,7 @@ struct NeonExplainer: RangeExplaining {
 
     func snapshot(_ lesson: RangeLesson) -> RangeWords { cache[lesson.id] ?? lesson.local }
 
-    func warm(_ lesson: RangeLesson) async {
+    func request(_ lesson: RangeLesson) async {
         guard cache[lesson.id] == nil, pending.insert(lesson.id).inserted else { return }
         defer { pending.remove(lesson.id) }
         cache[lesson.id] = try? await provider.words(for: lesson)
