@@ -1,0 +1,23 @@
+{
+  "setupPosture": ["Dc-kqu1qKgW","Your forward bend sets the tilt you turn around. The club you chose changes how much bend looks comfortable."],
+  "setupHands": ["JgaKrhspwik","The gap shows how far you reach for this club. A longer club can change that gap."],
+  "takeawayClub": ["DVI2JDpDC5Z","This is the first chance to see whether the clubhead and hands travelled together. Check the top before changing the takeaway."],
+  "planeTakeaway": ["DcqwwGio81y","Use the slope from setup to follow the club going back. It can take a different route down."],
+  "shaftHalfwayBack": ["DVI2JDpDC5Z","Extend the shaft to the ground. Where it points shows how upright the club was before you finished turning."],
+  "leadArmTop": ["DVI2JDpDC5Z","The gap between arm and shoulder lines shows how much the arm lifted as you turned. Different swings can work from here."],
+  "handDepthTop": ["DVI2JDpDC5Z","The heel line shows how far behind you the hands travelled. That sets their starting point for the downswing."],
+  "hipDepthTop": ["p_HZJ2u0TIo","Moving closer to the ball leaves less room for the arms on the way down. Compare again at impact."],
+  "headHeightTop": ["DcqwwGio81y","Watch how your height changed during the turn. Some movement is normal, so keep your neck relaxed."],
+  "headDepthTop": ["DcqwwGio81y","This shows whether your head moved closer to the ball as you turned. Check the hip line too before drawing a conclusion."],
+  "postureTop": ["Dc-kqu1qKgW","Compare the two slopes to see how much of your setup bend you kept as you turned."],
+  "transition": ["DdL8LyFjuAL","Compare the shaft going up and down at the same arm height. This separates a change of direction from the angle you started with."],
+  "shaftHalfwayDown": ["DcqwwGio81y","Follow the grip end down to the ground. Its aim shows the slope of the club as you approach the ball, without telling us where the face points."],
+  "planeDelivery": ["DcqwwGio81y","The setup line gives you a fixed slope to compare against as the club approaches the ball."],
+  "hipDepthImpact": ["p_HZJ2u0TIo","The hip line shows whether you kept room for your arms to pass as you turned through."],
+  "headHeightImpact": ["DcqwwGio81y","Many players lower a little through the strike. Read this alongside your hip and chest lines before you try to change anything."],
+  "headDepthImpact": ["DcqwwGio81y","This shows a change in your distance from the ball through the strike. Your head can move even if your hips hold their line."],
+  "postureImpact": ["p_HZJ2u0TIo","As you turn through, losing forward bend can change the room your hands have to pass."],
+  "handsHeightImpact": ["DcqwwGio81y","The handle often rises through the strike. Compare the gap with your change in posture to see how the two moved together."],
+  "handsOutImpact": ["DcqwwGio81y","The gap shows how much farther out your hands returned. Look at the hip line to see how much space you kept."],
+  "trailKneeImpact": ["DdHAGJkKLFB","A knee moving toward the ball can narrow the space for your hands. Look for a turn across as well as a move forward."]
+}
