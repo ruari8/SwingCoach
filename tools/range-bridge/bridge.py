@@ -23,7 +23,7 @@ worker = Lock()
 
 def generate(key, run=subprocess.run):
     _, fact = LESSONS[key]
-    prompt = ("No file access, and no tools except the one named at the end. Return JSON only. Rephrase this golf replay note "
+    prompt = ("No file access, and no tools except t3_thread_organize and t3_submit_output. Return JSON only. Rephrase this golf replay note "
               "in friendly plain English. Preserve uncertainty. Only use this fact. "
               "No instruction, numbers, diagnosis, predictions or extra claims. "
               "why: under 240 characters. voice: one spoken summary under 90 characters. "
