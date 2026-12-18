@@ -14,16 +14,20 @@ WORK = Path.home() / ".local/share/swingcoach/range-bridge"
 T3 = os.environ.get("T3_BINARY") or shutil.which("t3") or str(Path.home() / ".t3/bin/t3")
 SCHEMA = {"type": "object", "additionalProperties": False, "required": ["why", "voice"],
           "properties": {key: {"type": "string"} for key in ("why", "voice")}}
+# The app shows the words, so the thread shouldn't sit in the T3 inbox. The CLI
+# can't settle a thread, but its agent can settle its own.
+SETTLE = ('\n\nBefore you answer, call the T3 Code tool t3_thread_organize once with action "settle" '
+          "and no threadId. Don't mention it in your answer, and if it fails, answer anyway.")
 worker = Lock()
 
 
 def generate(key, run=subprocess.run):
     _, fact = LESSONS[key]
-    prompt = ("No tools or file access. Return JSON only. Rephrase this golf replay note "
+    prompt = ("No file access, and no tools except the one named at the end. Return JSON only. Rephrase this golf replay note "
               "in friendly plain English. Preserve uncertainty. Only use this fact. "
               "No instruction, numbers, diagnosis, predictions or extra claims. "
               "why: under 240 characters. voice: one spoken summary under 90 characters. "
-              f"Check: {key}. Fact: {fact}")
+              f"Check: {key}. Fact: {fact}{SETTLE}")
     result = run([T3, "thread", "start", str(WORK), "-", "--title", f"Range • {key}",
                   "--provider", "antigravity", "--model", "gemini-4-neon",
                   "--option", "thought_level=low", "--output-schema", str(WORK / "words.json"),

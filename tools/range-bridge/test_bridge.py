@@ -16,6 +16,7 @@ class BridgeTests(unittest.TestCase):
         self.assertIn("thought_level=low", args)
         self.assertIn("--output-schema", args)
         self.assertNotIn("shell", run.call_args.kwargs)
+        self.assertTrue(run.call_args.kwargs["input"].endswith(bridge.SETTLE))
 
     def test_unknown_input_never_reaches_t3(self):
         run = Mock()
