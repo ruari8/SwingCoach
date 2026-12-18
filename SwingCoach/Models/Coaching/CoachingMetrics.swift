@@ -167,7 +167,7 @@ nonisolated struct CoachingMetricDefinition {
               measures: "Backside against its address line at impact.", weight: 1.3),
         .init(id: .headHeightImpact, title: "Head height at impact", position: 7, unit: .bodyPercent, zone: -12...(-3), step: 2,
               below: "Head dropped a lot into impact", above: "Head stayed high at impact",
-              measures: "Head height against address at impact. Good players lower it.", weight: 0.9),
+              measures: "Head height at impact compared with setup.", weight: 0.9),
         .init(id: .headDepthImpact, title: "Head at impact", position: 7, unit: .bodyPercent, zone: -5.5...2, step: 2,
               below: "Head backed away from the ball", above: "Head moved toward the ball",
               measures: "Head toward or away from the ball against address, at impact.", weight: 0.9),

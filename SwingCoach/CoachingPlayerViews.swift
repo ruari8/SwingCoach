@@ -1249,7 +1249,8 @@ struct SwingCoachingPanel: View {
                         .accessibilityIdentifier("coaching-step-count")
                 }
                 Spacer(minLength: 8)
-                allChecksButton
+                if let lead { ExplainCheck(result: lead, report: report, swing: swing) }
+                allChecksButton.fixedSize()
             }
             // The All checks capsule stands taller than this row's text:
             // take its overhang out of the gap, so the text-to-text gaps
@@ -1432,9 +1433,11 @@ struct SwingCoachingPanel: View {
     /// A check picked from the list, on its own frame.
     private func checkCard(_ result: CoachingMetricResult, report: SwingCoachingReport, steps: [CoachingStep]) -> some View {
         VStack(alignment: .leading, spacing: Self.rowGap) {
-            Text(CoachingWalkthrough.place(result.position))
-                .font(.appLabel)
-                .foregroundStyle(.white.opacity(0.82))
+            HStack {
+                Text(CoachingWalkthrough.place(result.position)).font(.appLabel)
+                Spacer()
+                ExplainCheck(result: result, report: report, swing: swing)
+            }
             titleRow(CoachingLevelBadge(level: result.level, scored: result.definition.scored,
                                         neutral: report.isNeutral(result), size: CoachingLevelBadge.markSize),
                      CoachingWords.headline(result),
