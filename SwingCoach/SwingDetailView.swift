@@ -50,7 +50,15 @@ struct SwingDetailView: View {
     }
 
     private var swingPositionText: String? {
-        ReviewTopBar.counter(for: currentSwing.id, in: navigationSwings, id: \.id, date: \.createdAt)
+        // A swing goes by its number in its session, as on its tile and in
+        // the session review. Opened from part of a session (starred, one
+        // side), it counts that collection instead.
+        let collection = navigationSwings
+        if let session = library.collection().session(of: currentSwing.id)?.swings, session.count > 1,
+           Set(collection.map(\.id)).isSuperset(of: session.map(\.id)) {
+            return ReviewTopBar.counter(for: currentSwing.id, in: session, id: \.id, date: \.createdAt)
+        }
+        return ReviewTopBar.counter(for: currentSwing.id, in: collection, id: \.id, date: \.createdAt)
     }
 
     var body: some View {

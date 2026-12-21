@@ -20,7 +20,7 @@ RULES = [
     (r"^SwingCoach/MLModels/", ["unit", "review", "coaching", "capture"],
      "model weights: real accuracy needs detector_workbench evaluators on footage; speed and heat need a phone"),
     (r"^SwingCoach/Theme\.swift$", ["library", "review", "coaching", "capture"], None),
-    (r"^SwingCoach/Models/Coaching/|^SwingCoach/(SwingCoachingViews|AutoCoachingViews|CoachingPlayerViews)\.swift$",
+    (r"^SwingCoach/Models/Coaching/|^SwingCoach/(SwingCoachingViews|AutoCoachingViews|CoachingPlayerViews|LibraryCoachingViews)\.swift$",
      ["coaching"], "real numbers need detector_workbench/validation/coaching/run.sh on clips; "
                    "the first reading during Auto needs a phone"),
     (r"^SwingCoach/Models/SwingPositions/", ["unit", "review", "coaching"],

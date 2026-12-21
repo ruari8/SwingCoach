@@ -74,6 +74,9 @@ final class SwingCoachingStore: ObservableObject {
     /// the ones before it.
     private var verdicts: [UUID: CoachingVerdict] = [:]
     private var verdictsAt: (revision: Int, library: Int) = (0, 0)
+    /// The same for sessions' summaries, by session.
+    private var summaries: [UUID: CoachingSessionSummary] = [:]
+    private var summariesAt: (revision: Int, library: Int) = (0, 0)
     /// Swings whose report file has been looked for, found or not.
     private var checkedDisk: Set<UUID> = []
     /// Club-head trails worked out from stored evidence, per swing and
@@ -96,10 +99,7 @@ final class SwingCoachingStore: ObservableObject {
         if let report = reports[swing.id] { return report }
         guard !checkedDisk.contains(swing.id) else { return nil }
         checkedDisk.insert(swing.id)
-        guard let data = try? Data(contentsOf: reportURL(swing.id)),
-              let report = try? JSONDecoder().decode(SwingCoachingReport.self, from: data),
-              report.version == SwingCoachingReport.currentVersion
-        else { return nil }
+        guard let report = Self.storedReport(at: reportURL(swing.id)) else { return nil }
         reports[swing.id] = report
         return report
     }
@@ -130,6 +130,50 @@ final class SwingCoachingStore: ObservableObject {
             }
         }
         return verdicts
+    }
+
+    /// The session's result, once its stored reports are in memory
+    /// (`loadReports`); nil until then and while nothing has been read.
+    func summary(of session: SwingSession) -> CoachingSessionSummary? {
+        let now = (revision, SwingLibrary.shared.changeCount)
+        if summariesAt != now {
+            summaries.removeAll()
+            summariesAt = now
+        }
+        if let known = summaries[session.id] { return known }
+        let coachable = session.swings.filter(Self.canCoach)
+        guard !coachable.isEmpty, coachable.allSatisfy({ checkedDisk.contains($0.id) || reports[$0.id] != nil }) else { return nil }
+        let made = CoachingSessionSummary(session.swings, isCoachable: Self.canCoach, reports: reports)
+        guard made.swings.contains(where: { $0.verdict != nil }) else { return nil }
+        summaries[session.id] = made
+        return made
+    }
+
+    /// Reads the swings' stored reports off the main actor and publishes
+    /// them together.
+    func loadReports(for swings: [SavedSwing]) async {
+        let files = swings.filter { Self.canCoach($0) && reports[$0.id] == nil && !checkedDisk.contains($0.id) }
+            .map { ($0.id, reportURL($0.id)) }
+        guard !files.isEmpty else { return }
+        let found = await Task.detached(priority: .userInitiated) {
+            files.reduce(into: [UUID: SwingCoachingReport]()) { found, file in
+                found[file.0] = Self.storedReport(at: file.1)
+            }
+        }.value
+        for (id, _) in files where !checkedDisk.contains(id) {
+            checkedDisk.insert(id)
+            // One made while these were read is newer.
+            if reports[id] == nil { reports[id] = found[id] }
+        }
+        revision += 1
+    }
+
+    private nonisolated static func storedReport(at url: URL) -> SwingCoachingReport? {
+        guard let data = try? Data(contentsOf: url),
+              let report = try? JSONDecoder().decode(SwingCoachingReport.self, from: data),
+              report.version == SwingCoachingReport.currentVersion
+        else { return nil }
+        return report
     }
 
     /// The walkthrough for the swing's current report, verdict first.
