@@ -15,7 +15,10 @@ import CoreImage
 import CoreML
 import Vision
 
-/// Not thread-safe: run one extraction at a time.
+/// Not thread-safe: run one extraction at a time. Inside one extraction the
+/// frames are shared out over a few lanes: the detector, Vision and the
+/// video decoder run on different parts of the chip, so one frame at a time
+/// leaves most of it idle.
 nonisolated final class CoachingEvidenceExtractor: @unchecked Sendable {
     enum ExtractorError: LocalizedError {
         case noVideoTrack
@@ -29,13 +32,23 @@ nonisolated final class CoachingEvidenceExtractor: @unchecked Sendable {
         }
     }
 
-    struct Timing {
+    /// Seconds spent on each kind of work. The position frames are read
+    /// beside the club track, so these add up to more than `totalSeconds`.
+    struct Timing: Sendable {
+        var totalSeconds = 0.0
         var frameSeconds = 0.0
         var poseSeconds = 0.0
         var outlineSeconds = 0.0
         var detectorSeconds = 0.0
         var trackSeconds = 0.0
         var trackSamples = 0
+
+        fileprivate mutating func add(_ other: Timing) {
+            frameSeconds += other.frameSeconds
+            poseSeconds += other.poseSeconds
+            outlineSeconds += other.outlineSeconds
+            detectorSeconds += other.detectorSeconds
+        }
     }
 
     private static let silhouetteRows = 160
@@ -49,17 +62,38 @@ nonisolated final class CoachingEvidenceExtractor: @unchecked Sendable {
         (.leftKnee, .leftKnee), (.rightKnee, .rightKnee), (.leftAnkle, .leftAnkle), (.rightAnkle, .rightAnkle),
     ]
 
-    private let objectDetector: GolfObjectDetector
-    private let poseRequest = VNDetectHumanBodyPoseRequest()
-    private let outlineRequest: VNGeneratePersonSegmentationRequest = {
-        let request = VNGeneratePersonSegmentationRequest()
-        request.qualityLevel = .accurate
-        request.outputPixelFormat = kCVPixelFormatType_OneComponent8
-        return request
-    }()
+    /// One frame's worth of work at a time: its own requests, on the
+    /// detector's shared networks.
+    private final class Lane: @unchecked Sendable {
+        let objectDetector: GolfObjectDetector
+        let poseRequest = VNDetectHumanBodyPoseRequest()
+        let outlineRequest: VNGeneratePersonSegmentationRequest = {
+            let request = VNGeneratePersonSegmentationRequest()
+            request.qualityLevel = .accurate
+            request.outputPixelFormat = kCVPixelFormatType_OneComponent8
+            return request
+        }()
 
-    init(objectDetector: GolfObjectDetector) {
-        self.objectDetector = objectDetector
+        init(objectDetector: GolfObjectDetector) {
+            self.objectDetector = objectDetector
+        }
+    }
+
+    /// Reads the position frames, and Auto's copies.
+    private let stillLane: Lane
+    /// Follow the club.
+    private let trackLanes: [Lane]
+
+    /// Frames handed to a lane at a time. Three batches of full-size frames
+    /// are held at most, about 3 MB a frame.
+    private static let trackBatch = 4
+
+    /// Two lanes on the club: a third was no faster on a Mac.
+    init(objectDetector: GolfObjectDetector, trackLanes: Int = 2) {
+        stillLane = Lane(objectDetector: objectDetector)
+        self.trackLanes = (0..<max(1, trackLanes)).map { _ in
+            Lane(objectDetector: GolfObjectDetector(sharing: objectDetector))
+        }
     }
 
     /// What the extractor reads from the clip.
@@ -90,7 +124,7 @@ nonisolated final class CoachingEvidenceExtractor: @unchecked Sendable {
         var image: CGImage
     }
 
-    private struct Track {
+    private struct Track: @unchecked Sendable {
         var samples: [CoachingFrameEvidence] = []
         var images: [KeptFrame] = []
     }
@@ -112,89 +146,163 @@ nonisolated final class CoachingEvidenceExtractor: @unchecked Sendable {
         positions: SwingPositions,
         timeScale: Double,
         configuration: Configuration = .clip,
-        onFrame: ((Int, CGImage) -> Void)? = nil
+        onFrame: (@Sendable (Int, CGImage) -> Void)? = nil
     ) async throws -> (SwingCoachingEvidence, Timing) {
+        let started = Date()
         guard let track = try await asset.loadTracks(withMediaType: .video).first else {
             throw ExtractorError.noVideoTrack
         }
-        var modelTimes: [Int: Double] = [:]
-        for position in positions.positions { modelTimes[position.number] = position.clipTime }
+        let modelTimes = Dictionary(positions.positions.map { ($0.number, $0.clipTime) }) { _, last in last }
         guard modelTimes[1] != nil else { throw ExtractorError.frameUnreadable(position: 1) }
 
+        if configuration.positionsFromTrack {
+            let (followed, seconds) = try await timedClubTrack(asset: asset, track: track, modelTimes: modelTimes,
+                                                               timeScale: timeScale, configuration: configuration)
+            var timing = Timing()
+            timing.trackSeconds = seconds
+            let swing = try assemble(positions: positions, modelTimes: modelTimes, timeScale: timeScale,
+                                     track: [], fromLiveCopies: true) { position, clipTime in
+                try Task.checkCancellation()
+                guard let nearest = followed.images.min(by: { abs($0.time - clipTime) < abs($1.time - clipTime) })
+                else { throw ExtractorError.frameUnreadable(position: position) }
+                onFrame?(position, nearest.image)
+                return (evidence(in: nearest.image, on: stillLane, position: position, clipTime: nearest.time, timing: &timing), nearest.image)
+            }
+            timing.totalSeconds = Date().timeIntervalSince(started)
+            return (swing, timing)
+        }
+
+        // Follow the club while the frames whose time it can't change are read.
+        async let following = timedClubTrack(asset: asset, track: track, modelTimes: modelTimes,
+                                             timeScale: timeScale, configuration: configuration)
+        async let fixed = stills(asset: asset, on: stillLane, configuration: configuration, onFrame: onFrame, at: positions.positions
+            .filter { !CoachingCheckpointTiming.clubTimed.contains($0.number) }
+            .map { ($0.number, $0.clipTime) })
+        var (frames, timing) = try await fixed
+        let (followed, trackSeconds) = try await following
+        timing.trackSeconds = trackSeconds
+        timing.trackSamples = followed.samples.count
+
+        guard let address = frames[1] else { throw ExtractorError.frameUnreadable(position: 1) }
+        var swing = SwingCoachingEvidence(frameWidth: address.width, frameHeight: address.height, timeScale: timeScale,
+                                          frames: [address.evidence], track: followed.samples)
+        let times = Self.refinedTimes(for: swing, modelTimes: modelTimes, timeScale: timeScale)
+        // The club's lanes are free now: one position each.
+        let timed = positions.positions.filter { frames[$0.number] == nil }
+        try await withThrowingTaskGroup(of: ([Int: Still], Timing).self) { group in
+            let lanes = [stillLane] + trackLanes
+            for (index, lane) in lanes.enumerated() {
+                let share = timed.indices.filter { $0 % lanes.count == index }.map { timed[$0] }
+                guard !share.isEmpty else { continue }
+                group.addTask {
+                    try await self.stills(asset: asset, on: lane, configuration: configuration, onFrame: onFrame,
+                                          at: share.map { ($0.number, times[$0.number] ?? $0.clipTime) })
+                }
+            }
+            for try await (stills, stillTiming) in group {
+                frames.merge(stills) { first, _ in first }
+                timing.add(stillTiming)
+            }
+        }
+
+        for position in positions.positions where position.number != 1 {
+            guard let still = frames[position.number] else { throw ExtractorError.frameUnreadable(position: position.number) }
+            swing.frames.append(still.evidence)
+        }
+        timing.totalSeconds = Date().timeIntervalSince(started)
+        return (swing, timing)
+    }
+
+    private struct Still: Sendable {
+        var evidence: CoachingFrameEvidence
+        var width: Int
+        var height: Int
+    }
+
+    /// Reads the clip's exact frame at each position's time.
+    private func stills(
+        asset: AVAsset,
+        on lane: Lane,
+        configuration: Configuration,
+        onFrame: (@Sendable (Int, CGImage) -> Void)?,
+        at positions: [(number: Int, clipTime: Double)]
+    ) async throws -> ([Int: Still], Timing) {
+        let generator = AVAssetImageGenerator(asset: asset)
+        generator.appliesPreferredTrackTransform = true
+        generator.requestedTimeToleranceBefore = .zero
+        generator.requestedTimeToleranceAfter = .zero
+        func image(_ clipTime: Double) async -> CGImage? {
+            let image = try? await generator.image(at: CMTime(seconds: clipTime, preferredTimescale: 600)).image
+            guard let image, let width = configuration.frameWidth else { return image }
+            return reduced(image, toWidth: width)
+        }
+        var stills: [Int: Still] = [:]
         var timing = Timing()
-        // The club first: it needs nothing from the positions' frames.
-        let trackStarted = Date()
+        for position in positions {
+            // The store cancels a run when Auto starts recording again.
+            try Task.checkCancellation()
+            let frameStarted = Date()
+            guard let picture = await image(position.clipTime) else {
+                throw ExtractorError.frameUnreadable(position: position.number)
+            }
+            timing.frameSeconds += Date().timeIntervalSince(frameStarted)
+            onFrame?(position.number, picture)
+            stills[position.number] = Still(
+                evidence: evidence(in: picture, on: lane, position: position.number, clipTime: position.clipTime, timing: &timing),
+                width: picture.width, height: picture.height)
+        }
+        return (stills, timing)
+    }
+
+    /// The club track and how long it took. A track that can't be read is
+    /// empty: the positions then keep the model's times.
+    private func timedClubTrack(
+        asset: AVAsset,
+        track: AVAssetTrack,
+        modelTimes: [Int: Double],
+        timeScale: Double,
+        configuration: Configuration
+    ) async throws -> (Track, seconds: Double) {
+        let started = Date()
         var followed = Track()
         do {
             followed = try await clubTrack(asset: asset, track: track, modelTimes: modelTimes,
                                            timeScale: timeScale, configuration: configuration)
         } catch is CancellationError {
             throw CancellationError()
-        } catch {
-            // No track: the positions keep the model's times.
-        }
-        timing.trackSeconds = Date().timeIntervalSince(trackStarted)
-        timing.trackSamples = followed.samples.count
-
-        let generator = AVAssetImageGenerator(asset: asset)
-        generator.appliesPreferredTrackTransform = true
-        generator.requestedTimeToleranceBefore = .zero
-        generator.requestedTimeToleranceAfter = .zero
-        func checkpoint(_ position: Int, clipTime: Double) async throws -> (CoachingFrameEvidence, CGImage) {
-            // The store cancels a run when Auto starts recording again.
-            try Task.checkCancellation()
-            let frameStarted = Date()
-            var image: CGImage?
-            var time = clipTime
-            if configuration.positionsFromTrack {
-                var nearest: KeptFrame?
-                for kept in followed.images where nearest == nil || abs(kept.time - clipTime) < abs(nearest!.time - clipTime) {
-                    nearest = kept
-                }
-                image = nearest?.image
-                time = nearest?.time ?? clipTime
-            } else {
-                image = try? await generator.image(at: CMTime(seconds: clipTime, preferredTimescale: 600)).image
-                if let full = image, let width = configuration.frameWidth { image = reduced(full, toWidth: width) }
-            }
-            guard let image else { throw ExtractorError.frameUnreadable(position: position) }
-            timing.frameSeconds += Date().timeIntervalSince(frameStarted)
-            onFrame?(position, image)
-            return (evidence(in: image, position: position, clipTime: time, timing: &timing), image)
-        }
-
-        let swing = try await assemble(positions: positions, modelTimes: modelTimes, timeScale: timeScale,
-                                       track: configuration.positionsFromTrack ? [] : followed.samples,
-                                       fromLiveCopies: configuration.positionsFromTrack,
-                                       checkpoint: checkpoint)
-        return (swing, timing)
+        } catch {}
+        return (followed, Date().timeIntervalSince(started))
     }
 
-    /// Reads each position's frame, address first, re-timing the positions
-    /// the club defines once the address frame says which way the golfer
+    /// The model's times, with the positions the club defines re-timed off
+    /// the club. Needs the address frame, which says which way the golfer
     /// faces (that tells the grip end of the shaft from the head).
+    private static func refinedTimes(for swing: SwingCoachingEvidence, modelTimes: [Int: Double],
+                                     timeScale: Double) -> [Int: Double] {
+        guard let geometry = CoachingSwingGeometry(evidence: swing) else { return modelTimes }
+        let refined = CoachingCheckpointTiming.refine(geometry: geometry, modelTimes: modelTimes)
+        return CoachingCheckpointTiming.accepting(refined, over: modelTimes, timeScale: timeScale)
+    }
+
+    /// Reads each position's frame in turn, address first.
     private func assemble(
         positions: SwingPositions,
         modelTimes: [Int: Double],
         timeScale: Double,
         track: [CoachingFrameEvidence],
         fromLiveCopies: Bool,
-        checkpoint: (Int, Double) async throws -> (CoachingFrameEvidence, CGImage)
-    ) async throws -> SwingCoachingEvidence {
+        checkpoint: (Int, Double) throws -> (CoachingFrameEvidence, CGImage)
+    ) throws -> SwingCoachingEvidence {
         guard let addressTime = modelTimes[1] else { throw ExtractorError.frameUnreadable(position: 1) }
-        let (address, addressImage) = try await checkpoint(1, addressTime)
+        let (address, addressImage) = try checkpoint(1, addressTime)
         var swing = SwingCoachingEvidence(frameWidth: addressImage.width, frameHeight: addressImage.height,
                                           timeScale: timeScale, frames: [address], track: track,
                                           fromLiveCopies: fromLiveCopies ? true : nil)
 
-        var times = modelTimes
-        if let geometry = CoachingSwingGeometry(evidence: swing) {
-            let refined = CoachingCheckpointTiming.refine(geometry: geometry, modelTimes: modelTimes)
-            times = CoachingCheckpointTiming.accepting(refined, over: modelTimes, timeScale: timeScale)
-        }
+        let times = Self.refinedTimes(for: swing, modelTimes: modelTimes, timeScale: timeScale)
 
         for position in positions.positions where position.number != 1 {
-            let (frame, _) = try await checkpoint(position.number, times[position.number] ?? position.clipTime)
+            let (frame, _) = try checkpoint(position.number, times[position.number] ?? position.clipTime)
             swing.frames.append(frame)
         }
         return swing
@@ -223,9 +331,9 @@ nonisolated final class CoachingEvidenceExtractor: @unchecked Sendable {
                       from: CGRect(origin: .zero, size: Self.uprightSize(of: copy)))
             else { throw ExtractorError.frameUnreadable(position: position) }
             timing.frameSeconds += Date().timeIntervalSince(frameStarted)
-            return (evidence(in: image, position: position, clipTime: copy.time, timing: &timing), image)
+            return (evidence(in: image, on: stillLane, position: position, clipTime: copy.time, timing: &timing), image)
         }
-        let swing = try await assemble(positions: positions, modelTimes: modelTimes, timeScale: 1,
+        let swing = try assemble(positions: positions, modelTimes: modelTimes, timeScale: 1,
                                        track: [], fromLiveCopies: true, checkpoint: checkpoint)
         return (swing, timing)
     }
@@ -272,60 +380,114 @@ nonisolated final class CoachingEvidenceExtractor: @unchecked Sendable {
                                        end: CMTime(seconds: end + Self.slot * timeScale, preferredTimescale: 600))
         guard reader.startReading() else { return Track() }
 
-        var samples: [CoachingFrameEvidence] = []
         var images: [KeptFrame] = []
         var lastSampled = -Double.infinity
-        while let buffer = output.copyNextSampleBuffer() {
-            if Task.isCancelled {
-                reader.cancelReading()
-                throw CancellationError()
+        /// The clip's next frame on the schedule.
+        func nextFrame() throws -> TrackFrame? {
+            while let buffer = output.copyNextSampleBuffer() {
+                try Task.checkCancellation()
+                guard let pixels = CMSampleBufferGetImageBuffer(buffer) else { continue }
+                let time = CMSampleBufferGetPresentationTimeStamp(buffer).seconds
+                guard time.isFinite else { continue }
+                let rate = dense?.contains(time) == true ? configuration.downswingTrackRate : configuration.trackRate
+                // Half a frame of slack, so a 240 fps clip is read at every
+                // frame, not every other one, at the downswing rate.
+                guard time - lastSampled >= timeScale / rate - timeScale / 480 else { continue }
+                lastSampled = time
+                return TrackFrame(buffer: buffer, pixels: pixels, time: time)
             }
-            guard let pixels = CMSampleBufferGetImageBuffer(buffer) else { continue }
-            let time = CMSampleBufferGetPresentationTimeStamp(buffer).seconds
-            guard time.isFinite else { continue }
-            let rate = dense?.contains(time) == true ? configuration.downswingTrackRate : configuration.trackRate
-            // Half a frame of slack, so a 240 fps clip is read at every
-            // frame, not every other one, at the downswing rate.
-            guard time - lastSampled >= timeScale / rate - timeScale / 480 else { continue }
-            lastSampled = time
-
-            // Vision and Core ML leave autoreleased buffers behind; drain
-            // them every frame instead of at the end of the swing.
-            let sample: CoachingFrameEvidence? = autoreleasepool {
-                var sample = CoachingFrameEvidence(position: 0, clipTime: time)
-                let handler: VNImageRequestHandler
-                let detections: [GolfObjectDetection]?
-                if let width = configuration.frameWidth {
-                    // The small upright copy Auto would hold.
-                    let upright = CIImage(cvPixelBuffer: pixels).oriented(orientation)
-                    let scale = CGFloat(width) / upright.extent.width
-                    let small = upright.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-                    guard let image = imageContext.createCGImage(small, from: small.extent) else { return nil }
-                    if configuration.positionsFromTrack {
-                        // Only the frames are wanted: the club isn't
-                        // followed from Auto's copies (see `extract(copies:)`).
-                        images.append(KeptFrame(time: time, image: image))
-                        return nil
-                    }
-                    handler = VNImageRequestHandler(cgImage: image, options: [:])
-                    detections = try? objectDetector.detect(in: image)
-                } else {
-                    handler = VNImageRequestHandler(cmSampleBuffer: buffer, orientation: orientation, options: [:])
-                    detections = try? objectDetector.detect(in: buffer, orientation: orientation, orientedImageSize: orientedSize)
-                }
-                if (try? handler.perform([poseRequest])) != nil {
-                    sample.joints = Self.golferJoints(from: poseRequest.results ?? []).filter { Self.trackJoints.contains($0.key) }
-                }
-                if let detections {
-                    sample.clubheads = Array(Self.boxes(.clubhead, in: detections).prefix(3))
-                    sample.shafts = Array(Self.boxes(.clubShaft, in: detections).prefix(2))
-                    sample.balls = Array(Self.boxes(.golfBallCandidate, in: detections).prefix(4))
-                }
-                return sample
-            }
-            if let sample { samples.append(sample) }
+            return nil
         }
-        return Track(samples: samples, images: images)
+
+        do {
+            if configuration.positionsFromTrack {
+                // Only the frames are wanted: the club isn't followed from
+                // Auto's copies (see `extract(copies:)`).
+                while let frame = try nextFrame() {
+                    autoreleasepool {
+                        if let image = small(frame.pixels, orientation: orientation, width: configuration.frameWidth) {
+                            images.append(KeptFrame(time: frame.time, image: image))
+                        }
+                    }
+                }
+                return Track(images: images)
+            }
+            // A free lane takes the next few frames, and the few after them
+            // are decoded while it works.
+            let samples = try await withThrowingTaskGroup(of: (lane: Int, samples: [CoachingFrameEvidence]).self) { group in
+                var samples: [CoachingFrameEvidence] = []
+                var free = Array(trackLanes.indices)
+                while true {
+                    var batch: [TrackFrame] = []
+                    while batch.count < Self.trackBatch, let frame = try nextFrame() { batch.append(frame) }
+                    if batch.isEmpty { break }
+                    if free.isEmpty, let done = try await group.next() {
+                        samples += done.samples
+                        free.append(done.lane)
+                    }
+                    let lane = free.removeLast()
+                    group.addTask { [batch] in
+                        (lane, try batch.compactMap { frame in
+                            try Task.checkCancellation()
+                            return self.trackSample(frame, on: self.trackLanes[lane], orientation: orientation,
+                                                    orientedSize: orientedSize, frameWidth: configuration.frameWidth)
+                        })
+                    }
+                }
+                for try await done in group { samples += done.samples }
+                return samples
+            }
+            return Track(samples: samples.sorted { $0.clipTime < $1.clipTime })
+        } catch {
+            reader.cancelReading()
+            throw error
+        }
+    }
+
+    /// A decoded frame on its way to a lane. Nothing writes to it.
+    private struct TrackFrame: @unchecked Sendable {
+        let buffer: CMSampleBuffer
+        let pixels: CVImageBuffer
+        let time: Double
+    }
+
+    /// The arms, club and ball in one frame of the track.
+    private func trackSample(_ frame: TrackFrame, on lane: Lane, orientation: CGImagePropertyOrientation,
+                             orientedSize: CGSize, frameWidth: Int?) -> CoachingFrameEvidence? {
+        // Vision and Core ML leave autoreleased buffers behind; drain them
+        // every frame instead of at the end of the swing.
+        autoreleasepool {
+            var sample = CoachingFrameEvidence(position: 0, clipTime: frame.time)
+            let handler: VNImageRequestHandler
+            let detections: [GolfObjectDetection]?
+            if let frameWidth {
+                guard let image = small(frame.pixels, orientation: orientation, width: frameWidth) else { return nil }
+                handler = VNImageRequestHandler(cgImage: image, options: [:])
+                detections = try? lane.objectDetector.detect(in: image)
+            } else {
+                handler = VNImageRequestHandler(cmSampleBuffer: frame.buffer, orientation: orientation, options: [:])
+                detections = try? lane.objectDetector.detect(in: frame.buffer, orientation: orientation,
+                                                             orientedImageSize: orientedSize)
+            }
+            if (try? handler.perform([lane.poseRequest])) != nil {
+                sample.joints = Self.golferJoints(from: lane.poseRequest.results ?? [])
+                    .filter { Self.trackJoints.contains($0.key) }
+            }
+            if let detections {
+                sample.clubheads = Array(Self.boxes(.clubhead, in: detections).prefix(3))
+                sample.shafts = Array(Self.boxes(.clubShaft, in: detections).prefix(2))
+                sample.balls = Array(Self.boxes(.golfBallCandidate, in: detections).prefix(4))
+            }
+            return sample
+        }
+    }
+
+    /// The small upright copy Auto would hold.
+    private func small(_ pixels: CVImageBuffer, orientation: CGImagePropertyOrientation, width: Int?) -> CGImage? {
+        let upright = CIImage(cvPixelBuffer: pixels).oriented(orientation)
+        let scale = width.map { CGFloat($0) / upright.extent.width } ?? 1
+        let small = upright.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+        return imageContext.createCGImage(small, from: small.extent)
     }
 
     private func reduced(_ image: CGImage, toWidth width: Int) -> CGImage? {
@@ -361,24 +523,24 @@ nonisolated final class CoachingEvidenceExtractor: @unchecked Sendable {
         (value * places).rounded() / places
     }
 
-    func evidence(in image: CGImage, position: Int, clipTime: Double, timing: inout Timing) -> CoachingFrameEvidence {
+    private func evidence(in image: CGImage, on lane: Lane, position: Int, clipTime: Double, timing: inout Timing) -> CoachingFrameEvidence {
         var frame = CoachingFrameEvidence(position: position, clipTime: clipTime)
         let handler = VNImageRequestHandler(cgImage: image, options: [:])
 
         let poseStarted = Date()
-        if (try? handler.perform([poseRequest])) != nil {
-            frame.joints = Self.golferJoints(from: poseRequest.results ?? [])
+        if (try? handler.perform([lane.poseRequest])) != nil {
+            frame.joints = Self.golferJoints(from: lane.poseRequest.results ?? [])
         }
         timing.poseSeconds += Date().timeIntervalSince(poseStarted)
 
         let outlineStarted = Date()
-        if (try? handler.perform([outlineRequest])) != nil, let mask = outlineRequest.results?.first?.pixelBuffer {
+        if (try? handler.perform([lane.outlineRequest])) != nil, let mask = lane.outlineRequest.results?.first?.pixelBuffer {
             frame.silhouette = Self.silhouette(from: mask, joints: frame.joints)
         }
         timing.outlineSeconds += Date().timeIntervalSince(outlineStarted)
 
         let detectorStarted = Date()
-        if let detections = try? objectDetector.detect(in: image) {
+        if let detections = try? lane.objectDetector.detect(in: image) {
             frame.clubheads = Self.boxes(.clubhead, in: detections)
             frame.shafts = Self.boxes(.clubShaft, in: detections)
             frame.balls = Self.boxes(.golfBallCandidate, in: detections)
