@@ -46,9 +46,7 @@ struct SwingDetailView: View {
     }
 
     private var navigationSwings: [SavedSwing] {
-        reviewSwingIDs.compactMap { id in
-            library.swings.first { $0.id == id }
-        }
+        library.swings(withIDs: reviewSwingIDs)
     }
 
     private var swingPositionText: String? {

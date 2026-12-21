@@ -22,7 +22,7 @@ Trim saves clips as down the line. Face-on stays in the data model but isn't off
 
 ## Library
 
-The Library is Photos-like: square tiles, pinch to change columns, slide to select. A session is a run of swings on one day with no gap over 30 minutes, so a warm-up and a later round split. Once a swing has positions its picture is the impact frame, because address frames all look alike at tile size.
+The Library is Photos-like: square tiles, pinch to change columns, slide to select. A session is a run of swings on one day with no gap over 30 minutes, so a warm-up and a later round split. Once a swing has positions its picture is the impact frame, because address frames all look alike at tile size. It is the exact frame: the nearest keyframe can be anywhere from address to follow-through. Reading it decodes the clip, so each poster is read once and kept in Caches.
 
 Photos access may be limited or denied, and the Library must still behave. With limited access it never prunes swings that are just outside the allowed set, and clips kept only in the app work without Photos at all.
 
@@ -63,6 +63,8 @@ What belongs to a swing persists with it: drawn lines, positions, the star and t
 - A new Auto session ignores the previous one's clips: `SwingCoachTests/AutoCaptureReviewSessionTests/testRestartIgnoresPreviousSessionRequestsAndCompletions`.
 - Each source frame is encoded exactly once: `SwingCoachTests/SwingClipContextTests/testRollingWritersEncodeEachSourceFrameExactlyOnce`.
 - Save to Photos off creates no Photos items; on creates one per save: `SwingCoachUITests/SavePhotosUITests`.
+- A tile's picture is the exact poster frame, read from the clip once: `SwingCoachTests/LibraryAtScaleTests/testPosterIsTheExactFrameAndIsReadFromTheClipOnce`.
+- An unreadable library file is set aside, never saved over: `SwingCoachTests/LibraryAtScaleTests/testAnUnreadableLibraryIsSetAsideNotSavedOver`.
 - App-only clips survive Photos validation: `SwingCoachTests/ClipStorageTests/testLocalClipSurvivesValidationSupportsPlaybackAndDeletesWithoutPhotos`.
 - A failed Trim save leaves only the failed clips to retry: `SwingCoachUITests/TrimReviewUITests/testPartialSaveKeepsFailedClipReachableForRetry`.
 - A flick moves exactly one swing: `SwingCoachUITests/FastSwipePagingUITests/testFastFlickMovesExactlyOneVideo`.

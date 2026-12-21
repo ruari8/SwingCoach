@@ -1,4 +1,5 @@
 import AVFoundation
+import ImageIO
 import Photos
 import UIKit
 
@@ -53,13 +54,17 @@ nonisolated enum SwingPoster {
 
     /// The picture from a clip file, read and cropped off the caller's
     /// actor. The frame is decoded just big enough that a 16:9 clip either
-    /// way up still covers the square.
+    /// way up still covers the square. It is the exact frame: a clip has a
+    /// keyframe every two seconds of real time, and the nearest one is
+    /// anywhere from address to follow-through.
     @concurrent
     static func picture(fromClipAt url: URL, time: Double, side: CGFloat) async -> UIImage? {
         let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
         generator.appliesPreferredTrackTransform = true
         let longSide = (side * 16 / 9).rounded(.up)
         generator.maximumSize = CGSize(width: longSide, height: longSide)
+        generator.requestedTimeToleranceBefore = .zero
+        generator.requestedTimeToleranceAfter = .zero
         let frameTime = CMTime(seconds: time, preferredTimescale: 600)
         guard let frame = try? await generator.image(at: frameTime) else { return nil }
         return cropped(UIImage(cgImage: frame.image), side: side)
@@ -149,6 +154,83 @@ nonisolated enum SwingPoster {
     }
 }
 
+/// Poster frames read from clips, kept on disk. Reading the exact frame
+/// means decoding the clip from its last keyframe, so each clip is read
+/// once at the largest tile's size and every smaller picture is cut from
+/// that file. They live in Caches: the system may clear them, and they are
+/// read again.
+nonisolated final class SwingPosterStore: @unchecked Sendable {
+    static let shared = SwingPosterStore(directory: FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("SwingPosters", isDirectory: true))
+
+    /// A tile at its largest, on a 3x screen.
+    static let storedSide = LibraryGrid.largestTile * 3
+
+    private let directory: URL
+    private let lock = NSLock()
+    /// Clips being read now, so a tile and the launch pass share one read.
+    private var reads: [URL: Task<Bool, Never>] = [:]
+
+    init(directory: URL) {
+        self.directory = directory
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    }
+
+    /// The swing's poster at most `side` pixels a side, from disk or from
+    /// its clip.
+    @concurrent
+    func picture(for id: UUID, clip: URL, time: Double, side: CGFloat) async -> UIImage? {
+        let file = file(for: id, time: time)
+        if let stored = Self.reduced(file, to: side) { return stored }
+        guard await read(clip, time: time, into: file) else { return nil }
+        return Self.reduced(file, to: side)
+    }
+
+    /// Drops every poster of a swing: it was deleted, or its frame moved.
+    func forget(_ id: UUID) {
+        Task.detached(priority: .utility) { [directory] in
+            let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
+            for file in files where file.lastPathComponent.hasPrefix(id.uuidString) {
+                try? FileManager.default.removeItem(at: file)
+            }
+        }
+    }
+
+    /// One file per swing and frame, so a moved poster is a new picture.
+    private func file(for id: UUID, time: Double) -> URL {
+        directory.appendingPathComponent("\(id.uuidString)@\(Int((time * 1000).rounded())).jpg")
+    }
+
+    private func read(_ clip: URL, time: Double, into file: URL) async -> Bool {
+        let read = lock.withLock {
+            if let running = reads[file] { return running }
+            let task = Task.detached(priority: .userInitiated) {
+                guard let picture = await SwingPoster.picture(fromClipAt: clip, time: time, side: Self.storedSide),
+                      let data = picture.jpegData(compressionQuality: 0.85)
+                else { return false }
+                return (try? data.write(to: file, options: .atomic)) != nil
+            }
+            reads[file] = task
+            return task
+        }
+        let made = await read.value
+        lock.withLock { reads[file] = nil }
+        return made
+    }
+
+    private static func reduced(_ file: URL, to side: CGFloat) -> UIImage? {
+        guard let source = CGImageSourceCreateWithURL(file as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                  kCGImageSourceCreateThumbnailFromImageAlways: true,
+                  kCGImageSourceThumbnailMaxPixelSize: side,
+                  // Decoded here, not on the main thread when first drawn.
+                  kCGImageSourceShouldCacheImmediately: true,
+              ] as CFDictionary)
+        else { return nil }
+        return UIImage(cgImage: image)
+    }
+}
+
 /// The library tiles' pictures: made when a tile comes on screen, at the
 /// size the tile is drawn, and kept in a cache with a byte limit, so a
 /// large library holds a few screens of them rather than one for every
@@ -234,9 +316,10 @@ nonisolated final class LibraryTilePictures {
             let time = SwingLibrary.posterTime(for: swing)
             let localURL = SwingLibrary.shared.localVideoURL(for: swing)
             let assetID = swing.photoAssetID
+            let id = swing.id
             load = Load(side: pixelSide, task: Task {
                 if let localURL {
-                    return await SwingPoster.picture(fromClipAt: localURL, time: time, side: pixelSide)
+                    return await SwingPosterStore.shared.picture(for: id, clip: localURL, time: time, side: pixelSide)
                 }
                 return await SwingPoster.picture(fromPhotosAsset: assetID, side: pixelSide)
             })
