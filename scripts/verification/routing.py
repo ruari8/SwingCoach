@@ -14,7 +14,7 @@ RULES = [
     (r"\.(md|html)$|^docs/|^GLOSSARY|^\.agents/|^\.claude/|^\.github/|^\.gitignore$", ["lint"], None),
     (r"^scripts/", ["scripts", "lint"], None),
     (r"^SwingCoach\.xcodeproj/|^TestPlans/|^SwingCoach/Info\.plist$|^SwingCoachUITests/Support/|"
-     r"^SwingCoach/Models/(SwingLibrary|SwingClip|UITestFixture)\.swift$",
+     r"^SwingCoach/Models/(SwingLibrary|SwingLibraryFile|SwingClip|UITestFixture)\.swift$",
      ALL, "shared model or project settings: every default area reads it"),
     (r"^SwingCoach/(AppRootView|SwingCoachApp|Theme)\.swift$|^SwingCoach/Assets\.xcassets/", ["smoke"], None),
     (r"^SwingCoach/MLModels/", ["unit", "review", "coaching", "capture"],
