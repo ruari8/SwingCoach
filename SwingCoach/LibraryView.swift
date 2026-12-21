@@ -17,6 +17,7 @@ struct LibraryView: View {
 
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var library = SwingLibrary.shared
+    @ObservedObject private var coaching = SwingCoachingStore.shared
 
     // Import flow
     @State private var importedVideoSource: TrimVideoSource? = nil
@@ -473,12 +474,19 @@ struct LibraryView: View {
                 let swings = filteredSwings
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(library.collection(filterVantage).sessions) { session in
-                        sessionHeader(session)
                         let mixed = Self.mixesVantages(session.swings)
+                        let summary = coaching.summary(of: session)
+                        let results = Dictionary((summary?.swings ?? []).map { ($0.id, $0) }) { first, _ in first }
+                        sessionHeader(session)
+                            .task(id: session.swings.count) { await coaching.loadReports(for: session.swings) }
+                        if let summary, !isSelecting {
+                            SessionResultRow(summary: summary) { coachingSession = session }
+                                .padding(.horizontal)
+                        }
 
                         LazyVGrid(columns: columns, spacing: LibraryGrid.gutter) {
                             ForEach(session.swings) { swing in
-                                swingCard(swing, reviewSwings: swings, showsVantage: mixed)
+                                swingCard(swing, reviewSwings: swings, showsVantage: mixed, result: results[swing.id])
                                     .accessibilityIdentifier("swing-card")
                                     .onGeometryChange(for: CGRect.self) { proxy in
                                         proxy.frame(in: .global)
@@ -752,7 +760,8 @@ struct LibraryView: View {
         isPinching || ProcessInfo.processInfo.systemUptime - pinchClock.lastActivity < LibraryGrid.pinchTapCooldown
     }
 
-    private func swingCard(_ swing: SavedSwing, reviewSwings: [SavedSwing]? = nil, showsVantage: Bool = false) -> some View {
+    private func swingCard(_ swing: SavedSwing, reviewSwings: [SavedSwing]? = nil, showsVantage: Bool = false,
+                           result: CoachingSessionSummary.Swing? = nil) -> some View {
         let isSelected = selectedSwings.contains(swing.id)
 
         return Group {
@@ -761,7 +770,7 @@ struct LibraryView: View {
                     guard !tapBelongsToPinch else { return }
                     toggleSelection(swing)
                 } label: {
-                    swingCardContent(swing, isSelected: isSelected, showsVantage: showsVantage)
+                    swingCardContent(swing, isSelected: isSelected, showsVantage: showsVantage, result: result)
                 }
                 .buttonStyle(.plain)
             } else {
@@ -770,12 +779,12 @@ struct LibraryView: View {
                     openedSwing = OpenedSwing(swingID: swing.id,
                                               reviewIDs: (reviewSwings ?? referenceSwings).map(\.id))
                 } label: {
-                    swingCardContent(swing, isSelected: isSelected, showsVantage: showsVantage)
+                    swingCardContent(swing, isSelected: isSelected, showsVantage: showsVantage, result: result)
                 }
                 .buttonStyle(.plain)
             }
         }
-        .accessibilityLabel(tileLabel(swing))
+        .accessibilityLabel(tileLabel(swing, result: result))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .contextMenu {
             if !isSelecting {
@@ -801,9 +810,10 @@ struct LibraryView: View {
 
     /// What VoiceOver (and the UI tests) read for a tile, since the tile
     /// shows only the picture, the duration and the star.
-    private func tileLabel(_ swing: SavedSwing) -> String {
+    private func tileLabel(_ swing: SavedSwing, result: CoachingSessionSummary.Swing?) -> String {
         var parts: [String] = []
         if let title = swing.title { parts.append(title) }
+        if let result, let verdict = result.verdict { parts.append("Swing \(result.number): \(verdict.headline)") }
         parts.append(swing.isReference ? "\(swing.vantage.shortName) reference" : swing.vantage.shortName)
         if !swing.isReference {
             parts.append(swing.createdAt.formatted(date: .omitted, time: .shortened))
@@ -813,11 +823,14 @@ struct LibraryView: View {
         return parts.joined(separator: ", ")
     }
 
-    /// A square tile, as in Photos: the picture edge to edge, the duration
-    /// small in its bottom corner, the star for a starred swing, and the
-    /// vantage only where a group mixes them. A reference swing keeps its
+    /// A square tile, as in Photos: the picture edge to edge, the star for
+    /// a starred swing, and the vantage only where a group mixes them. A
+    /// coached swing has its verdict's badge in one bottom corner and its
+    /// number in the other, so it is found from the review and the player;
+    /// the rest have their duration there. A reference swing keeps its
     /// name, since nothing else tells the references apart.
-    private func swingCardContent(_ swing: SavedSwing, isSelected: Bool, showsVantage: Bool) -> some View {
+    private func swingCardContent(_ swing: SavedSwing, isSelected: Bool, showsVantage: Bool,
+                                  result: CoachingSessionSummary.Swing?) -> some View {
         let compact = LibraryGrid.validColumns(gridColumns) >= LibraryGrid.columnChoices.last!
         return Color(.secondarySystemFill)
             .aspectRatio(1, contentMode: .fit)
@@ -833,7 +846,7 @@ struct LibraryView: View {
                     }
                     Spacer(minLength: 0)
                     if !isSelecting {
-                        Text(formatDuration(swing.duration))
+                        Text(result?.verdict == nil ? formatDuration(swing.duration) : "\(result?.number ?? 0)")
                             .monospacedDigit()
                     }
                 }
@@ -844,6 +857,13 @@ struct LibraryView: View {
                 .padding(.bottom, 4)
                 .padding(.top, 12)
                 .background(LinearGradient(colors: [.clear, .black.opacity(0.45)], startPoint: .top, endPoint: .bottom))
+            }
+            .overlay(alignment: .bottomLeading) {
+                if let verdict = result?.verdict {
+                    CoachingLevelBadge(verdict, size: compact ? 14 : 20)
+                        .shadow(color: .black.opacity(0.45), radius: 1.5)
+                        .padding(compact ? 3 : 5)
+                }
             }
             .overlay(alignment: .topLeading) {
                 if showsVantage {
