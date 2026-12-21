@@ -22,6 +22,7 @@ All in `SwingCoachTests/`.
 - One fault per swing, its metrics folded: `SwingCoachingTests/testMentionsOneFaultAndFoldsItsMetricsTogether`
 - A theme needs four swings and half the session: `SwingCoachingTests/testThemeNeedsHalfTheSessionAndFourSwings`
 - Opposite directions are separate; half each way is no theme: `SwingCoachingTests/testOppositeDirectionsOfAMetricAreNotOneTheme`
+- A fault seen on few swings doesn't lead one most swings show: `SwingCoachingTests/testAFaultSeenOnFewSwingsDoesNotLeadOneMostSwingsShow`
 - A close earlier-in-the-swing theme leads: `SwingCoachingTests/testEarlierFaultLeadsWhenThemesAreClose`
 - Feedback stays on the theme: `SwingCoachingTests/testStaysOnTheSessionThemeAndNoticesWhenItIsGone`
 - "That's better" needs the theme's metric back in zone: `SwingCoachingTests/testBetterNeedsTheThemeMetricBackInItsZone`
@@ -79,6 +80,8 @@ Not measured, and not claimed: clubface, shaft at the top (hidden behind the hea
 A golfer already overthinks, so the rules lean toward saying less: one fault a swing, a theme only when it repeats, and nothing when the swing is good. Titles say what the swing did, in the past tense, never as an instruction.
 
 The 3.5 good-swing bar was set against the pros: 79 of 94 judged pro swings (84%) read "good swing", and as sessions the pros produce no theme (before the camera hold). On the four range sessions, with club checks held, 106 of 151 judged swings (70%) are good alone; judged in order with themes, 78 are good or "that's better" and 73 get a pointer, nearly all the session's theme again. That is a lot of repeats, so the camera screen defaults to a recap every five swings rather than a verdict each swing.
+
+Themes are ranked by their share of the session's judged swings, not of the swings where they could be seen. Ranked the old way, 15 Nov led with a club fault known from 11 of 22 swings over a body fault on 36 of 48, and two random halves of the session named the same lead 16% of the time; ranked this way, 57%. The other sessions keep theirs, but for 6 Nov, which led with 5 of 6 swings over 24 of 29 (21 Dec 2026, 2,000 splits a session).
 
 Themes that occur together are shown in swing order as "seen together": co-occurrence, not cause. Off a walkthrough step nothing is drawn, so a drawing never sits on a frame it wasn't measured on.
 
