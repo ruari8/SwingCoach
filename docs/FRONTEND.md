@@ -63,6 +63,7 @@ What belongs to a swing persists with it: drawn lines, positions, the star and t
 - Manual mode is hidden until turned on: `SwingCoachUITests/CaptureControlsUITests/testManualModeIsHiddenUntilTurnedOnInSettings`.
 - Auto sessions continue within 30 idle minutes: `SwingCoachTests/AutoSessionContinuityTests`, `SwingCoachUITests/CaptureControlsUITests/testAutoSessionContinuesAfterLeavingCapture`.
 - A new Auto session ignores the previous one's clips: `SwingCoachTests/AutoCaptureReviewSessionTests/testRestartIgnoresPreviousSessionRequestsAndCompletions`.
+- Recordings an ended run left in tmp are cleared at the next launch, and nothing else is: `SwingCoachTests/LeftoverRecordingsTests`.
 - Each source frame is encoded exactly once: `SwingCoachTests/SwingClipContextTests/testRollingWritersEncodeEachSourceFrameExactlyOnce`.
 - Save to Photos off creates no Photos items; on creates one per save: `SwingCoachUITests/SavePhotosUITests`.
 - A tile's picture is the exact poster frame, read from the clip once: `SwingCoachTests/LibraryAtScaleTests/testPosterIsTheExactFrameAndIsReadFromTheClipOnce`.
