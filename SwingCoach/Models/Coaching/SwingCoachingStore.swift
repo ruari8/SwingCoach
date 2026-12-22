@@ -14,8 +14,8 @@
 //  while Auto is not recording (paused for review, or stopped): reading
 //  them next to the camera has not been checked on a phone.
 //
-//  With `coaching.coachDuringAuto` on, a swing also gets a first reading
-//  while Auto records, from the small copies of its frames Auto already
+//  Unless `coaching.coachDuringAuto` is off, a swing also gets a first
+//  reading while Auto records, from the small copies of its frames Auto already
 //  holds in memory (`coachLive`). That reading has the body checks only
 //  and is replaced by the clip's when the clip is read.
 //
@@ -250,11 +250,11 @@ final class SwingCoachingStore: ObservableObject {
         runNext()
     }
 
-    /// True when a swing gets a first reading while Auto records. Off by
-    /// default: a long session's heat has not been checked. Without it no
-    /// swing is measured until Auto stops, so no recap comes due on the
-    /// camera screen. A hot phone skips it, because recording comes first;
-    /// the swing is read from its clip later.
+    /// True when a swing gets a first reading while Auto records, on unless
+    /// turned off in Settings. Without it no swing is measured until Auto
+    /// stops, so no recap comes due on the camera screen. A hot phone skips
+    /// it, because recording comes first; the swing is read from its clip
+    /// later.
     nonisolated static var coachesWhileAutoRecords: Bool {
         coachesWhileAutoRecords(in: .standard, thermalState: ProcessInfo.processInfo.thermalState,
                                 practicing: RangeCoach.practicing.withLock { $0 })
@@ -263,8 +263,9 @@ final class SwingCoachingStore: ObservableObject {
     nonisolated static func coachesWhileAutoRecords(
         in defaults: UserDefaults, thermalState: ProcessInfo.ThermalState, practicing: Bool = false
     ) -> Bool {
-        let wanted = defaults.bool(forKey: ExperimentalSettingKey.coachDuringAuto)
-            || defaults.bool(forKey: RangeCoach.voiceKey) || practicing
+        let on = defaults.object(forKey: ExperimentalSettingKey.coachDuringAuto) == nil
+            || defaults.bool(forKey: ExperimentalSettingKey.coachDuringAuto)
+        let wanted = on || defaults.bool(forKey: RangeCoach.voiceKey) || practicing
         return wanted && (thermalState == .nominal || thermalState == .fair)
     }
 
