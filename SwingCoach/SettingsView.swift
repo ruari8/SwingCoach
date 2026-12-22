@@ -53,7 +53,7 @@ struct SettingsView: View {
     @AppStorage(CaptureSoundPreference.recordsSoundKey) private var recordsSound = false
     @AppStorage(ExperimentalSettingKey.showCaptureModelStats) private var showCaptureModelStats = false
     @AppStorage(ExperimentalSettingKey.showDebugReplayTab) private var showDebugReplayTab = true
-    @AppStorage(ExperimentalSettingKey.coachDuringAuto) private var coachDuringAuto = false
+    @AppStorage(ExperimentalSettingKey.coachDuringAuto) private var coachDuringAuto = true
     @AppStorage(CoachingCadence.key) private var coachingCadence = CoachingCadence.standard.rawValue
     #if DEBUG
     @AppStorage(ExperimentalSettingKey.keepAutoRecordings) private var keepAutoRecordings = false

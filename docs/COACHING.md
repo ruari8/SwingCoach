@@ -35,7 +35,7 @@ All in `SwingCoachTests/`.
 ## Untested invariants
 
 - Clips are read only while Auto isn't recording; a read in progress when Auto resumes is stopped and goes back to the front of the queue.
-- "Measure swings while Auto records" is off by default, so recaps wait until Auto stops. Turned on, it is skipped while the phone is hot: `SwingCoachingTests/testSwingsAreMeasuredWhileAutoRecordsOnlyWhenTurnedOnAndThePhoneIsNotHot`
+- "Measure swings while Auto records" is on by default, so recaps show between swings. It is skipped while the phone is hot: `SwingCoachingTests/testSwingsAreMeasuredWhileAutoRecordsUnlessTurnedOffOrThePhoneIsHot`
 - Every Auto swing is queued once it has positions; the swing being looked at goes first.
 - A swing deleted while it is being read saves nothing.
 - When swings come faster than first readings, only the two newest wait; older ones wait for their clips.
@@ -173,7 +173,6 @@ iPhone 17, iOS 27.2.1, Debug `d75f001`, 16 Nov 2026 ([#72](https://github.com/ru
 
 ## Next
 
-- Turn "Measure swings while Auto records" on by default once a range session confirms heat.
 - Faster clip reading on the phone (9 s a swing).
 - Tell the golfer at the tripod when placement fails; record phone tilt; check the distance limit on lens-data swings.
 - A better club source at the level-shaft and top frames, a real club and swing-type reading, zones per club (dataset in `../detectSwings`).
