@@ -525,11 +525,12 @@ nonisolated final class AutoRollingVideoBuffer: @unchecked Sendable {
         try? FileManager.default.removeItem(at: prepared.url)
     }
 
-    /// Frames between keyframes: every 2 real seconds. A saved clip starts at
-    /// the keyframe before it, so this bounds the hidden frames each clip carries.
+    /// Frames between keyframes: every quarter of a real second. A saved clip
+    /// starts at the keyframe before it, so this bounds the hidden frames each
+    /// clip carries, and how many frames are decoded to show any one of them.
     /// DEBUG: `-writer-keyframe-seconds <s>` overrides it for A/B runs.
     private static func keyFrameInterval(expectedFPS: Int) -> Int {
-        var seconds = 2.0
+        var seconds = 0.25
         #if DEBUG
         let override = UserDefaults.standard.double(forKey: "writer-keyframe-seconds")
         if override > 0 { seconds = override }
