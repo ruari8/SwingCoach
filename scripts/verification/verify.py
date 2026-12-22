@@ -577,6 +577,7 @@ def link_worktree_assets():
               for video in (main_checkout / "SwingCoach/ReferenceSwings").glob("*.mp4")]
     for source, target in links:
         if source.exists() and not target.exists() and not target.is_symlink():
+            target.parent.mkdir(parents=True, exist_ok=True)
             target.symlink_to(source)
 
 
