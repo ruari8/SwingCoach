@@ -159,13 +159,7 @@ nonisolated struct CoachingClubTrail: Equatable {
         let aspect = evidence.aspect
         let timeScale = max(evidence.timeScale, 1)
 
-        // A "club head" that sits still in most samples is a bag or a
-        // spare club, not the swinging one.
-        let all = samples.flatMap { $0.clubheads.filter { $0.confidence >= minimumConfidence } }
-        func isStill(_ box: CoachingBox) -> Bool {
-            let near = all.filter { abs($0.center.x - box.center.x) < 0.012 && abs($0.center.y - box.center.y) < 0.012 }
-            return Double(near.count) > Double(samples.count) * 0.5
-        }
+        let still = StillObjects(samples: samples, positions: evidence.frames, timeScale: timeScale)
 
         func distance(_ a: (x: Double, y: Double), _ b: (x: Double, y: Double)) -> Double {
             // In frame heights, so a step across reads the same as one down.
@@ -175,7 +169,7 @@ nonisolated struct CoachingClubTrail: Equatable {
         var chosen: [(time: Double, x: Double, y: Double)] = []
         for sample in samples {
             let candidates = sample.clubheads
-                .filter { $0.confidence >= minimumConfidence && !isStill($0) }
+                .filter { $0.confidence >= minimumConfidence && !still.contains($0) }
                 .map { (x: $0.center.x, y: $0.center.y, confidence: $0.confidence) }
             guard !candidates.isEmpty else { continue }
             if let last = chosen.last {
@@ -192,6 +186,7 @@ nonisolated struct CoachingClubTrail: Equatable {
                 chosen.append((sample.clipTime, best.x, best.y))
             }
         }
+        chosen = withoutDetours(chosen, distance: { distance(($0.x, $0.y), ($1.x, $1.y)) })
         guard chosen.count >= minimumSeen else { return nil }
 
         // Fill short gaps between seen points at the samples' own times.
@@ -219,5 +214,71 @@ nonisolated struct CoachingClubTrail: Equatable {
             points.append(Point(clipTime: point.time, x: point.x, y: point.y, seen: true))
         }
         return CoachingClubTrail(points: points)
+    }
+
+    private typealias Seen = (time: Double, x: Double, y: Double)
+
+    /// Drops up to three points in a row that leave the path and come back:
+    /// something else was taken for the club.
+    private static func withoutDetours(_ path: [Seen], distance: (Seen, Seen) -> Double) -> [Seen] {
+        var kept: [Seen] = []
+        var index = 0
+        while index < path.count {
+            if let last = kept.last, let back = (1...3).first(where: { count in
+                guard index + count < path.count else { return false }
+                let next = path[index + count]
+                let out = min(distance(last, path[index]), distance(path[index + count - 1], next))
+                return out > max(0.12, 1.5 * distance(last, next))
+            }) {
+                index += back
+                continue
+            }
+            kept.append(path[index])
+            index += 1
+        }
+        return kept
+    }
+
+    /// "Club heads" that aren't the swinging one: a spare club, a bag, a
+    /// hat. The detector sees them on and off, and most when it loses the
+    /// real club, so what gives them away is turning up in the same place
+    /// while the real club can't be keeping still.
+    private struct StillObjects {
+        private let seen: [(time: Double, x: Double, y: Double)]
+        private let sampleCount: Int
+        private let timeScale: Double
+        /// Halfway back to just before impact: the club is away from address.
+        private let awayFromBall: ClosedRange<Double>?
+        /// Halfway down to just after impact: the club is at its fastest.
+        private let fastest: ClosedRange<Double>?
+
+        init(samples: [CoachingFrameEvidence], positions: [CoachingFrameEvidence], timeScale: Double) {
+            seen = samples.flatMap { sample in
+                sample.clubheads.filter { $0.confidence >= minimumConfidence }
+                    .map { (sample.clipTime, $0.center.x, $0.center.y) }
+            }
+            sampleCount = samples.count
+            self.timeScale = timeScale
+            func range(_ from: Int, _ to: Int) -> ClosedRange<Double>? {
+                guard let start = positions.first(where: { $0.position == from })?.clipTime,
+                      let end = positions.first(where: { $0.position == to })?.clipTime, start <= end
+                else { return nil }
+                return start...end
+            }
+            awayFromBall = range(3, 6)
+            fastest = range(5, 8)
+        }
+
+        func contains(_ box: CoachingBox) -> Bool {
+            let times = seen.filter { abs($0.x - box.center.x) < 0.012 && abs($0.y - box.center.y) < 0.012 }.map(\.time)
+            if Double(times.count) > Double(sampleCount) * 0.5 { return true }
+            func lasts(_ times: [Double], atLeast count: Int, over seconds: Double) -> Bool {
+                guard times.count >= count, let first = times.min(), let last = times.max() else { return false }
+                return (last - first) / timeScale > seconds
+            }
+            if let fastest, lasts(times.filter(fastest.contains), atLeast: 3, over: 0.02) { return true }
+            guard let awayFromBall else { return false }
+            return times.contains(where: awayFromBall.contains) && lasts(times, atLeast: 4, over: 0.2)
+        }
     }
 }
