@@ -250,9 +250,16 @@ final class SwingCoachingStore: ObservableObject {
     }
 
     /// True when a swing gets a first reading while Auto records. Off by
-    /// default: it has not been checked on a phone.
+    /// default: a long session's heat has not been checked. Without it no
+    /// swing is measured until Auto stops, so no recap comes due on the
+    /// camera screen. A hot phone skips it, because recording comes first;
+    /// the swing is read from its clip later.
     nonisolated static var coachesWhileAutoRecords: Bool {
-        UserDefaults.standard.bool(forKey: ExperimentalSettingKey.coachDuringAuto)
+        coachesWhileAutoRecords(in: .standard, thermalState: ProcessInfo.processInfo.thermalState)
+    }
+
+    nonisolated static func coachesWhileAutoRecords(in defaults: UserDefaults, thermalState: ProcessInfo.ThermalState) -> Bool {
+        defaults.bool(forKey: ExperimentalSettingKey.coachDuringAuto) && (thermalState == .nominal || thermalState == .fair)
     }
 
     /// Set by the camera while Auto is recording (not while it is paused

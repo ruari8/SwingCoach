@@ -36,7 +36,7 @@ All in `SwingCoachTests/`.
 ## Untested invariants
 
 - Clips are read only while Auto isn't recording; a read in progress when Auto resumes is stopped and goes back to the front of the queue.
-- "Measure swings while Auto records" is off by default (`SwingCoachingStore.coachesWhileAutoRecords`).
+- "Measure swings while Auto records" is off by default, so recaps wait until Auto stops. Turned on, it is skipped while the phone is hot: `SwingCoachingTests/testSwingsAreMeasuredWhileAutoRecordsOnlyWhenTurnedOnAndThePhoneIsNotHot`
 - Every Auto swing is queued once it has positions; the swing being looked at goes first.
 - A swing deleted while it is being read saves nothing.
 - When swings come faster than first readings, only the two newest wait; older ones wait for their clips.

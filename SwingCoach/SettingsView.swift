@@ -135,7 +135,9 @@ struct SettingsView: View {
             } header: {
                 SectionHeading("Coaching")
             } footer: {
-                HelpFooter("Measuring while Auto records is untested on a phone.")
+                HelpFooter(coachDuringAuto
+                    ? "Recaps show between swings. Measuring pauses while the phone is hot."
+                    : "Swings are measured once Auto stops, so recaps wait until then.")
             }
 
             Section {
