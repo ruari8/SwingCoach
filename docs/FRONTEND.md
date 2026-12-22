@@ -1,6 +1,6 @@
 # Frontend (iOS)
 
-The app is SwiftUI in [SwingCoach/](../SwingCoach), with two tabs, Library and Capture, and a DEBUG-only Replay Debug tab. There is no server: capture, library and coaching all run on the phone. Layout, copy, settings and sizes live in the code; shared look tokens are in [Theme.swift](../SwingCoach/Theme.swift). This page keeps what the code can't say: why, the rules, and what is unproven. For design iterations, use the UI playground in `playgrounds/ui/`.
+The app is SwiftUI in [SwingCoach/](../SwingCoach), with two tabs, Library and Capture, and a DEBUG-only Replay Debug tab. Capture, library and coaching run on the phone. Debug can request optional wording from a local bridge. Layout, copy, settings and sizes live in the code; shared look tokens are in [Theme.swift](../SwingCoach/Theme.swift). This page keeps what the code can't say: why, the rules, and what is unproven. For design iterations, use the UI playground in `playgrounds/ui/`.
 
 ## Capture serves a phone on a tripod
 
@@ -28,9 +28,9 @@ A session shows its coaching where it is listed: what kept happening, how many s
 
 Photos access may be limited or denied, and the Library must still behave. With limited access it never prunes swings that are just outside the allowed set, and clips kept only in the app work without Photos at all.
 
-## Coaching is observation, not instruction
+## Coaching observations and optional practice
 
-Coaching reads one down-the-line camera and measures 2D positions. The player and the camera screen say what the swing did, not what to do. Details and the metric table are in [COACHING.md](./COACHING.md).
+Coaching reads one down-the-line camera and measures 2D positions. Findings describe what the swing did. [Range coaching](range-coach/README.md) separates these observations from an optional rehearsal and a three-swing check. Details and the metric table are in [COACHING.md](./COACHING.md).
 
 - Findings are past tense and say what happened ("Head stayed high at impact"). A finding never reads as an instruction, and the words carry the meaning without the badge.
 - Each finding has one name on screen at a time. Only the current step's finding is drawn.

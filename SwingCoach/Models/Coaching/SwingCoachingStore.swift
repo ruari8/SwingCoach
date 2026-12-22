@@ -22,6 +22,7 @@
 
 import AVFoundation
 import Combine
+import os
 import Foundation
 
 @MainActor
@@ -255,11 +256,16 @@ final class SwingCoachingStore: ObservableObject {
     /// camera screen. A hot phone skips it, because recording comes first;
     /// the swing is read from its clip later.
     nonisolated static var coachesWhileAutoRecords: Bool {
-        coachesWhileAutoRecords(in: .standard, thermalState: ProcessInfo.processInfo.thermalState)
+        coachesWhileAutoRecords(in: .standard, thermalState: ProcessInfo.processInfo.thermalState,
+                                practicing: RangeCoach.practicing.withLock { $0 })
     }
 
-    nonisolated static func coachesWhileAutoRecords(in defaults: UserDefaults, thermalState: ProcessInfo.ThermalState) -> Bool {
-        defaults.bool(forKey: ExperimentalSettingKey.coachDuringAuto) && (thermalState == .nominal || thermalState == .fair)
+    nonisolated static func coachesWhileAutoRecords(
+        in defaults: UserDefaults, thermalState: ProcessInfo.ThermalState, practicing: Bool = false
+    ) -> Bool {
+        let wanted = defaults.bool(forKey: ExperimentalSettingKey.coachDuringAuto)
+            || defaults.bool(forKey: RangeCoach.voiceKey) || practicing
+        return wanted && (thermalState == .nominal || thermalState == .fair)
     }
 
     /// Set by the camera while Auto is recording (not while it is paused

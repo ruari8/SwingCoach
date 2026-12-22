@@ -7,6 +7,21 @@ import XCTest
 /// and the head is in zone at P4 (1.6 s). With the synthetic camera, those
 /// five are the Auto session.
 final class SwingCoachingUITests: XCTestCase {
+    func testExplainsDrawingAndKeepsClubPracticeInReview() {
+        let app = XCUIApplication.launched(seed: "coaching", Fixture.syntheticCamera + ["-coaching.cadence", "everySwing"])
+        let latest = app.buttons["coach-latest-verdict"]
+        XCTAssertTrue(latest.waitForExistence(timeout: 10))
+        latest.tap()
+        let explain = app.buttons["range-explain"].firstMatch
+        XCTAssertTrue(explain.waitForExistence(timeout: 5))
+        explain.tap()
+        XCTAssertTrue(app.staticTexts["Read the drawing"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["Why it matters"].exists)
+        app.buttons["Practice this pattern"].tap()
+        XCTAssertTrue(app.staticTexts["On the range"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["Try 3 swings"].exists)
+    }
+
     func testSwingOpensOnItsPointerAndWalksThroughTheFindings() throws {
         let app = XCUIApplication.launched(seed: "coaching", ["-ui-testing-library"])
         app.openLibraryCard("Coaching DTL", sessionCard: true)
