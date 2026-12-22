@@ -33,7 +33,7 @@ RULES = [
      r"^SwingCoach/Models/(CaptureCadenceDiagnostics|PlaybackAudioSession|CameraLensData|CaptureRecordingAudioSession|"
      r"GolfObjectDetector|SwingDetectorV3AssetDetector|SwingDetectionTypes|SwingSession)\.swift$",
      ["capture"], "camera, fps, audio and detection timing need a phone"),
-    (r"^SwingCoach/Models/(AutoRollingVideoBuffer|SwingClipContext|AutoSessionContinuity)\.swift$",
+    (r"^SwingCoach/Models/(AutoRollingVideoBuffer|LeftoverRecordings|SwingClipContext|AutoSessionContinuity)\.swift$",
      ["capture", "trim"], "rolling-buffer timing needs a phone"),
     (r"^SwingCoach/TrimView/|^SwingCoach/Models/(Trim\w+|VideoExporter|VideoTrimmer)\.swift$", ["trim"], None),
     (r"^SwingCoach/Models/ClipStorage", ["storage"], None),
