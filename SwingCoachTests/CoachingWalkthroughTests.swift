@@ -87,6 +87,21 @@ final class CoachingWalkthroughTests: XCTestCase {
         XCTAssertFalse(trail.points.contains { $0.x > 0.85 }, "Neither the bag nor the jump is on the trail")
     }
 
+    /// A spare club by the mat, seen only now and then, and mostly when the
+    /// real club is lost: the path must not run out to it.
+    func testTrailIgnoresASpareClubSeenOnAndOff() throws {
+        var evidence = UITestFixture.fixtureEvidence()
+        evidence.timeScale = 1
+        evidence.frames = UITestFixture.fixturePositions.positions
+            .map { CoachingFrameEvidence(position: $0.number, clipTime: $0.clipTime) }
+        let clean = try XCTUnwrap(CoachingClubTrail.make(from: evidence))
+        let spare = CoachingBox(x: 0.94, y: 0.73, width: 0.02, height: 0.02, confidence: 0.7)
+        for index in evidence.track.indices where index % 4 == 1 { evidence.track[index].clubheads = [spare] }
+        let trail = try XCTUnwrap(CoachingClubTrail.make(from: evidence))
+        XCTAssertFalse(trail.points.contains { $0.x > 0.85 })
+        XCTAssertGreaterThan(Double(trail.points.count), Double(clean.points.count) * 0.8, "The club itself stays on the path")
+    }
+
     func testNoTrailWithoutATrack() {
         var evidence = UITestFixture.fixtureEvidence()
         evidence.track = []
