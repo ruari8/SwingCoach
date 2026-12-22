@@ -3,7 +3,7 @@
 //  SwingCoach
 //
 //  P1-P10 swing positions found after capture by SwingPositionTCN.mlpackage
-//  (detectSwings run tcn_vision_v2: Apple Vision pose in, per-frame position
+//  (detectSwings run tcn_body_v3: Apple Vision pose in, per-frame position
 //  logits out). The feature builder and decoder here mirror
 //  detectSwings/event_model/dataset.py `build_features` (POSE_BACKEND=vision,
 //  club channels off) and model.py `decode_monotonic`. The model is only
@@ -31,7 +31,7 @@ nonisolated struct SwingPositions: Codable, Equatable {
     /// coaching reads the clip; used as the start of the backswing for tempo.
     var takeawayStartClipTime: Double? = nil
 
-    static let currentModel = "tcn_vision_v2"
+    static let currentModel = "tcn_body_v3"
 }
 
 nonisolated struct SwingPosition: Codable, Equatable {

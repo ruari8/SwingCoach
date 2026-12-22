@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compare the app's swing positions (harness.swift JSON) with the training
 pipeline on the same clips: Vision pose on every frame (detectSwings
-vision_pose_extract), dataset.py features, PyTorch tcn_vision_v2, monotonic
+vision_pose_extract), dataset.py features, PyTorch tcn_body_v3, monotonic
 decode. Run with the detectSwings venv; build the harness as harness.swift's header says.
 
   parity.py <detectSwings dir> <vision_pose_extract binary> <harness out-dir> <timeScale> <clip.mp4>...
@@ -20,14 +20,12 @@ sys.path.insert(0, str(detect_swings / "event_model"))
 from dataset import build_features, resample_indices  # noqa: E402
 from model import TCNSpotter, decode_monotonic  # noqa: E402
 
-# The app shifts P1 and P10 by these many 30 fps slots (SwingPositionAnalyzer).
-OFFSETS = {1: -1.4, 10: 1.8}
-
-ck = torch.load(detect_swings / "event_model/runs/tcn_vision_v2/best.pt", map_location="cpu", weights_only=False)
-hidden, in_dim, _ = ck["state"]["proj.weight"].shape
-model = TCNSpotter(in_dim=in_dim, hidden=hidden)
-model.load_state_dict(ck["state"])
-model.eval()
+nets = []  # the shipped model averages three
+for state in torch.load(detect_swings / "event_model/runs/tcn_body_v3/ens.pt", map_location="cpu", weights_only=False)["states"]:
+    hidden, in_dim, _ = state["proj.weight"].shape
+    nets.append(TCNSpotter(in_dim=in_dim, hidden=hidden))
+    nets[-1].load_state_dict(state)
+    nets[-1].eval()
 
 for clip in sys.argv[5:]:
     with tempfile.NamedTemporaryFile(suffix=".bin") as tmp:
@@ -36,13 +34,15 @@ for clip in sys.argv[5:]:
     lm = np.zeros((len(raw), 19, 4), np.float32)
     lm[:, :, :2] = raw[:, :, :2]
     lm[:, :, 3] = raw[:, :, 2]
-    feats = build_features({"lm": lm, "ok": raw[:, :, 2].max(axis=1) > 0})
+    # Resample first, as the app does: speeds are per 30 fps slot.
     idx = resample_indices(len(raw), 30.0, time_scale)
+    feats = build_features({"lm": lm[idx], "ok": raw[idx, :, 2].max(axis=1) > 0})
     with torch.no_grad():
-        logits = model(torch.from_numpy(feats[idx][:, :in_dim]).unsqueeze(0))[0].numpy()
+        x = torch.from_numpy(feats[:, :in_dim]).unsqueeze(0)
+        logits = torch.stack([net(x)[0] for net in nets]).mean(0).numpy()
     reference = [int(x) for x in decode_monotonic(logits)]
     app = json.load(open(harness_out / f"{Path(clip).stem}.json"))["positions"]
-    app_slots = [round(p["clipTime"] / time_scale * 30 - OFFSETS.get(p["number"], 0)) for p in app]
+    app_slots = [round(p["clipTime"] / time_scale * 30) for p in app]
     print(Path(clip).name)
     print("  training pipeline:", reference)
     print("  app              :", app_slots)
