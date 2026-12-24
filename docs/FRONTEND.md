@@ -24,6 +24,8 @@ Trim saves clips as down the line. Face-on stays in the data model but isn't off
 
 The Library is Photos-like: square tiles, pinch to change columns, slide to select. A session is a run of swings on one day with no gap over 30 minutes, so a warm-up and a later round split. Once a swing has positions its picture is the impact frame, because address frames all look alike at tile size. It is the exact frame: the nearest keyframe can be anywhere from address to follow-through. Reading it decodes the clip, so each poster is read once and kept in Caches.
 
+A session shows its coaching where it is listed: what kept happening, how many swings were good, and a bar a swing in the order hit. Each coached tile has its verdict's badge and its number in the session, and that number is the one in the player and the review. All of it is one value, `CoachingSessionSummary`, so the counts cannot disagree. Nothing is measured to show it: a session nobody has reviewed shows no result.
+
 Photos access may be limited or denied, and the Library must still behave. With limited access it never prunes swings that are just outside the allowed set, and clips kept only in the app work without Photos at all.
 
 ## Coaching is observation, not instruction
@@ -64,6 +66,7 @@ What belongs to a swing persists with it: drawn lines, positions, the star and t
 - Each source frame is encoded exactly once: `SwingCoachTests/SwingClipContextTests/testRollingWritersEncodeEachSourceFrameExactlyOnce`.
 - Save to Photos off creates no Photos items; on creates one per save: `SwingCoachUITests/SavePhotosUITests`.
 - A tile's picture is the exact poster frame, read from the clip once: `SwingCoachTests/LibraryAtScaleTests/testPosterIsTheExactFrameAndIsReadFromTheClipOnce`.
+- The session header, its tiles and the review share one count, order and theme: `SwingCoachTests/CoachingSessionSummaryTests`.
 - An unreadable library file is set aside, never saved over: `SwingCoachTests/LibraryAtScaleTests/testAnUnreadableLibraryIsSetAsideNotSavedOver`.
 - App-only clips survive Photos validation: `SwingCoachTests/ClipStorageTests/testLocalClipSurvivesValidationSupportsPlaybackAndDeletesWithoutPhotos`.
 - A failed Trim save leaves only the failed clips to retry: `SwingCoachUITests/TrimReviewUITests/testPartialSaveKeepsFailedClipReachableForRetry`.
