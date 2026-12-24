@@ -1,6 +1,6 @@
 #!/bin/sh
 # Draws shot tracers for a folder of saved down-the-line clips on this Mac
-# with the app's own code. See docs/COACHING.md.
+# with the app's own code. See docs/FRONTEND.md.
 #
 # Usage: detector_workbench/validation/shot_tracer/run.sh <clips-folder> <out-dir> [timeScale]
 #   timeScale: how many times slower than real time the clips play (default 8,

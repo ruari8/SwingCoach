@@ -70,8 +70,12 @@ final class ShotTracerTests: XCTestCase {
     func testClutterAloneGivesNoLine() {
         let follower = BallFollower(camera: camera, distance: 3.4, frameTime: frame)
         // Leaves: the same small places flickering in every frame.
-        let dots = (1..<44).flatMap { number in
-            (0..<30).map { dot(number, SIMD2(200 + Double($0) * 22, 700 + Double(($0 * 7 + number) % 9)), across: 3, peak: 15) }
+        var dots: [MovingDot] = []
+        for number in 1..<44 {
+            for leaf in 0..<30 {
+                let place = SIMD2(200 + Double(leaf * 22), 700 + Double((leaf * 7 + number) % 9))
+                dots.append(dot(number, place, across: 3, peak: 15))
+            }
         }
         XCTAssertLessThan(follower.find(dots, times: (0..<49).map { Double($0) * frame })?.worth ?? 0, 6)
     }
@@ -88,11 +92,13 @@ final class ShotTracerTests: XCTestCase {
         XCTAssertEqual(tracer.drawnTime(at: 16 + 8 * 0.3, clipEnd: 23.2), 0.3, accuracy: 1e-9)
         XCTAssertEqual(tracer.drawnTime(at: 23.2, clipEnd: 23.2), 5, accuracy: 1e-9)
         var last = 0.0
+        var lastStep = 0.05 / 8
         for clipTime in stride(from: 16.0, through: 23.2, by: 0.05) {
             let drawn = tracer.drawnTime(at: clipTime, clipEnd: 23.2)
             XCTAssertGreaterThanOrEqual(drawn, last)
-            // No jump where the seen part ends.
-            XCTAssertLessThan(drawn - last, 0.12)
+            // No jump where the seen part ends: the pace only ever builds up.
+            if clipTime > 16 { XCTAssertLessThan(drawn - last - lastStep, 0.01) }
+            if clipTime > 16 { lastStep = drawn - last }
             last = drawn
         }
     }
