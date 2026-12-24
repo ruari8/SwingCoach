@@ -42,9 +42,14 @@ All private range footage and training media stay out of Git and live in one sha
 | `sessions/continuous/` | Unbroken range recordings (mostly 240 fps slo-mo stored at 30 fps, `time_scale = 8`) named `YYYY-MM-DD_<label>.<ext>` | Real-time Auto simulation via `FootageCamera` on iPhone or Simulator, and detector evaluation |
 | `sessions/auto-clips/` | One `YYYY-MM-DD/` folder per range trip containing individual Auto-saved clips (`swingcoach_*.mp4`), `capture-diagnostics.jsonl`, and `metadata.json` | Offline coaching checks, P1–P10 / annotation inspection, clip size & cadence analysis |
 | `phone-fixtures/` | Small stream-copied continuous slices generated for quick phone simulation runs | Fast `devicectl` pushes to iPhone for office testing |
+| `pr-evidence/<PR number>/` | Screenshots and recordings for a pull request that show a real golfer | Visual evidence for reviewers on this Mac |
 | `coaching-knowledge/` | Symlink to local downloaded coaching reference videos (`.videos/coaching-knowledge/`) | Coaching knowledge extraction (`docs/coaching-knowledge/`) |
 | `training-datasets/detectSwings` | Symlink to the sibling `detectSwings` ML workspace (IG pro swings, YouTube rounds, GolfDB) | Model training and dataset curation (app integration lives in `SwingCoach/`) |
 | `training-datasets/mar-2026-clips` | Symlink to early March 2026 clips in `detector_model/video_data/` | Historical detector training labels |
+
+### Pictures for a pull request
+
+This repository is public, so a picture of a real golfer never goes in a commit, a PR description or a comment. Put it in `SwingCoachMedia/pr-evidence/<PR number>/` and name that folder in the description, so a reviewer on this Mac can open it. Where the point is the interface, take the screenshot from the drawn test golfer (`scripts/verify.sh` fixtures) instead: those can go on GitHub.
 
 ### Ground-truth labels (tracked in Git)
 
