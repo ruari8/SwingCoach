@@ -363,12 +363,17 @@ class SwingLibrary: ObservableObject {
             )
             swing.swingWindow = swingWindow
             swing.thumbnail = initialThumbnail.map { SwingPoster.cropped($0, side: SwingPoster.placeholderSide) }
-            // Persist before publishing success or allowing temp-file
-            // cleanup. The library may change while this is written, so
-            // the swing joins it as it is then, and that is saved too.
-            try await file.saveNow([swing] + swings)
+            // On disk before reporting success or allowing temp-file
+            // cleanup. It joins the library first: another swing or change
+            // saved while this is written then includes it.
             swings.insert(swing, at: 0)
-            saveToDisk()
+            do {
+                try await file.saveNow(swings)
+            } catch {
+                swings.removeAll { $0.id == id }
+                saveToDisk()
+                throw error
+            }
             // The capture's preview is its first frame; read the poster
             // frame from the saved copy.
             let saved = swing

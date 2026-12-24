@@ -31,6 +31,34 @@ final class ClipStorageTests: XCTestCase {
         XCTAssertEqual(PHPhotoLibrary.authorizationStatus(for: .addOnly), authorization)
     }
 
+    /// Auto can save two swings at once. Each must be in the file when its
+    /// save returns, whatever else was saved meanwhile.
+    func testEverySwingSavedAtOnceIsOnDiskWhenItsSaveReturns() async throws {
+        let previous = UserDefaults.standard.object(forKey: ClipStoragePreference.saveToPhotosKey)
+        defer { UserDefaults.standard.set(previous, forKey: ClipStoragePreference.saveToPhotosKey) }
+        UserDefaults.standard.set(false, forKey: ClipStoragePreference.saveToPhotosKey)
+        let library = SwingLibrary.shared
+        let file = AppDataRoot.documents.appendingPathComponent("swing_library.json")
+        let source = FileManager.default.temporaryDirectory.appendingPathComponent("storage-test-\(UUID()).mov")
+        defer { try? FileManager.default.removeItem(at: source) }
+        try await writeRotatedVideo(to: source)
+
+        var saved: [UUID] = []
+        defer { library.removeSwings(withIDs: Set(saved)) }
+        let saves = (0..<12).map { _ in
+            Task { @MainActor in
+                let swing = try await library.saveExportedSwing(from: source, vantage: .dtl, duration: 1)
+                let onDisk = try JSONDecoder().decode([SavedSwing].self, from: Data(contentsOf: file))
+                XCTAssertTrue(onDisk.contains { $0.id == swing.id })
+                library.toggleFavorite(swing)
+                return swing.id
+            }
+        }
+        for save in saves { saved.append(try await save.value) }
+        XCTAssertEqual(Set(saved).count, 12)
+        XCTAssertTrue(Set(saved).isSubset(of: library.swings.map(\.id)))
+    }
+
     func testFailedLocalCopyDoesNotPublishASwing() async {
         let library = SwingLibrary.shared
         let before = library.swings.map(\.id)

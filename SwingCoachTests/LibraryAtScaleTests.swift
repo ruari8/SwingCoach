@@ -54,6 +54,40 @@ final class LibraryAtScaleTests: XCTestCase {
         XCTAssertEqual(file.load().count, 1)
     }
 
+    func testAnUnreadableLibraryThatCannotBeSetAsideIsNeverSavedOver() async throws {
+        let url = folder.appendingPathComponent("library.json")
+        let unreadable = Data("not a library".utf8)
+        try unreadable.write(to: url)
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: folder.path)
+        let file = SwingLibraryFile(url: url)
+        XCTAssertEqual(file.load(), [])
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path)
+
+        do {
+            try await file.saveNow([swing(minutes: 0)])
+            XCTFail("Reported a save it must not make")
+        } catch {}
+        XCTAssertEqual(try Data(contentsOf: url), unreadable)
+    }
+
+    /// A save that is waited for, then a newer change: the turns on the
+    /// writer must not put the older library back.
+    func testAWaitedForSaveNeverPutsAnOlderLibraryBack() async throws {
+        let file = SwingLibraryFile(url: folder.appendingPathComponent("library.json"))
+        let filler = (0..<300).map { swing(minutes: Double($0)) }
+        for round in 0..<20 {
+            let older = filler + [swing(minutes: 400 + Double(round))]
+            let newer = older + [swing(minutes: 500 + Double(round))]
+            file.save(filler)
+            let waited = Task { try await file.saveNow(older) }
+            await Task.yield()
+            file.save(newer)
+            try await waited.value
+            file.waitForSaves()
+            XCTAssertEqual(file.load(), newer, "round \(round)")
+        }
+    }
+
     // MARK: Grouping
 
     func testCollectionGroupsStarsAndFindsEachSwingsSession() {
