@@ -167,6 +167,7 @@ iPhone 17, iOS 27.2.1, Debug `d75f001`, 16 Nov 2026 ([#72](https://github.com/ru
 - All swings saved; positions 0.78–0.81 s after impact; no pool drops; detector 34–42 ms mean; first reading 1.0–1.3 s (2.6 s on the first swing while models load). The first reading cost nothing measurable.
 - Thermal reached "fair" once, on the fourth run in a row. Heat in a long session needs the range.
 - A saved clip takes 8.8 s (median of 76; 6.0–11.5 s; 3.5 s on an M-series Mac), 5.5 s of it following the club.
+- Since then the clip is read by two club lanes with the position frames beside them. On a Mac that is 1.85 s a swing instead of 3.4 s, 58 MB more memory at the peak, and the same evidence to the last digit on all 170 range swings (21 Dec 2026). On the phone (22 Dec 2026, optimised build, cool): 3.6 s a swing instead of 7.0 s.
 - Reading all 52 swings of 15 Nov took 7.7 minutes, memory 460–535 MB. Same body theme as the Mac.
 - Not checked: a real camera at the range, a read in progress when Auto resumes, reading clips beside the camera.
 

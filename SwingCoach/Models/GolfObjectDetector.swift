@@ -43,6 +43,9 @@ nonisolated final class GolfObjectDetector {
         case invalidOutput
     }
 
+    /// The loaded network, safe to use from several lanes at once. The
+    /// request is this detector's own: it handles one picture at a time.
+    private let model: VNCoreMLModel
     private let request: VNCoreMLRequest
     private let inputSize = 960.0
     private let confidenceThreshold = 0.25
@@ -67,10 +70,20 @@ nonisolated final class GolfObjectDetector {
         }
 
         let model = try MLModel(contentsOf: modelURL, configuration: configuration)
-        let visionModel = try VNCoreMLModel(for: model)
-        let request = VNCoreMLRequest(model: visionModel)
+        self.model = try VNCoreMLModel(for: model)
+        request = Self.request(for: self.model)
+    }
+
+    /// Another detector on the same loaded network, for a second lane.
+    init(sharing other: GolfObjectDetector) {
+        model = other.model
+        request = Self.request(for: model)
+    }
+
+    private static func request(for model: VNCoreMLModel) -> VNCoreMLRequest {
+        let request = VNCoreMLRequest(model: model)
         request.imageCropAndScaleOption = .scaleFit
-        self.request = request
+        return request
     }
 
     private static func loadableModelURL(from url: URL) throws -> URL {

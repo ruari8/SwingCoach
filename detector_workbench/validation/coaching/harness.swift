@@ -139,8 +139,8 @@ struct Harness {
                         return String(format: "P%d %+.0f", number, (used - model) / timeScale * 240)
                     }.joined(separator: " ")
                     let lensText = manifestLens?.summaryText ?? "unknown"
-                    print(name, String(format: "frames %.2fs pose %.2fs outline %.2fs detector %.2fs track %.2fs (%d)",
-                                       timing.frameSeconds, timing.poseSeconds, timing.outlineSeconds, timing.detectorSeconds,
+                    print(name, String(format: "total %.2fs frames %.2fs pose %.2fs outline %.2fs detector %.2fs track %.2fs (%d)",
+                                       timing.totalSeconds, timing.frameSeconds, timing.poseSeconds, timing.outlineSeconds, timing.detectorSeconds,
                                        timing.trackSeconds, timing.trackSamples), "| moved (240 fps frames):", moved, "| lens:", lensText)
                 }
                 // Records cached before evidence said where it came from.
