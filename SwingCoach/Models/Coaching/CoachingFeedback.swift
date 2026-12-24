@@ -319,7 +319,7 @@ nonisolated enum CoachingFeedback {
     }
 
     /// Faults seen on at least half of the swings where they could be
-    /// seen, strongest first. `minimumSwings` lets a recap of the last few
+    /// seen, the one that marked the session most first. `minimumSwings` lets a recap of the last few
     /// swings ask for fewer.
     static func themes(in reports: [SwingCoachingReport], minimumSwings: Int = themeMinimumSwings) -> [CoachingTheme] {
         var tally = ThemeTally()
@@ -364,6 +364,7 @@ nonisolated enum CoachingFeedback {
             let direction: Int
         }
 
+        private var judged = 0
         /// Judged swings where a one-direction fault could have been seen,
         /// and those that showed it.
         private var faultMeasured: [CoachingFault: Int] = [:]
@@ -377,6 +378,7 @@ nonisolated enum CoachingFeedback {
 
         mutating func add(_ report: SwingCoachingReport) {
             guard report.exclusion == nil else { return }
+            judged += 1
             let results = report.countedMetrics
             let measured = Set(results.map(\.id))
             for (fault, metrics) in Self.faultMetrics where fault.isOneDirection {
@@ -417,7 +419,10 @@ nonisolated enum CoachingFeedback {
                     swings: shown.count,
                     measured: measured,
                     medianLevel: Int(middle.rounded()) * direction,
-                    score: Double(shown.count) / Double(measured) * middle * definition.weight
+                    // Its share of the session, not of the swings where it
+                    // could be seen: a fault known from a few swings
+                    // shouldn't lead one seen on most of them.
+                    score: Double(shown.count) / Double(judged) * middle * definition.weight
                 ))
             }
             for (fault, metrics) in Self.faultMetrics {
