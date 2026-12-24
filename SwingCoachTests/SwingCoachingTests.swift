@@ -98,6 +98,20 @@ final class SwingCoachingTests: XCTestCase {
         SwingCoachingReport(rightHanded: true, metrics: results, unavailable: [])
     }
 
+    // MARK: - While Auto records
+
+    func testSwingsAreMeasuredWhileAutoRecordsUnlessTurnedOffOrThePhoneIsHot() throws {
+        let name = "coach-during-auto-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        func measures(_ state: ProcessInfo.ThermalState) -> Bool {
+            SwingCoachingStore.coachesWhileAutoRecords(in: defaults, thermalState: state)
+        }
+        XCTAssertEqual([.nominal, .fair, .serious, .critical].map(measures), [true, true, false, false])
+        defaults.set(false, forKey: ExperimentalSettingKey.coachDuringAuto)
+        XCTAssertFalse(measures(.nominal))
+    }
+
     // MARK: - Levels
 
     func testLevelIsZeroInZoneAndCountsStepsOutsideIt() {
@@ -377,6 +391,20 @@ final class SwingCoachingTests: XCTestCase {
                        "a recap of the last few swings can ask for fewer")
         let themes = CoachingFeedback.themes(in: Array(repeating: both, count: 5))
         XCTAssertEqual(themes.map(\.fault), [.takeaway, .earlyExtension])
+    }
+
+    /// 15 Nov 2026: a club check that could be seen on under half the swings,
+    /// and showed on half of those, led a fault three swings in four had.
+    func testAFaultSeenOnFewSwingsDoesNotLeadOneMostSwingsShow() {
+        let head = result(.headHeightImpact, level: 3)
+        let session = (0..<48).map { index in
+            report((index < 36 ? [head] : [result(.headHeightImpact, level: 0)])
+                + (index < 22 ? [result(.takeawayClub, level: index < 11 ? -5 : 0)] : []))
+        }
+        let themes = CoachingFeedback.themes(in: session)
+        XCTAssertEqual(themes.map(\.metric), [.headHeightImpact, .takeawayClub])
+        XCTAssertEqual(themes.map(\.swings), [36, 11])
+        XCTAssertEqual(themes.map(\.measured), [48, 22])
     }
 
     func testStaysOnTheSessionThemeAndNoticesWhenItIsGone() {

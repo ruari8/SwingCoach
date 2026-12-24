@@ -35,18 +35,13 @@ struct SessionCoachingView: View {
         // The swings behind `reports`, in the same order.
         let measured = zip(coachable, coached).compactMap { swing, report in report == nil ? nil : swing }
         let waiting = coachable.filter { store.pending.contains($0.id) && store.report(for: $0) == nil }.count
-        let themes = CoachingFeedback.themes(in: reports)
         let judged = reports.filter { $0.exclusion == nil }
-        // Counted the way the swings' own pills read: each against the
-        // swings before it, and on its own while any of those is still
-        // to be coached.
-        let verdicts = CoachingFeedback.sessionVerdicts(coached)
-        let good = verdicts.filter {
-            switch $0 {
-            case .good, .better: true
-            default: false
-            }
-        }.count
+        // The value the Library's header and tiles read, so the counts, the
+        // marks and the swings' numbers are the same in both.
+        let summary = CoachingSessionSummary(swings, isCoachable: SwingCoachingStore.canCoach, reports: Dictionary(
+            zip(measured, reports).map { ($0.id, $1) }) { first, _ in first })
+        let themes = summary.themes
+        let numbers = Dictionary(summary.swings.map { ($0.id, $0.number) }) { first, _ in first }
         let tempoTrend = SwingTempoTrend.build(from: zip(coachable, coached).map { swing, report in
             (id: swing.id, tempo: swing.tempo(for: report), excluded: report.map { $0.exclusion != nil } ?? true)
         })
@@ -66,7 +61,7 @@ struct SessionCoachingView: View {
                     // the first theme starts higher.
                     VStack(alignment: .leading, spacing: Self.summaryGap) {
                         if !judged.isEmpty {
-                            headline(good: good, judged: judged.count)
+                            headline(good: summary.good, judged: summary.judged)
                             Divider()
                         }
                         if !measured.isEmpty {
@@ -74,7 +69,7 @@ struct SessionCoachingView: View {
                                 // Shapes, no numerals and no key: a tick,
                                 // "!" amber or "!!" red, a dash.
                                 // Then the swings without a level, and why.
-                                swingDots(measured, verdicts)
+                                swingDots(summary.swings.filter { $0.verdict != nil })
                                 if judged.count < reports.count {
                                     Text(notJudgedTotal(reports))
                                         .font(.appCaption.monospacedDigit())
@@ -111,7 +106,7 @@ struct SessionCoachingView: View {
                             VStack(alignment: .leading, spacing: 10) {
                                 themeRow(theme, leads: index == 0)
                                 if index == 0 {
-                                    examples(of: theme, measured, reports)
+                                    examples(of: theme, measured, reports, numbers)
                                 }
                             }
                             .padding(.vertical, 2)
@@ -236,30 +231,22 @@ struct SessionCoachingView: View {
     /// glyph in its colour ("!" amber a little out, "!!" red well out), a
     /// dash for a swing that isn't judged. A glyph, never a numeral, so a
     /// swing's mark never disagrees with a theme's word below.
-    private func swingDots(_ measured: [SavedSwing], _ verdicts: [CoachingVerdict]) -> some View {
+    private func swingDots(_ swings: [CoachingSessionSummary.Swing]) -> some View {
         FlowLayout(spacing: 0, lineSpacing: 0) {
-            ForEach(Array(zip(measured, verdicts).enumerated()), id: \.element.0.id) { index, entry in
+            ForEach(Array(swings.enumerated()), id: \.element.id) { index, swing in
                 Button {
-                    opened = entry.0.id
+                    opened = swing.id
                 } label: {
-                    badge(entry.1)
+                    CoachingLevelBadge(swing.verdict ?? .good, size: CoachingLevelBadge.markSize)
                         .frame(width: Self.dotWidth, height: Self.dotHeight)
                         .contentShape(.rect.inset(by: -(HitArea.minimum - Self.dotHeight) / 2))
                 }
                 .buttonStyle(.borderless)
-                .accessibilityLabel("Swing \(index + 1): \(entry.1.headline)")
+                .accessibilityLabel("Swing \(swing.number): \(swing.verdict?.headline ?? "")")
                 .accessibilityIdentifier("session-swing-dot-\(index + 1)")
             }
         }
         .padding(.horizontal, -9)
-    }
-
-    private func badge(_ verdict: CoachingVerdict) -> CoachingLevelBadge {
-        switch verdict {
-        case .notJudged: CoachingLevelBadge(level: 0, neutral: true, size: CoachingLevelBadge.markSize)
-        case .good, .better: CoachingLevelBadge(level: 0, size: CoachingLevelBadge.markSize)
-        case .focus(let finding): CoachingLevelBadge(level: finding.level, size: CoachingLevelBadge.markSize)
-        }
     }
 
     private func themeRow(_ theme: CoachingTheme, leads: Bool) -> some View {
@@ -294,7 +281,8 @@ struct SessionCoachingView: View {
     /// 4:5 shape, so the drawing is large and the two compare like for
     /// like.
     @ViewBuilder
-    private func examples(of theme: CoachingTheme, _ measured: [SavedSwing], _ reports: [SwingCoachingReport]) -> some View {
+    private func examples(of theme: CoachingTheme, _ measured: [SavedSwing], _ reports: [SwingCoachingReport],
+                          _ numbers: [UUID: Int]) -> some View {
         let picked = CoachingFeedback.examples(of: theme, in: reports)
         let shown = [picked.most, picked.best].compactMap { $0 }.map { reports[$0] }
         let region = CoachingFrameView.golferRegion(shown, pictured: shown.compactMap { report in
@@ -303,10 +291,10 @@ struct SessionCoachingView: View {
         if picked.most != nil || picked.best != nil {
             HStack(alignment: .top, spacing: 10) {
                 if let most = picked.most {
-                    example("Shows it most", most, theme, measured, reports, region: region)
+                    example("Shows it most", most, theme, measured, reports, numbers, region: region)
                 }
                 if let best = picked.best {
-                    example("Your best here", best, theme, measured, reports, region: region)
+                    example("Your best here", best, theme, measured, reports, numbers, region: region)
                 }
             }
         }
@@ -314,8 +302,10 @@ struct SessionCoachingView: View {
 
     @ViewBuilder
     private func example(_ title: String, _ index: Int, _ theme: CoachingTheme,
-                         _ measured: [SavedSwing], _ reports: [SwingCoachingReport], region: CGRect?) -> some View {
+                         _ measured: [SavedSwing], _ reports: [SwingCoachingReport], _ numbers: [UUID: Int],
+                         region: CGRect?) -> some View {
         let report = reports[index]
+        let number = numbers[measured[index].id] ?? index + 1
         if let metric = CoachingFeedback.metric(showing: theme, in: report), let result = report.metric(metric) {
             Button {
                 opened = measured[index].id
@@ -329,10 +319,10 @@ struct SessionCoachingView: View {
                         .clipShape(.rect(cornerRadius: 10))
                     // The swing only: the picture's own colours carry
                     // its level, and the numbers are in All checks.
-                    Text("Swing \(index + 1)")
+                    Text("Swing \(number)")
                         .font(.appCaption.monospacedDigit())
                         .foregroundStyle(Color.helpText)
-                        .accessibilityLabel("Swing \(index + 1), \(CoachingSeverity(level: result.level).word.lowercased())")
+                        .accessibilityLabel("Swing \(number), \(CoachingSeverity(level: result.level).word.lowercased())")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

@@ -1498,7 +1498,7 @@ final class CameraSession: NSObject, ObservableObject, AVCaptureFileOutputRecord
         let livePositions = livePoses != nil && recording != nil
         // A first coaching reading from the same copies, if the setting
         // allows it while Auto records.
-        let liveCoaching = livePositions && SwingCoachingStore.coachesWhileAutoRecords
+        let liveCoaching = livePositions && (SwingCoachingStore.coachesWhileAutoRecords || RangeCoach.needsLiveReadings)
         if let livePoses, let recording {
             let token = detection.id
             var end = detection.endTime.seconds
@@ -1688,6 +1688,18 @@ extension CameraSession {
         return (detections, LiveSwingDetectionSnapshot(status: .swingDetected, detectedSwingCount: detections.count))
     }
 
+    // Replay held-out range clips through the same published session as real saves.
+    @MainActor func replayPracticeClips() async {
+        guard UITestFixture.camera == .synthetic,
+              ProcessInfo.processInfo.arguments.contains("-ui-testing-range-set") else { return }
+        for var swing in SwingLibrary.shared.swings.sorted(by: { $0.createdAt < $1.createdAt }).suffix(3) {
+            do { try await Task.sleep(for: .seconds(6)) } catch { return }
+            guard !autoSessionSwings.contains(where: { $0.id == swing.id }) else { continue }
+            swing.createdAt = Date()
+            autoSessionSwings.append(swing)
+        }
+    }
+
     private func startFixtureAutoCapture() {
         guard !autoCaptureIsActive else { return }
         autoCaptureIsActive = true
@@ -1704,7 +1716,9 @@ extension CameraSession {
             if UITestFixture.seed == .coaching || UITestFixture.autoSessionIsLibrary {
                 // After the camera screen is up, as saved swings arrive.
                 DispatchQueue.main.async {
-                    self.autoSessionSwings = library.sorted { $0.createdAt < $1.createdAt }
+                    let ordered = library.sorted { $0.createdAt < $1.createdAt }
+                    self.autoSessionSwings = ProcessInfo.processInfo.arguments.contains("-ui-testing-range-set")
+                        ? Array(ordered.dropLast(3)) : ordered
                     self.autoSavedSwingCount = self.autoSessionSwings.count
                 }
             } else {
@@ -1867,6 +1881,11 @@ struct CameraPreview: UIViewRepresentable {
 }
 
 struct CaptureView: View {
+    #if DEBUG
+    @State private var fixtureFrame: UIImage?
+    #endif
+    @StateObject private var rangeCoach = RangeCoach()
+    @Environment(\.scenePhase) private var rangePhase
     @StateObject private var camera = CameraSession()
     @AppStorage(ExperimentalSettingKey.liveAutoSwingDetectionEnabled) private var liveAutoSwingDetectionEnabled = true
     @AppStorage(ExperimentalSettingKey.liveModelDetectorSampleFPS) private var liveModelDetectorSampleFPS = 8.0
@@ -1916,6 +1935,12 @@ struct CaptureView: View {
             .background(.black)
 
             #if DEBUG
+            if let fixtureFrame {
+                GeometryReader { proxy in
+                    Image(uiImage: fixtureFrame).resizable().scaledToFill()
+                        .frame(width: proxy.size.width, height: proxy.size.height).clipped()
+                }.ignoresSafeArea().allowsHitTesting(false)
+            }
             if camera.footageStatus != nil {
                 FootagePreview(layer: camera.footageDisplayLayer, rotation: camera.footageRotation)
                     .ignoresSafeArea()
@@ -2009,6 +2034,7 @@ struct CaptureView: View {
         .onChange(of: workflowMode) { _, mode in
             switch mode {
             case .manual:
+                rangeCoach.stop()
                 camera.stopAutoCapture()
                 restoreIdleTimer()
             case .auto:
@@ -2018,7 +2044,23 @@ struct CaptureView: View {
                 camera.startAutoCapture()
             }
         }
+        #if DEBUG
+        .task(id: camera.autoSessionSwings.last?.id) {
+            if UITestFixture.camera == .synthetic, ProcessInfo.processInfo.arguments.contains("-ui-testing-range-set"),
+               let last = camera.autoSessionSwings.last {
+                fixtureFrame = await CoachingFrameView.frame(of: last, at: 0)
+            }
+        }
+        .task(id: rangeCoach.practice?.id) {
+            if rangeCoach.practice != nil { await camera.replayPracticeClips() }
+        }
+        #endif
+        .onChange(of: rangePhase) {
+            if rangePhase != .active { rangeCoach.silence() }
+            if rangePhase == .background { rangeCoach.stop() }
+        }
         .onDisappear {
+            if autoReviewPresentation == nil { rangeCoach.stop() }
             isOnScreen = false
             camera.stopAutoCapture()
             camera.stop()
@@ -2076,6 +2118,10 @@ struct CaptureView: View {
         .fullScreenCover(item: $autoReviewPresentation) { presentation in
             AutoReviewCover(presentation: presentation, swings: camera.autoSessionSwings,
                             onDelete: camera.deleteAutoCapturedSwing)
+                .environment(\.rangeSession, rangeCoach.practice == nil ? RangeSession(swings: camera.autoSessionSwings) { theme in
+                    rangeCoach.start(theme, swings: camera.autoSessionSwings)
+                    autoReviewPresentation = nil
+                } : nil)
                 .onDisappear {
                     camera.resumeAutoCaptureAfterReview()
                     camera.start()
@@ -2131,6 +2177,10 @@ struct CaptureView: View {
 
             if workflowMode == .auto, !isRecording {
                 AutoCoachingPanel(swings: camera.autoSessionSwings, open: openAutoReview,
+                                  coach: rangeCoach,
+                                  listening: isOnScreen && rangePhase == .active && autoReviewPresentation == nil
+                                      && camera.autoCaptureStatus.isActive,
+                                  collecting: camera.autoCaptureStatus.pendingSwingCount > 0,
                                   schedule: $recapSchedule, recapIDs: $recapSwingIDs)
             } else {
                 Spacer(minLength: 16)
@@ -2196,7 +2246,7 @@ struct CaptureView: View {
 
     /// How often the coach recaps, beside the frame rate in Auto.
     private var recapChip: some View {
-        CoachingCadenceChip(swings: camera.autoSessionSwings, recapIDs: $recapSwingIDs)
+        CoachingCadenceChip(swings: camera.autoSessionSwings, recapIDs: $recapSwingIDs, coach: rangeCoach)
     }
 
     private var frameRateMenu: some View {

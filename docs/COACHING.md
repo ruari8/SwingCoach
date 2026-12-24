@@ -1,6 +1,6 @@
 # Coaching (on the phone)
 
-The app measures each down-the-line swing captured in the app, on the phone, and draws what it measured on the video. Vision pose, person segmentation and the club detector give body, club and ball at P1–P10; plain geometry scores them against tour pros. No backend, no AI call. Face-on swings, imports and reference swings are skipped. Voice and drills are not built.
+The app measures each down-the-line swing captured in the app, on the phone, and draws what it measured on the video. Vision pose, person segmentation and the club detector give body, club and ball at P1–P10; plain geometry scores them against tour pros. Release runs offline. Face-on swings, imports and reference swings are skipped. See [range coaching](range-coach/README.md) for spoken recaps, explanations, practice and the optional Debug bridge.
 
 Code is in `SwingCoach/Models/Coaching/`; the views are `SwingCoach/CoachingPlayerViews.swift`, `SwingCoach/SwingCoachingViews.swift` and `SwingCoach/AutoCoachingViews.swift`; screens are in [FRONTEND.md](./FRONTEND.md). Metrics, zones and steps: `CoachingMetricDefinition.all` in `SwingCoach/Models/Coaching/CoachingMetrics.swift`. Feedback rules: `CoachingFeedback.swift`. Camera limits: `CoachingCameraPlacement.swift`.
 
@@ -22,6 +22,7 @@ All in `SwingCoachTests/`.
 - One fault per swing, its metrics folded: `SwingCoachingTests/testMentionsOneFaultAndFoldsItsMetricsTogether`
 - A theme needs four swings and half the session: `SwingCoachingTests/testThemeNeedsHalfTheSessionAndFourSwings`
 - Opposite directions are separate; half each way is no theme: `SwingCoachingTests/testOppositeDirectionsOfAMetricAreNotOneTheme`
+- A fault seen on few swings doesn't lead one most swings show: `SwingCoachingTests/testAFaultSeenOnFewSwingsDoesNotLeadOneMostSwingsShow`
 - A close earlier-in-the-swing theme leads: `SwingCoachingTests/testEarlierFaultLeadsWhenThemesAreClose`
 - Feedback stays on the theme: `SwingCoachingTests/testStaysOnTheSessionThemeAndNoticesWhenItIsGone`
 - "That's better" needs the theme's metric back in zone: `SwingCoachingTests/testBetterNeedsTheThemeMetricBackInItsZone`
@@ -35,7 +36,7 @@ All in `SwingCoachTests/`.
 ## Untested invariants
 
 - Clips are read only while Auto isn't recording; a read in progress when Auto resumes is stopped and goes back to the front of the queue.
-- "Measure swings while Auto records" is off by default (`SwingCoachingStore.coachesWhileAutoRecords`).
+- "Measure swings while Auto records" is on by default, so recaps show between swings. It is skipped while the phone is hot: `SwingCoachingTests/testSwingsAreMeasuredWhileAutoRecordsUnlessTurnedOffOrThePhoneIsHot`
 - Every Auto swing is queued once it has positions; the swing being looked at goes first.
 - A swing deleted while it is being read saves nothing.
 - When swings come faster than first readings, only the two newest wait; older ones wait for their clips.
@@ -79,6 +80,8 @@ Not measured, and not claimed: clubface, shaft at the top (hidden behind the hea
 A golfer already overthinks, so the rules lean toward saying less: one fault a swing, a theme only when it repeats, and nothing when the swing is good. Titles say what the swing did, in the past tense, never as an instruction.
 
 The 3.5 good-swing bar was set against the pros: 79 of 94 judged pro swings (84%) read "good swing", and as sessions the pros produce no theme (before the camera hold). On the four range sessions, with club checks held, 106 of 151 judged swings (70%) are good alone; judged in order with themes, 78 are good or "that's better" and 73 get a pointer, nearly all the session's theme again. That is a lot of repeats, so the camera screen defaults to a recap every five swings rather than a verdict each swing.
+
+Themes are ranked by their share of the session's judged swings, not of the swings where they could be seen. Ranked the old way, 15 Nov led with a club fault known from 11 of 22 swings over a body fault on 36 of 48, and two random halves of the session named the same lead 16% of the time; ranked this way, 57%. The other sessions keep theirs, but for 6 Nov, which led with 5 of 6 swings over 24 of 29 (21 Dec 2026, 2,000 splits a session).
 
 Themes that occur together are shown in swing order as "seen together": co-occurrence, not cause. Off a walkthrough step nothing is drawn, so a drawing never sits on a frame it wasn't measured on.
 
@@ -166,6 +169,7 @@ iPhone 17, iOS 27.2.1, Debug `d75f001`, 16 Nov 2026 ([#72](https://github.com/ru
 - All swings saved; positions 0.78–0.81 s after impact; no pool drops; detector 34–42 ms mean; first reading 1.0–1.3 s (2.6 s on the first swing while models load). The first reading cost nothing measurable.
 - Thermal reached "fair" once, on the fourth run in a row. Heat in a long session needs the range.
 - A saved clip takes 8.8 s (median of 76; 6.0–11.5 s; 3.5 s on an M-series Mac), 5.5 s of it following the club.
+- Since then the clip is read by two club lanes with the position frames beside them. On a Mac that is 1.85 s a swing instead of 3.4 s, 58 MB more memory at the peak, and the same evidence to the last digit on all 170 range swings (21 Dec 2026). On the phone (22 Dec 2026, optimised build, cool): 3.6 s a swing instead of 7.0 s.
 - Reading all 52 swings of 15 Nov took 7.7 minutes, memory 460–535 MB. Same body theme as the Mac.
 - Not checked: a real camera at the range, a read in progress when Auto resumes, reading clips beside the camera.
 
@@ -175,9 +179,7 @@ iPhone 17, iOS 27.2.1, Debug `d75f001`, 16 Nov 2026 ([#72](https://github.com/ru
 
 ## Next
 
-- Turn "Measure swings while Auto records" on by default once a range session confirms heat.
-- Faster clip reading on the phone (9 s a swing).
 - Tell the golfer at the tripod when placement fails; record phone tilt; check the distance limit on lens-data swings.
 - A better club source at the level-shaft and top frames, a real club and swing-type reading, zones per club (dataset in `../detectSwings`).
 - The clubhead trail on real range footage (seen only on the fixture's synthetic track).
-- Face-on metrics, then voice and drills.
+- Face-on metrics and range validation of speech and drills.

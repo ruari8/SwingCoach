@@ -93,6 +93,30 @@ final class SwingClipContextTests: XCTestCase {
         }
     }
 
+    /// A saved clip starts at the keyframe before it, and showing any one
+    /// frame decodes from the keyframe before that, so keyframes stay close.
+    func testRollingFilesHaveAKeyframeEveryQuarterSecond() async throws {
+        let fps = 240
+        let (buffer, queue, prepared) = try await record(
+            seconds: 3, range: CMTimeRange(start: .zero, end: time(3)), sourceFPS: fps
+        )
+        defer { queue.sync { buffer.release(prepared); buffer.reset() } }
+        let asset = AVURLAsset(url: try XCTUnwrap(prepared.segments.first).url)
+        let track = try await asset.loadTracks(withMediaType: .video)[0]
+        let cursor = try XCTUnwrap(track.makeSampleCursorAtFirstSampleInDecodeOrder())
+        var sinceKeyframe = 0, longest = 0, keyframes = 0
+        repeat {
+            if cursor.currentSampleSyncInfo.sampleIsFullSync.boolValue {
+                keyframes += 1
+                sinceKeyframe = 0
+            }
+            sinceKeyframe += 1
+            longest = max(longest, sinceKeyframe)
+        } while cursor.stepInDecodeOrder(byCount: 1) == 1
+        XCTAssertGreaterThanOrEqual(keyframes, 12)
+        XCTAssertLessThanOrEqual(longest, fps / 4)
+    }
+
     func testRolloverRecordsIntoWriterOpenedAheadOfTime() async throws {
         let queue = DispatchQueue(label: "test.standby-writer")
         let buffer = AutoRollingVideoBuffer(writerQueue: queue)

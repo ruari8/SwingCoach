@@ -145,7 +145,7 @@ APP_STORAGE = re.compile(r"@AppStorage\(([^)]+)\)\s+(?:private\s+)?var\s+\w+(?:\
 # Off until checked at the range or on a phone; turning one on by default is a product decision.
 OFF_BY_DEFAULT = {
     "ExperimentalSettingKey.manualCaptureEnabled", "ExperimentalSettingKey.capturePracticeSwings",
-    "ExperimentalSettingKey.coachDuringAuto", "ExperimentalSettingKey.keepAutoRecordings",
+    "ExperimentalSettingKey.keepAutoRecordings",
     "ExperimentalSettingKey.showCaptureModelStats", "CaptureSoundPreference.recordsSoundKey",
 }
 SMALL_TEXT_EXEMPT = {"SwingCoach/DebugReplayView.swift"}

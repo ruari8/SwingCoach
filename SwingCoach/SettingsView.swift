@@ -53,7 +53,7 @@ struct SettingsView: View {
     @AppStorage(CaptureSoundPreference.recordsSoundKey) private var recordsSound = false
     @AppStorage(ExperimentalSettingKey.showCaptureModelStats) private var showCaptureModelStats = false
     @AppStorage(ExperimentalSettingKey.showDebugReplayTab) private var showDebugReplayTab = true
-    @AppStorage(ExperimentalSettingKey.coachDuringAuto) private var coachDuringAuto = false
+    @AppStorage(ExperimentalSettingKey.coachDuringAuto) private var coachDuringAuto = true
     @AppStorage(CoachingCadence.key) private var coachingCadence = CoachingCadence.standard.rawValue
     #if DEBUG
     @AppStorage(ExperimentalSettingKey.keepAutoRecordings) private var keepAutoRecordings = false
@@ -135,7 +135,9 @@ struct SettingsView: View {
             } header: {
                 SectionHeading("Coaching")
             } footer: {
-                HelpFooter("Measuring while Auto records is untested on a phone.")
+                HelpFooter(coachDuringAuto
+                    ? "Recaps show between swings. Measuring pauses while the phone is hot."
+                    : "Swings are measured once Auto stops, so recaps wait until then.")
             }
 
             Section {

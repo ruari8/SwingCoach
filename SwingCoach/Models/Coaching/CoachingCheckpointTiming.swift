@@ -25,6 +25,9 @@ nonisolated enum CoachingCheckpointTiming {
     static let takeawayStartThreshold = 0.015
     static let takeawayStartRun = 3
 
+    /// The positions `accepting` can re-time: takeaway, delivery, impact.
+    static let clubTimed: Set<Int> = [2, 6, 7]
+
     struct Times: Equatable {
         /// Clip times; nil where the track couldn't place the position.
         var takeaway: Double?

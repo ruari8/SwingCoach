@@ -319,65 +319,141 @@ nonisolated enum CoachingFeedback {
     }
 
     /// Faults seen on at least half of the swings where they could be
-    /// seen, strongest first. `minimumSwings` lets a recap of the last few
+    /// seen, the one that marked the session most first. `minimumSwings` lets a recap of the last few
     /// swings ask for fewer.
     static func themes(in reports: [SwingCoachingReport], minimumSwings: Int = themeMinimumSwings) -> [CoachingTheme] {
-        let judged = reports.filter { $0.exclusion == nil }
-        var themes: [CoachingTheme] = []
+        var tally = ThemeTally()
+        for report in reports { tally.add(report) }
+        return tally.themes(minimumSwings: minimumSwings)
+    }
 
-        func add(fault: CoachingFault, metric: CoachingMetricID, direction: Int, levels: [Int], measured: Int) {
-            guard levels.count >= minimumSwings, measured > 0,
-                  Double(levels.count) >= themeMinimumShare * Double(measured)
-            else { return }
-            let definition = CoachingMetricDefinition.definition(metric)
-            let middle = median(levels.map { Double(abs($0)) })
-            themes.append(CoachingTheme(
-                fault: fault,
-                metric: metric,
-                direction: direction,
-                position: definition.position,
-                text: definition.finding(forLevel: direction) ?? definition.title,
-                swings: levels.count,
-                measured: measured,
-                medianLevel: Int(middle.rounded()) * direction,
-                score: Double(levels.count) / Double(measured) * middle * definition.weight
-            ))
+    /// What a session has shown so far, one swing at a time. Every swing of
+    /// a session is judged against the ones before it, so the counts are
+    /// kept rather than taken again from the first swing each time.
+    struct ThemeTally {
+        /// The swings showing one fault one way: how many at each level, and
+        /// how often each metric led, with the sign it was first seen with.
+        private struct Showing {
+            var count = 0
+            var atLevel: [Int: Int] = [:]
+            var leads: [CoachingMetricID: (count: Int, direction: Int)] = [:]
+
+            mutating func add(_ result: CoachingMetricResult) {
+                count += 1
+                atLevel[abs(result.level), default: 0] += 1
+                leads[result.id, default: (0, result.level > 0 ? 1 : -1)].count += 1
+            }
+
+            /// The middle of the levels, halfway between the two middle
+            /// ones for an even count.
+            var medianLevel: Double {
+                func level(at place: Int) -> Double {
+                    var seen = 0
+                    for (level, swings) in atLevel.sorted(by: { $0.key < $1.key }) {
+                        seen += swings
+                        if place < seen { return Double(level) }
+                    }
+                    return 0
+                }
+                return count % 2 == 1 ? level(at: count / 2) : (level(at: count / 2 - 1) + level(at: count / 2)) / 2
+            }
         }
 
-        for fault in CoachingFault.allCases {
-            if fault.isOneDirection {
+        private struct Side: Hashable {
+            let metric: CoachingMetricID
+            let direction: Int
+        }
+
+        private var judged = 0
+        /// Judged swings where a one-direction fault could have been seen,
+        /// and those that showed it.
+        private var faultMeasured: [CoachingFault: Int] = [:]
+        private var faultShown: [CoachingFault: Showing] = [:]
+        /// The same per metric and direction, for the other faults.
+        private var metricMeasured: [CoachingMetricID: Int] = [:]
+        private var metricShown: [Side: Showing] = [:]
+
+        private static let faultMetrics: [(fault: CoachingFault, metrics: [CoachingMetricID])] =
+            CoachingFault.allCases.map { ($0, $0.metrics) }
+
+        mutating func add(_ report: SwingCoachingReport) {
+            guard report.exclusion == nil else { return }
+            judged += 1
+            let results = report.countedMetrics
+            let measured = Set(results.map(\.id))
+            for (fault, metrics) in Self.faultMetrics where fault.isOneDirection {
                 // Any of its metrics shows it, so any of them measured
                 // counts the swing as one where it could have been seen.
-                let metrics = fault.metrics
-                let measured = judged.filter { report in metrics.contains { report.countedMetric($0) != nil } }.count
+                if metrics.contains(where: measured.contains) { faultMeasured[fault, default: 0] += 1 }
                 // A swing shows the fault when any of its metrics is at
                 // theme level; the strongest of those stands for the swing.
                 // Chosen among those only: a closer-to-zone reading with
                 // more confidence must not hide one that qualifies.
-                let shown = judged.compactMap { report in
-                    report.countedMetrics
-                        .filter { CoachingFault.fault(for: $0) == fault && abs($0.level) >= themeLevel }
-                        .max { (score($0), -$0.position) < (score($1), -$1.position) }
-                }
-                // The metric that most often leads stands for the fault.
-                let leads = Dictionary(grouping: shown, by: \.id)
-                let lead = leads.max { ($0.value.count, $1.key.rawValue) < ($1.value.count, $0.key.rawValue) }
-                guard let lead, let first = lead.value.first else { continue }
-                add(fault: fault, metric: lead.key, direction: first.level > 0 ? 1 : -1,
-                    levels: shown.map(\.level), measured: measured)
-            } else {
-                // Opposite directions are opposite faults: count each
-                // metric and direction on its own.
-                for metric in fault.metrics {
-                    for direction in [-1, 1] where CoachingFault.fault(for: metric, over: direction > 0) == fault {
-                        let results = judged.compactMap { $0.countedMetric(metric) }
-                        let levels = results.map(\.level).filter { $0 * direction >= themeLevel }
-                        add(fault: fault, metric: metric, direction: direction, levels: levels, measured: results.count)
-                    }
+                let strongest = results
+                    .filter { abs($0.level) >= themeLevel && CoachingFault.fault(for: $0) == fault }
+                    .max { (score($0), -$0.position) < (score($1), -$1.position) }
+                if let strongest { faultShown[fault, default: Showing()].add(strongest) }
+            }
+            for result in results {
+                metricMeasured[result.id, default: 0] += 1
+                if abs(result.level) >= themeLevel {
+                    metricShown[Side(metric: result.id, direction: result.level > 0 ? 1 : -1), default: Showing()].add(result)
                 }
             }
         }
 
+        func themes(minimumSwings: Int = themeMinimumSwings) -> [CoachingTheme] {
+            var themes: [CoachingTheme] = []
+            func add(fault: CoachingFault, metric: CoachingMetricID, direction: Int, shown: Showing, measured: Int) {
+                guard shown.count >= minimumSwings, measured > 0,
+                      Double(shown.count) >= themeMinimumShare * Double(measured)
+                else { return }
+                let definition = CoachingMetricDefinition.definition(metric)
+                let middle = shown.medianLevel
+                themes.append(CoachingTheme(
+                    fault: fault,
+                    metric: metric,
+                    direction: direction,
+                    position: definition.position,
+                    text: definition.finding(forLevel: direction) ?? definition.title,
+                    swings: shown.count,
+                    measured: measured,
+                    medianLevel: Int(middle.rounded()) * direction,
+                    // Its share of the session, not of the swings where it
+                    // could be seen: a fault known from a few swings
+                    // shouldn't lead one seen on most of them.
+                    score: Double(shown.count) / Double(judged) * middle * definition.weight
+                ))
+            }
+            for (fault, metrics) in Self.faultMetrics {
+                if fault.isOneDirection {
+                    // The metric that most often leads stands for the fault.
+                    guard let shown = faultShown[fault],
+                          let lead = shown.leads.max(by: {
+                              ($0.value.count, $1.key.rawValue) < ($1.value.count, $0.key.rawValue)
+                          })
+                    else { continue }
+                    add(fault: fault, metric: lead.key, direction: lead.value.direction, shown: shown,
+                        measured: faultMeasured[fault] ?? 0)
+                } else {
+                    // Opposite directions are opposite faults: count each
+                    // metric and direction on its own.
+                    for metric in metrics {
+                        for direction in [-1, 1] where CoachingFault.fault(for: metric, over: direction > 0) == fault {
+                            guard let shown = metricShown[Side(metric: metric, direction: direction)] else { continue }
+                            add(fault: fault, metric: metric, direction: direction, shown: shown,
+                                measured: metricMeasured[metric] ?? 0)
+                        }
+                    }
+                }
+            }
+            return ranked(themes)
+        }
+    }
+
+    /// Strongest first, without the metrics that went both ways.
+    private static func ranked(_ found: [CoachingTheme]) -> [CoachingTheme] {
+        var themes = found
         // Half the swings one way and half the other is inconsistency, not
         // a fault in either direction: say neither.
         let both = Dictionary(grouping: themes.filter { !$0.fault.isOneDirection }, by: \.metric).filter { $0.value.count > 1 }
@@ -414,10 +490,16 @@ nonisolated enum CoachingFeedback {
     /// What to say about one swing. `earlier` is the session so far, oldest
     /// first, without this swing.
     static func verdict(for report: SwingCoachingReport, earlier: [SwingCoachingReport] = []) -> CoachingVerdict {
+        verdict(for: report, theme: themes(in: earlier).first)
+    }
+
+    /// What to say about one swing, given the session's leading theme
+    /// before it.
+    private static func verdict(for report: SwingCoachingReport, theme: CoachingTheme?) -> CoachingVerdict {
         if let exclusion = report.exclusion { return .notJudged(exclusion) }
         let findings = findings(in: report)
 
-        if let theme = themes(in: earlier).first {
+        if let theme {
             if let onTheme = finding(showing: theme, in: report, findings), onTheme.score >= themeMentionScore {
                 // Stay on the theme unless something else is far worse.
                 if let worst = findings.first, worst.fault != theme.fault, abs(worst.level) >= overrideLevel,
@@ -454,8 +536,21 @@ nonisolated enum CoachingFeedback {
     /// judged against the swings before it: what the pills show. A swing
     /// not coached yet is nil and gets no verdict.
     static func sessionVerdicts(_ reports: [SwingCoachingReport?]) -> [CoachingVerdict] {
-        reports.indices.compactMap { index in
-            reports[index].map { verdict(for: $0, earlierInSession: Array(reports[..<index])) }
+        placedVerdicts(reports).compactMap { $0 }
+    }
+
+    /// `sessionVerdicts`, each in its swing's place.
+    static func placedVerdicts(_ reports: [SwingCoachingReport?]) -> [CoachingVerdict?] {
+        var tally = ThemeTally()
+        var allCoached = true
+        return reports.map { report in
+            guard let report else {
+                allCoached = false
+                return nil
+            }
+            let verdict = verdict(for: report, theme: allCoached ? tally.themes().first : nil)
+            tally.add(report)
+            return verdict
         }
     }
 
@@ -564,12 +659,5 @@ nonisolated enum CoachingFeedback {
     static func picks(for verdict: CoachingVerdict) -> Set<CoachingMetricID> {
         guard case .focus(let finding) = verdict else { return [] }
         return Set([finding.metric] + finding.supporting)
-    }
-
-    private static func median(_ values: [Double]) -> Double {
-        guard !values.isEmpty else { return 0 }
-        let sorted = values.sorted()
-        let middle = sorted.count / 2
-        return sorted.count % 2 == 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2
     }
 }

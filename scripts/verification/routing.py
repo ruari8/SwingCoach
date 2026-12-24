@@ -14,13 +14,13 @@ RULES = [
     (r"\.(md|html)$|^docs/|^GLOSSARY|^\.agents/|^\.claude/|^\.github/|^\.gitignore$", ["lint"], None),
     (r"^scripts/", ["scripts", "lint"], None),
     (r"^SwingCoach\.xcodeproj/|^TestPlans/|^SwingCoach/Info\.plist$|^SwingCoachUITests/Support/|"
-     r"^SwingCoach/Models/(SwingLibrary|SwingClip|UITestFixture)\.swift$",
+     r"^SwingCoach/Models/(SwingLibrary|SwingLibraryFile|SwingClip|UITestFixture)\.swift$",
      ALL, "shared model or project settings: every default area reads it"),
     (r"^SwingCoach/(AppRootView|SwingCoachApp|Theme)\.swift$|^SwingCoach/Assets\.xcassets/", ["smoke"], None),
     (r"^SwingCoach/MLModels/", ["unit", "review", "coaching", "capture"],
      "model weights: real accuracy needs detector_workbench evaluators on footage; speed and heat need a phone"),
     (r"^SwingCoach/Theme\.swift$", ["library", "review", "coaching", "capture"], None),
-    (r"^SwingCoach/Models/Coaching/|^SwingCoach/(SwingCoachingViews|AutoCoachingViews|CoachingPlayerViews)\.swift$",
+    (r"^SwingCoach/Models/Coaching/|^SwingCoach/(SwingCoachingViews|AutoCoachingViews|CoachingPlayerViews|LibraryCoachingViews)\.swift$",
      ["coaching"], "real numbers need detector_workbench/validation/coaching/run.sh on clips; "
                    "the first reading during Auto needs a phone"),
     (r"^SwingCoach/Models/SwingPositions/", ["unit", "review", "coaching"],
@@ -33,8 +33,11 @@ RULES = [
      r"^SwingCoach/Models/(CaptureCadenceDiagnostics|PlaybackAudioSession|CameraLensData|CaptureRecordingAudioSession|"
      r"GolfObjectDetector|SwingDetectorV3AssetDetector|SwingDetectionTypes|SwingSession)\.swift$",
      ["capture"], "camera, fps, audio and detection timing need a phone"),
-    (r"^SwingCoach/Models/(AutoRollingVideoBuffer|SwingClipContext|AutoSessionContinuity)\.swift$",
+    (r"^SwingCoach/Models/(AutoRollingVideoBuffer|LeftoverRecordings|SwingClipContext|AutoSessionContinuity)\.swift$",
      ["capture", "trim"], "rolling-buffer timing needs a phone"),
+    (r"^SwingCoach/(Models/Range(Lesson|Practice)\.swift|RangeLessonViews\.swift|RangeLessons\.json)$",
+     ["unit", "coaching", "capture"], "verify speech routing and live cadence on a phone"),
+    (r"^tools/range-bridge/", [], "python3 -B -m unittest discover -s tools/range-bridge"),
     (r"^SwingCoach/TrimView/|^SwingCoach/Models/(Trim\w+|VideoExporter|VideoTrimmer)\.swift$", ["trim"], None),
     (r"^SwingCoach/Models/ClipStorage", ["storage"], None),
     (r"^SwingCoach/Models/FootageCamera\.swift$", ["unit"], "on request: scripts/verify.sh footage"),

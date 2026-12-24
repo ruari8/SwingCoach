@@ -9,7 +9,18 @@ import SwiftUI
 import AVFoundation
 
 struct SwingDetailView: View {
+    /// What "Swing 3 of 5" counts.
+    enum Numbering: Hashable {
+        /// The swings being paged through: starred ones, references or one
+        /// session.
+        case collection
+        /// The swing's own session, as the Library shows it with this
+        /// filter, so its number is the one on its tile.
+        case session(filter: Vantage?)
+    }
+
     let swing: SavedSwing
+    let numbering: Numbering
 
     @Environment(\.dismiss) private var dismiss
     @StateObject private var library = SwingLibrary.shared
@@ -33,8 +44,9 @@ struct SwingDetailView: View {
     @State private var showsCoachingChecks = false
     @ObservedObject private var coachingStore = SwingCoachingStore.shared
 
-    init(swing: SavedSwing, reviewSwings: [SavedSwing]? = nil) {
+    init(swing: SavedSwing, reviewSwings: [SavedSwing]? = nil, numbering: Numbering = .collection) {
         self.swing = swing
+        self.numbering = numbering
         _currentSwingID = State(initialValue: swing.id)
         // Freeze the visible collection on entry: starring a video while
         // reviewing it updates the grid without moving the page mid-gesture.
@@ -46,13 +58,15 @@ struct SwingDetailView: View {
     }
 
     private var navigationSwings: [SavedSwing] {
-        reviewSwingIDs.compactMap { id in
-            library.swings.first { $0.id == id }
-        }
+        library.swings(withIDs: reviewSwingIDs)
     }
 
     private var swingPositionText: String? {
-        ReviewTopBar.counter(for: currentSwing.id, in: navigationSwings, id: \.id, date: \.createdAt)
+        let counted = switch numbering {
+        case .collection: navigationSwings
+        case .session(let filter): library.collection(filter).session(of: currentSwing.id)?.swings ?? []
+        }
+        return ReviewTopBar.counter(for: currentSwing.id, in: counted, id: \.id, date: \.createdAt)
     }
 
     var body: some View {

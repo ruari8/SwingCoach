@@ -1,6 +1,6 @@
 # Frontend (iOS)
 
-The app is SwiftUI in [SwingCoach/](../SwingCoach), with two tabs, Library and Capture, and a DEBUG-only Replay Debug tab. There is no server: capture, library and coaching all run on the phone. Layout, copy, settings and sizes live in the code; shared look tokens are in [Theme.swift](../SwingCoach/Theme.swift). This page keeps what the code can't say: why, the rules, and what is unproven. For design iterations, use the UI playground in `playgrounds/ui/`.
+The app is SwiftUI in [SwingCoach/](../SwingCoach), with two tabs, Library and Capture, and a DEBUG-only Replay Debug tab. Capture, library and coaching run on the phone. Debug can request optional wording from a local bridge. Layout, copy, settings and sizes live in the code; shared look tokens are in [Theme.swift](../SwingCoach/Theme.swift). This page keeps what the code can't say: why, the rules, and what is unproven. For design iterations, use the UI playground in `playgrounds/ui/`.
 
 ## Capture serves a phone on a tripod
 
@@ -16,19 +16,21 @@ The golfer sets the phone up, walks away, and hits balls. Everything on Capture 
 
 ## Detection is unvalidated on real ranges
 
-`SwingDetectorV3` is conservative and every detected range is editable in Trim. It has not been validated on range sessions, so anything not yet checked on a phone ships off by default: practice-swing capture, measuring swings while Auto records, and Manual's sound recording. Ball or patch motion alone can create a candidate but must never save a clip. Replay Debug exists to tune the detector on saved long sessions without recording fresh ones; it is not an import path.
+`SwingDetectorV3` is conservative and every detected range is editable in Trim. It has not been validated on range sessions, so anything not yet checked on a phone ships off by default: practice-swing capture and Manual's sound recording. Ball or patch motion alone can create a candidate but must never save a clip. Replay Debug exists to tune the detector on saved long sessions without recording fresh ones; it is not an import path.
 
 Trim saves clips as down the line. Face-on stays in the data model but isn't offered as an equal capture path.
 
 ## Library
 
-The Library is Photos-like: square tiles, pinch to change columns, slide to select. A session is a run of swings on one day with no gap over 30 minutes, so a warm-up and a later round split. Once a swing has positions its picture is the impact frame, because address frames all look alike at tile size.
+The Library is Photos-like: square tiles, pinch to change columns, slide to select. A session is a run of swings on one day with no gap over 30 minutes, so a warm-up and a later round split. Once a swing has positions its picture is the impact frame, because address frames all look alike at tile size. It is the exact frame: the nearest keyframe can be anywhere from address to follow-through. Reading it decodes the clip, so each poster is read once and kept in Caches.
+
+A session shows its coaching where it is listed: what kept happening, how many swings were good, and a bar a swing in the order hit. Each coached tile has its verdict's badge and its number in the session, and that number is the one in the player and the review. All of it is one value, `CoachingSessionSummary`, so the counts cannot disagree. Nothing is measured to show it: a session nobody has reviewed shows no result.
 
 Photos access may be limited or denied, and the Library must still behave. With limited access it never prunes swings that are just outside the allowed set, and clips kept only in the app work without Photos at all.
 
-## Coaching is observation, not instruction
+## Coaching observations and optional practice
 
-Coaching reads one down-the-line camera and measures 2D positions. The player and the camera screen say what the swing did, not what to do. Details and the metric table are in [COACHING.md](./COACHING.md).
+Coaching reads one down-the-line camera and measures 2D positions. Findings describe what the swing did. [Range coaching](range-coach/README.md) separates these observations from an optional rehearsal and a three-swing check. Details and the metric table are in [COACHING.md](./COACHING.md).
 
 - Findings are past tense and say what happened ("Head stayed high at impact"). A finding never reads as an instruction, and the words carry the meaning without the badge.
 - Each finding has one name on screen at a time. Only the current step's finding is drawn.
@@ -61,8 +63,12 @@ What belongs to a swing persists with it: drawn lines, positions, the star and t
 - Manual mode is hidden until turned on: `SwingCoachUITests/CaptureControlsUITests/testManualModeIsHiddenUntilTurnedOnInSettings`.
 - Auto sessions continue within 30 idle minutes: `SwingCoachTests/AutoSessionContinuityTests`, `SwingCoachUITests/CaptureControlsUITests/testAutoSessionContinuesAfterLeavingCapture`.
 - A new Auto session ignores the previous one's clips: `SwingCoachTests/AutoCaptureReviewSessionTests/testRestartIgnoresPreviousSessionRequestsAndCompletions`.
+- Recordings an ended run left in tmp are cleared at the next launch, and nothing else is: `SwingCoachTests/LeftoverRecordingsTests`.
 - Each source frame is encoded exactly once: `SwingCoachTests/SwingClipContextTests/testRollingWritersEncodeEachSourceFrameExactlyOnce`.
 - Save to Photos off creates no Photos items; on creates one per save: `SwingCoachUITests/SavePhotosUITests`.
+- A tile's picture is the exact poster frame, read from the clip once: `SwingCoachTests/LibraryAtScaleTests/testPosterIsTheExactFrameAndIsReadFromTheClipOnce`.
+- The session header, its tiles and the review share one count, order and theme: `SwingCoachTests/CoachingSessionSummaryTests`.
+- An unreadable library file is set aside, never saved over: `SwingCoachTests/LibraryAtScaleTests/testAnUnreadableLibraryIsSetAsideNotSavedOver`.
 - App-only clips survive Photos validation: `SwingCoachTests/ClipStorageTests/testLocalClipSurvivesValidationSupportsPlaybackAndDeletesWithoutPhotos`.
 - A failed Trim save leaves only the failed clips to retry: `SwingCoachUITests/TrimReviewUITests/testPartialSaveKeepsFailedClipReachableForRetry`.
 - A flick moves exactly one swing: `SwingCoachUITests/FastSwipePagingUITests/testFastFlickMovesExactlyOneVideo`.
@@ -79,7 +85,7 @@ What belongs to a swing persists with it: drawn lines, positions, the star and t
 - Armed Auto and an active Manual recording disable the idle timer, and the previous state is restored after.
 - Auto asks for add-only Photos access when it arms.
 - With Record sound off, Manual recording never touches the microphone or the audio session.
-- Practice-swing capture, Record sound and Measure swings while Auto records are off by default.
+- Practice-swing capture and Record sound are off by default. Measure swings while Auto records is on.
 - Every accepted swing needs repeated confident pose frames and repeated club detections.
 - A stroke waiting on contact confirmation is never also saved as a practice swing.
 - With limited Photos access, Library validation never removes a saved swing.

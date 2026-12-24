@@ -14,8 +14,8 @@
 //  while Auto is not recording (paused for review, or stopped): reading
 //  them next to the camera has not been checked on a phone.
 //
-//  With `coaching.coachDuringAuto` on, a swing also gets a first reading
-//  while Auto records, from the small copies of its frames Auto already
+//  Unless `coaching.coachDuringAuto` is off, a swing also gets a first
+//  reading while Auto records, from the small copies of its frames Auto already
 //  holds in memory (`coachLive`). That reading has the body checks only
 //  and is replaced by the clip's when the clip is read.
 //
@@ -69,9 +69,15 @@ final class SwingCoachingStore: ObservableObject {
     /// Verdicts worked out for the current `revision`; they depend on the
     /// other swings' reports, so any report change clears them. They also
     /// depend on which swings sit earlier in the session and can be
-    /// coached, so any library change clears them too.
-    private var verdicts: [UUID: (revision: Int, verdict: CoachingVerdict)] = [:]
-    private var libraryWatch: AnyCancellable?
+    /// coached, so any library change (not a picture) clears them too.
+    /// Worked out a session at a time, since each swing is judged against
+    /// the ones before it.
+    private var verdicts: [UUID: CoachingVerdict] = [:]
+    private var verdictsAt: (revision: Int, library: Int) = (0, 0)
+    /// The same for sessions' summaries, by the swings in them: a filtered
+    /// Library's session can end on the same swing as the whole one.
+    private var summaries: [[UUID]: CoachingSessionSummary] = [:]
+    private var summariesAt: (revision: Int, library: Int) = (0, 0)
     /// Swings whose report file has been looked for, found or not.
     private var checkedDisk: Set<UUID> = []
     /// Club-head trails worked out from stored evidence, per swing and
@@ -94,10 +100,7 @@ final class SwingCoachingStore: ObservableObject {
         if let report = reports[swing.id] { return report }
         guard !checkedDisk.contains(swing.id) else { return nil }
         checkedDisk.insert(swing.id)
-        guard let data = try? Data(contentsOf: reportURL(swing.id)),
-              let report = try? JSONDecoder().decode(SwingCoachingReport.self, from: data),
-              report.version == SwingCoachingReport.currentVersion
-        else { return nil }
+        guard let report = Self.storedReport(at: reportURL(swing.id)) else { return nil }
         reports[swing.id] = report
         return report
     }
@@ -105,19 +108,74 @@ final class SwingCoachingStore: ObservableObject {
     /// What to say about the swing, judged against the swings hit before it
     /// in the same session.
     func verdict(for swing: SavedSwing, report: SwingCoachingReport) -> CoachingVerdict {
-        if libraryWatch == nil {
-            // Started here, not in init: the library and this store reach
-            // for each other. A swing gaining positions, or one added or
-            // deleted, changes what "the session so far" is.
-            libraryWatch = SwingLibrary.shared.$swings.dropFirst().sink { [weak self] _ in
-                self?.verdicts.removeAll()
+        // The report may be one the swing no longer has (what a first
+        // reading said), so only the current one's verdict is kept.
+        guard self.report(for: swing) == report, let session = SwingLibrary.shared.collection().session(of: swing.id) else {
+            return CoachingFeedback.verdict(for: report, earlierInSession: earlierInSession(swing)
+                .filter(Self.canCoach).map { self.report(for: $0) })
+        }
+        return verdicts(in: session)[swing.id] ?? CoachingFeedback.verdict(for: report)
+    }
+
+    /// The verdict of every coached swing in a session.
+    func verdicts(in session: SwingSession) -> [UUID: CoachingVerdict] {
+        let now = (revision, SwingLibrary.shared.changeCount)
+        if verdictsAt != now {
+            verdicts.removeAll()
+            verdictsAt = now
+        }
+        let coachable = session.swings.reversed().filter(Self.canCoach)
+        if coachable.contains(where: { verdicts[$0.id] == nil && report(for: $0) != nil }) {
+            for (swing, verdict) in zip(coachable, CoachingFeedback.placedVerdicts(coachable.map { report(for: $0) })) {
+                verdicts[swing.id] = verdict
             }
         }
-        if let cached = verdicts[swing.id], cached.revision == revision { return cached.verdict }
-        let earlier = earlierInSession(swing).filter(Self.canCoach)
-        let verdict = CoachingFeedback.verdict(for: report, earlierInSession: earlier.map { self.report(for: $0) })
-        verdicts[swing.id] = (revision, verdict)
-        return verdict
+        return verdicts
+    }
+
+    /// The session's result, once its stored reports are in memory
+    /// (`loadReports`); nil until then and while nothing has been read.
+    func summary(of session: SwingSession) -> CoachingSessionSummary? {
+        let now = (revision, SwingLibrary.shared.changeCount)
+        if summariesAt != now {
+            summaries.removeAll()
+            summariesAt = now
+        }
+        let swings = session.swings.map(\.id)
+        if let known = summaries[swings] { return known }
+        let coachable = session.swings.filter(Self.canCoach)
+        guard !coachable.isEmpty, coachable.allSatisfy({ checkedDisk.contains($0.id) || reports[$0.id] != nil }) else { return nil }
+        let made = CoachingSessionSummary(session.swings, isCoachable: Self.canCoach, reports: reports)
+        guard made.swings.contains(where: { $0.verdict != nil }) else { return nil }
+        summaries[swings] = made
+        return made
+    }
+
+    /// Reads the swings' stored reports off the main actor and publishes
+    /// them together.
+    func loadReports(for swings: [SavedSwing]) async {
+        let files = swings.filter { Self.canCoach($0) && reports[$0.id] == nil && !checkedDisk.contains($0.id) }
+            .map { ($0.id, reportURL($0.id)) }
+        guard !files.isEmpty else { return }
+        let found = await Task.detached(priority: .userInitiated) {
+            files.reduce(into: [UUID: SwingCoachingReport]()) { found, file in
+                found[file.0] = Self.storedReport(at: file.1)
+            }
+        }.value
+        for (id, _) in files where !checkedDisk.contains(id) {
+            checkedDisk.insert(id)
+            // One made while these were read is newer.
+            if reports[id] == nil { reports[id] = found[id] }
+        }
+        revision += 1
+    }
+
+    private nonisolated static func storedReport(at url: URL) -> SwingCoachingReport? {
+        guard let data = try? Data(contentsOf: url),
+              let report = try? JSONDecoder().decode(SwingCoachingReport.self, from: data),
+              report.version == SwingCoachingReport.currentVersion
+        else { return nil }
+        return report
     }
 
     /// The walkthrough for the swing's current report, verdict first.
@@ -165,11 +223,9 @@ final class SwingCoachingStore: ObservableObject {
 
     /// The swings hit before this one in its session, oldest first.
     private func earlierInSession(_ swing: SavedSwing) -> [SavedSwing] {
-        let session = SwingSession.group(SwingLibrary.shared.swings.filter { !$0.isReference })
-            .first { $0.swings.contains { $0.id == swing.id } }
-        return (session?.swings ?? [])
+        (SwingLibrary.shared.collection().session(of: swing.id)?.swings ?? [])
+            .reversed()
             .filter { $0.createdAt < swing.createdAt }
-            .sorted { $0.createdAt < $1.createdAt }
     }
 
     /// Queues the swing and the swings before it in its session, so its
@@ -195,10 +251,19 @@ final class SwingCoachingStore: ObservableObject {
         runNext()
     }
 
-    /// True when a swing gets a first reading while Auto records. Off by
-    /// default: it has not been checked on a phone.
+    /// True when a swing gets a first reading while Auto records, on unless
+    /// turned off in Settings. Without it no swing is measured until Auto
+    /// stops, so no recap comes due on the camera screen. A hot phone skips
+    /// it, because recording comes first; the swing is read from its clip
+    /// later.
     nonisolated static var coachesWhileAutoRecords: Bool {
-        UserDefaults.standard.bool(forKey: ExperimentalSettingKey.coachDuringAuto)
+        coachesWhileAutoRecords(in: .standard, thermalState: ProcessInfo.processInfo.thermalState)
+    }
+
+    nonisolated static func coachesWhileAutoRecords(in defaults: UserDefaults, thermalState: ProcessInfo.ThermalState) -> Bool {
+        let on = defaults.object(forKey: ExperimentalSettingKey.coachDuringAuto) == nil
+            || defaults.bool(forKey: ExperimentalSettingKey.coachDuringAuto)
+        return on && (thermalState == .nominal || thermalState == .fair)
     }
 
     /// Set by the camera while Auto is recording (not while it is paused
