@@ -20,14 +20,15 @@ cd "$ROOT"
 for model in SwingPositionTCN SwingObjectsYOLO11n; do
   [ -d "$BUILD/$model.mlmodelc" ] || xcrun coremlcompiler compile "SwingCoach/MLModels/$model.mlpackage" "$BUILD/" >/dev/null
 done
-# The store and the views need the app; everything else compiles on macOS.
+# The store, the session summary and the views need the app; everything else
+# compiles on macOS.
 swiftc -O -parse-as-library -suppress-warnings -o "$BUILD/harness" \
   SwingCoach/Models/CameraLensData.swift \
   SwingCoach/Models/SwingPositions/SwingPositions.swift \
   SwingCoach/Models/SwingPositions/SwingTempo.swift \
   SwingCoach/Models/SwingPositions/SwingPositionAnalyzer.swift \
   SwingCoach/Models/GolfObjectDetector.swift \
-  SwingCoach/Models/Coaching/Coaching*.swift \
+  $(ls SwingCoach/Models/Coaching/Coaching*.swift | grep -v CoachingSessionSummary) \
   detector_workbench/validation/coaching/harness.swift
 (
   set --
