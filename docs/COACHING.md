@@ -1,6 +1,6 @@
 # Coaching (on the phone)
 
-The app measures each down-the-line swing captured in the app, on the phone, and draws what it measured on the video. Vision pose, person segmentation and the club detector give body, club and ball at P1–P10; plain geometry scores them against tour pros. No backend, no AI call. Face-on swings, imports and reference swings are skipped. Voice and drills are not built.
+The app measures each down-the-line swing captured in the app, on the phone, and draws what it measured on the video. Vision pose, person segmentation and the club detector give body, club and ball at P1–P10; plain geometry scores them against tour pros. Release runs offline. Face-on swings, imports and reference swings are skipped. See [range coaching](range-coach/README.md) for spoken recaps, explanations, practice and the optional Debug bridge.
 
 Code is in `SwingCoach/Models/Coaching/`; the views are `SwingCoach/CoachingPlayerViews.swift`, `SwingCoach/SwingCoachingViews.swift` and `SwingCoach/AutoCoachingViews.swift`; screens are in [FRONTEND.md](./FRONTEND.md). Metrics, zones and steps: `CoachingMetricDefinition.all` in `SwingCoach/Models/Coaching/CoachingMetrics.swift`. Feedback rules: `CoachingFeedback.swift`. Camera limits: `CoachingCameraPlacement.swift`.
 
@@ -180,4 +180,4 @@ iPhone 17, iOS 27.2.1, Debug `d75f001`, 16 Nov 2026 ([#72](https://github.com/ru
 - Tell the golfer at the tripod when placement fails; record phone tilt; check the distance limit on lens-data swings.
 - A better club source at the level-shaft and top frames, a real club and swing-type reading, zones per club (dataset in `../detectSwings`).
 - The clubhead trail on real range footage (seen only on the fixture's synthetic track).
-- Face-on metrics, then voice and drills.
+- Face-on metrics and range validation of speech and drills.

@@ -18,10 +18,12 @@ struct CoachingCadenceChip: View {
     let swings: [SavedSwing]
     /// The recap on screen, shared with `AutoCoachingPanel`.
     @Binding var recapIDs: [UUID]?
+    let coach: RangeCoach
 
     @ObservedObject private var store = SwingCoachingStore.shared
     @AppStorage(CoachingCadence.key) private var cadenceName = CoachingCadence.standard.rawValue
 
+    @AppStorage(RangeCoach.voiceKey) private var voice = false
     private var cadence: CoachingCadence { CoachingCadence(rawValue: cadenceName) ?? .standard }
     /// Swings in a recap: the setting's window, or the asked-for size.
     private var recapSize: Int { cadence.recapSize ?? CoachingCadence.requestedRecapSize }
@@ -29,6 +31,7 @@ struct CoachingCadenceChip: View {
     var body: some View {
         let measured = swings.filter { store.report(for: $0) != nil }
         Menu {
+            Toggle("Speak recaps & practice", systemImage: "speaker.wave.2", isOn: $voice)
             Picker("Recap", selection: $cadenceName) {
                 ForEach(CoachingCadence.allCases) { Text($0.title).tag($0.rawValue) }
             }
@@ -36,14 +39,16 @@ struct CoachingCadenceChip: View {
             // apart from the options above. It recaps the setting's
             // window of swings.
             Button {
-                recapIDs = measured.suffix(recapSize).map(\.id)
+                let group = measured.suffix(recapSize)
+                recapIDs = group.map(\.id)
+                if voice { coach.speakRecap(group.compactMap { store.report(for: $0) }) }
             } label: {
                 Label("Show recap now", systemImage: "rectangle.stack")
             }
             .accessibilityHint("Recaps the last \(recapSize) swings")
-            .disabled(measured.isEmpty)
+            .disabled(measured.isEmpty || coach.practice != nil)
         } label: {
-            Text("Recap: \(cadence.shortTitle)")
+            Label("Recap: \(cadence.shortTitle)", systemImage: voice ? "speaker.wave.2.fill" : "speaker.slash")
                 .font(.appLabel)
                 .lineLimit(1)
                 .fixedSize()
@@ -59,6 +64,7 @@ struct AutoSwingReviewPresentation: Identifiable {
     let id = UUID()
     /// The swing to start on; the newest when nil.
     var startAt: UUID?
+    var metric: CoachingMetricID?
     /// The recap's swings side by side first, before the player.
     var compare: CoachingComparison?
 }
@@ -78,6 +84,9 @@ struct AutoCoachingPanel: View {
     /// The Auto session's swings, oldest first.
     let swings: [SavedSwing]
     let open: (AutoSwingReviewPresentation) -> Void
+    @ObservedObject var coach: RangeCoach
+    let listening: Bool
+    let collecting: Bool
 
     /// Which swings have been recapped, and the recap on screen. Kept by
     /// the camera screen, so they outlive this panel when the camera
@@ -88,6 +97,7 @@ struct AutoCoachingPanel: View {
     @ObservedObject private var store = SwingCoachingStore.shared
     @AppStorage(CoachingCadence.key) private var cadenceName = CoachingCadence.standard.rawValue
 
+    @AppStorage(RangeCoach.voiceKey) private var voice = false
     private var cadence: CoachingCadence { CoachingCadence(rawValue: cadenceName) ?? .standard }
 
     private var measured: [(swing: SavedSwing, report: SwingCoachingReport)] {
@@ -98,7 +108,9 @@ struct AutoCoachingPanel: View {
         let measured = measured
         VStack(spacing: 0) {
             Spacer(minLength: 16)
-            if let recapIDs {
+            if coach.practice != nil {
+                PracticePanel(coach: coach, swings: swings, open: open)
+            } else if let recapIDs {
                 recapCard(for: measured.filter { recapIDs.contains($0.swing.id) })
                     .padding(.bottom, 14)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -109,6 +121,24 @@ struct AutoCoachingPanel: View {
         }
         .animation(.easeInOut(duration: 0.25), value: recapIDs)
         .onAppear { update(measured.map(\.swing.id)) }
+        .onChange(of: swings.map(\.id)) { old, new in
+            let added = swings.filter { new.contains($0.id) && !old.contains($0.id) }
+            guard listening, !added.isEmpty else { return }
+            coach.saved(swings, new: added)
+            update(measured.map(\.swing.id))
+        }
+        .onChange(of: store.revision) {
+            update(measured.map(\.swing.id))
+        }
+        .onChange(of: listening) { if !listening { coach.silence() } }
+        // Another ball can already be in flight when a save lands. Keep
+        // scoring that save, but don't talk over the next swing.
+        .onChange(of: collecting) { if collecting { coach.hush() } }
+        .onChange(of: voice) { if !voice { coach.hush() } }
+        .onChange(of: coach.practice?.id) {
+            recapIDs = nil
+            schedule.cadenceChanged(measured: measured.map(\.swing.id))
+        }
         .onChange(of: measured.map(\.swing.id)) { _, ids in update(ids) }
         .onChange(of: cadenceName) { _, _ in
             schedule.cadenceChanged(measured: measured.map(\.swing.id))
@@ -119,8 +149,12 @@ struct AutoCoachingPanel: View {
     /// swings, oldest first.
     private func update(_ ids: [UUID]) {
         if let shown = recapIDs, !shown.allSatisfy(ids.contains) { recapIDs = nil }
-        if let due = schedule.update(measured: ids, cadence: cadence) {
+        if let due = schedule.update(measured: ids, cadence: cadence), coach.practice == nil {
             recapIDs = due
+        }
+        if listening {
+            coach.read(swings, report: { store.report(for: $0) },
+                       cadence: cadence, voice: voice && !collecting, recapIDs: recapIDs)
         }
     }
 
@@ -485,7 +519,7 @@ struct CoachingFrameView: View {
     /// a picture stays sharp from the 720-point frame it is read at.
     private static let maxZoom: CGFloat = 2
 
-    private static func frame(of swing: SavedSwing, at clipTime: Double?) async -> UIImage? {
+    static func frame(of swing: SavedSwing, at clipTime: Double?) async -> UIImage? {
         guard let clipTime, let url = SwingLibrary.shared.localVideoURL(for: swing) else { return nil }
         let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
         generator.appliesPreferredTrackTransform = true
@@ -688,7 +722,7 @@ struct AutoReviewCover: View {
             AutoSwingReviewView(swings: swings, startAt: startAt, focus: focus, leadingTitle: "Back",
                                 onLeading: { comparing = true }, onDelete: onDelete)
         } else {
-            AutoSwingReviewView(swings: swings, startAt: startAt, onDelete: onDelete)
+            AutoSwingReviewView(swings: swings, startAt: startAt, focus: presentation.metric, onDelete: onDelete)
         }
     }
 }
