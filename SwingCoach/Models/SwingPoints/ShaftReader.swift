@@ -72,6 +72,8 @@ nonisolated final class ShaftReader: @unchecked Sendable {
     private static let headEnd = 0.01
 
     private let model: MLModel
+    /// Core ML wants one caller at a time on a model; the lanes share it.
+    private let turn = NSLock()
     private let pool: CVPixelBufferPool
 
     init(modelURL: URL, computeUnits: MLComputeUnits = .cpuAndNeuralEngine) throws {
@@ -131,7 +133,7 @@ nonisolated final class ShaftReader: @unchecked Sendable {
         guard let strip = made else { return nil }
         Self.fill(strip, from: picture, corner: corner, rowStep: rowStep, columnStep: columnStep)
         guard let input = try? MLDictionaryFeatureProvider(dictionary: ["strip": MLFeatureValue(pixelBuffer: strip)]),
-              let output = try? model.prediction(from: input).featureValue(for: "rows")?.multiArrayValue, output.shape.count == 3
+              let output = try? turn.withLock({ try model.prediction(from: input) }).featureValue(for: "rows")?.multiArrayValue, output.shape.count == 3
         else { return nil }
         let count = output.shape[2].intValue
         let columns = (0..<count).map { output[[0, 0, NSNumber(value: $0)]].doubleValue }

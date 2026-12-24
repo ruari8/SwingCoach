@@ -104,6 +104,8 @@ nonisolated final class SwingPointsReader: @unchecked Sendable {
     private static let height = 512
 
     private let model: MLModel
+    /// Core ML wants one caller at a time on a model; the lanes share it.
+    private let turn = NSLock()
     private let context = CIContext(options: [.cacheIntermediates: false, .workingColorSpace: NSNull()])
     private let pool: CVPixelBufferPool
     /// The grey the network was trained to see past the picture's edge.
@@ -136,7 +138,7 @@ nonisolated final class SwingPointsReader: @unchecked Sendable {
         context.render(picture, to: buffer, bounds: bounds, colorSpace: nil)
 
         let input = try MLDictionaryFeatureProvider(dictionary: ["image": MLFeatureValue(pixelBuffer: buffer)])
-        let output = try model.prediction(from: input)
+        let output = try turn.withLock { try model.prediction(from: input) }
         guard let heat = output.featureValue(for: "heat")?.multiArrayValue, heat.shape.count == 4,
               heat.shape[1].intValue == SwingPoint.allCases.count
         else { throw ReaderError.unexpectedOutput }

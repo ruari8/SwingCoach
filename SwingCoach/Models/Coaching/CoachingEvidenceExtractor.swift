@@ -502,7 +502,12 @@ nonisolated final class CoachingEvidenceExtractor: @unchecked Sendable {
         return imageContext.createCGImage(small, from: small.extent)
     }
 
-    private static func orientation(for transform: CGAffineTransform) -> CGImagePropertyOrientation {
+    /// The same way up, and the same way round, as the clip's pictures.
+    static func orientation(for transform: CGAffineTransform) -> CGImagePropertyOrientation {
+        if transform.a * transform.d - transform.b * transform.c < 0 {
+            if abs(transform.a) > abs(transform.b) { return transform.a < 0 ? .upMirrored : .downMirrored }
+            return transform.b > 0 ? .leftMirrored : .rightMirrored
+        }
         let degrees = (Int(atan2(transform.b, transform.a) * 180 / .pi) + 360) % 360
         switch degrees {
         case 90: return .right

@@ -192,7 +192,7 @@ final class SwingCoachingStore: ObservableObject {
         if let report = report(for: swing), !report.fromLiveCopies,
            let data = try? Data(contentsOf: evidenceURL(swing.id)),
            let evidence = try? JSONDecoder().decode(SwingCoachingEvidence.self, from: data),
-           evidence.fromLiveCopies != true {
+           evidence.version == SwingCoachingEvidence.currentVersion, evidence.fromLiveCopies != true {
             trail = CoachingClubTrail.make(from: evidence)
         }
         trails[swing.id] = (revision, trail)

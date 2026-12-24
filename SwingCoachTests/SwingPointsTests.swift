@@ -1,4 +1,5 @@
 import CoreML
+import CoreImage
 import XCTest
 @testable import SwingCoach
 
@@ -88,5 +89,29 @@ final class SwingPointsTests: XCTestCase {
         let middle = line.nearest(SIMD2(310, 480))
         XCTAssertEqual(middle.x, 310, accuracy: 2)
         XCTAssertEqual(middle.y, 480, accuracy: 2)
+    }
+
+    /// A clip's frames, turned by orientation, must land where its pictures
+    /// do, turned by the track's transform: mirrored clips too.
+    func testFramesAreTurnedTheSameWayAsPictures() {
+        let wide = 40.0, high = 20.0
+        let turns: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [
+            (1, 0, 0, 1), (0, 1, -1, 0), (-1, 0, 0, -1), (0, -1, 1, 0),
+            (-1, 0, 0, 1), (1, 0, 0, -1), (0, 1, 1, 0), (0, -1, -1, 0),
+        ]
+        let image = CIImage(color: .white).cropped(to: CGRect(x: 0, y: 0, width: wide, height: high))
+        for (a, b, c, d) in turns {
+            let transform = CGAffineTransform(a: a, b: b, c: c, d: d, tx: 0, ty: 0)
+            let shown = CGRect(x: 0, y: 0, width: wide, height: high).applying(transform)
+            let place = CGPoint(x: 7, y: 3)
+            var expected = place.applying(transform)
+            expected.x -= shown.minX
+            expected.y -= shown.minY
+            // Core Image counts y from the bottom.
+            let turn = image.orientationTransform(for: CoachingEvidenceExtractor.orientation(for: transform))
+            let turned = CGPoint(x: place.x, y: high - place.y).applying(turn)
+            XCTAssertEqual(turned.x, expected.x, accuracy: 1e-6, "\(transform)")
+            XCTAssertEqual(shown.height - turned.y, expected.y, accuracy: 1e-6, "\(transform)")
+        }
     }
 }
