@@ -173,7 +173,6 @@ iPhone 17, iOS 27.2.1, Debug `d75f001`, 16 Nov 2026 ([#72](https://github.com/ru
 
 ## Next
 
-- Faster clip reading on the phone (9 s a swing).
 - Tell the golfer at the tripod when placement fails; record phone tilt; check the distance limit on lens-data swings.
 - A better club source at the level-shaft and top frames, a real club and swing-type reading, zones per club (dataset in `../detectSwings`).
 - The clubhead trail on real range footage (seen only on the fixture's synthetic track).
