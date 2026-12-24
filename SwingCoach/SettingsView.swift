@@ -21,6 +21,7 @@ enum ExperimentalSettingKey {
     static let detectorDefaultsRevision = "experimental.detectorDefaultsRevision"
     static let keepAutoRecordings = "experimental.keepAutoRecordings"
     static let coachDuringAuto = "coaching.coachDuringAuto"
+    static let shotTracer = "labs.shotTracer"
 }
 
 enum ExperimentalDetectorDefaults {
@@ -54,6 +55,7 @@ struct SettingsView: View {
     @AppStorage(ExperimentalSettingKey.showCaptureModelStats) private var showCaptureModelStats = false
     @AppStorage(ExperimentalSettingKey.showDebugReplayTab) private var showDebugReplayTab = true
     @AppStorage(ExperimentalSettingKey.coachDuringAuto) private var coachDuringAuto = true
+    @AppStorage(ExperimentalSettingKey.shotTracer) private var shotTracer = true
     @AppStorage(CoachingCadence.key) private var coachingCadence = CoachingCadence.standard.rawValue
     #if DEBUG
     @AppStorage(ExperimentalSettingKey.keepAutoRecordings) private var keepAutoRecordings = false
@@ -138,6 +140,15 @@ struct SettingsView: View {
                 HelpFooter(coachDuringAuto
                     ? "Recaps show between swings. Measuring pauses while the phone is hot."
                     : "Swings are measured once Auto stops, so recaps wait until then.")
+            }
+
+            Section {
+                Toggle("Shot tracer", isOn: $shotTracer)
+                    .accessibilityIdentifier("shot-tracer-toggle")
+            } header: {
+                SectionHeading("Labs")
+            } footer: {
+                HelpFooter("Draws the ball's flight on swings filmed down the line. Made after coaching, never while Auto records.")
             }
 
             Section {

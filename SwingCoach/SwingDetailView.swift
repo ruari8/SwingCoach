@@ -43,6 +43,7 @@ struct SwingDetailView: View {
     @State private var showsCoachingLayers = false
     @State private var showsCoachingChecks = false
     @ObservedObject private var coachingStore = SwingCoachingStore.shared
+    @ObservedObject private var tracerStore = ShotTracerStore.shared
 
     init(swing: SavedSwing, reviewSwings: [SavedSwing]? = nil, numbering: Numbering = .collection) {
         self.swing = swing
@@ -87,7 +88,8 @@ struct SwingDetailView: View {
         .swingCoachingOpening(swing: currentSwing, isActive: true, seek: $coachingSeek,
                               interacted: $coachInteracted, highlighted: $highlightedMetric)
         .sheet(isPresented: $showsCoachingLayers) {
-            CoachingLayersSheet(layers: $coachingLayers, hasTrail: coachingStore.clubTrail(for: currentSwing) != nil)
+            CoachingLayersSheet(layers: $coachingLayers, hasTrail: coachingStore.clubTrail(for: currentSwing) != nil,
+                                tracer: tracerStore.tracer(for: currentSwing))
         }
         .sheet(isPresented: $showsCoachingChecks) {
             if let report = coachingStore.report(for: currentSwing) {
@@ -215,6 +217,10 @@ struct SwingDetailView: View {
                 contentOverlay: { currentTime in
                     AnyView(
                         ZStack {
+                            if coachingLayers.shotTracer, let tracer = tracerStore.tracer(for: swing) {
+                                ShotTracerLayer(tracer: tracer, clipEnd: swing.duration,
+                                                aspectRatio: videoAspectRatios[swing.id], currentTime: currentTime)
+                            }
                             SwingCoachingOverlay(
                                 report: coachingStore.report(for: swing),
                                 steps: coachingStore.steps(for: swing),

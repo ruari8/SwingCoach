@@ -726,7 +726,10 @@ final class CameraSession: NSObject, ObservableObject, AVCaptureFileOutputRecord
     /// other way, a stop could overtake the start before it and leave
     /// coaching waiting for a camera that has stopped.
     private func tellCoachingAutoIsRecording(_ recording: Bool) {
-        DispatchQueue.main.async { SwingCoachingStore.shared.autoCaptureIsRecording = recording }
+        DispatchQueue.main.async {
+            SwingCoachingStore.shared.autoCaptureIsRecording = recording
+            ShotTracerStore.shared.autoRecordingChanged()
+        }
     }
 
     func stopAutoCapture() {
