@@ -79,8 +79,14 @@ final class LibraryAtScaleTests: XCTestCase {
             let older = filler + [swing(minutes: 400 + Double(round))]
             let newer = older + [swing(minutes: 500 + Double(round))]
             file.save(filler)
-            let waited = Task { try await file.saveNow(older) }
-            await Task.yield()
+            // From setting this to asking for its write, nothing else runs
+            // on the main actor.
+            var asked = false
+            let waited = Task { @MainActor in
+                asked = true
+                try await file.saveNow(older)
+            }
+            while !asked { await Task.yield() }
             file.save(newer)
             try await waited.value
             file.waitForSaves()

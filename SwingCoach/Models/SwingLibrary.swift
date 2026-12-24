@@ -344,6 +344,7 @@ class SwingLibrary: ObservableObject {
         guard let filename = storeLocalVideo(from: sourceURL, swingID: id, excludeFromBackup: savesToPhotos) else {
             throw SaveError.localCopyFailed
         }
+        var keepsClip = false
         do {
             let photoAssetID: String
             if savesToPhotos {
@@ -371,7 +372,9 @@ class SwingLibrary: ObservableObject {
                 try await file.saveNow(swings)
             } catch {
                 swings.removeAll { $0.id == id }
-                saveToDisk()
+                // Another save may have written this swing meanwhile: the
+                // clip goes only once the file is known not to list it.
+                keepsClip = (try? await file.saveNow(swings)) == nil
                 throw error
             }
             // The capture's preview is its first frame; read the poster
@@ -380,7 +383,7 @@ class SwingLibrary: ObservableObject {
             Task { await loadLocalThumbnail(for: saved) }
             return swing
         } catch {
-            try? FileManager.default.removeItem(at: videosDirectory.appendingPathComponent(filename))
+            if !keepsClip { try? FileManager.default.removeItem(at: videosDirectory.appendingPathComponent(filename)) }
             throw error
         }
     }
