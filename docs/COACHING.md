@@ -46,29 +46,30 @@ All in `SwingCoachTests/`.
 
 ## Where the zones come from
 
-Each zone is the 15th to 85th percentile of 96 tour-pro down-the-line swings (94 since the last checks were added; not refitted for two): the slow-motion `purego1f` Instagram clips in `../detectSwings` that pass the checks a swing here must pass to be judged (74 of 168 don't, mostly clips that open on a waggle). Fitted 15 November 2026. A level counts steps outside what good players do.
+Each zone is the 15th to 85th percentile, rounded, of 405 tour-pro down-the-line swings: the slow-motion `purego1f` Instagram clips in `../detectSwings` that pass the checks a swing here must pass to be judged (66 of 471 don't, 57 of them because the positions are unclear). Fitted 24 December 2026 with the readings the app uses now. A level counts steps outside what good players do, so about three pros in ten fall outside any one zone.
 
-What the pros showed:
-- They lower the head going back (median −3%) and into impact (−6%). A level head reads as "stays up".
-- The lead arm sits about 14° above the shoulder line at the top, not on it.
+What the pros showed (medians):
+- They lower the head going back (−3%) and into impact (−7%). A level head reads as "stays up".
+- In the takeaway the clubhead sits a little outside the hands (+11%). Level with the hands is still normal.
+- The lead arm sits about 20° above the shoulder line at the top, not on it.
 - Halfway back the butt points inside the ball (−12%); the shaft is 6° flatter coming down than going back.
 - At impact the hands are higher (+6%) and further out (+4%) than at address, and the trail knee has moved 4% toward the ball. Normal, not faults.
 
 Limits of the set:
-- Takeaway rests on 29 swings, the address plane coming down on 9.
-- One zone covers every club. Long against short clubs differ by a fifth to a third of a zone on the club metrics and 1–3 units on body metrics. The split was by club length on screen, which is rough; zones per club need a real club reading.
+- The club checks before and after the top rest on 280–370 swings, the body checks on about 400. Resampling moves zone edges by less than half a step (transition: 0.6).
+- One zone covers every club. Zones per club need the club named on each pro clip.
 - Pro clips are noisier than a tripod range clip, and their cameras vary, which widens the club zones.
 - The setup checks depend on the club and the pros are mostly drivers, so they are guides. The address plane is a guide because good players' clubheads sit anywhere within a third of body scale of it.
 
 ### When the readings moved to one network
 
-On 24 December 2026 body, club and ball moved from Vision's body pose and the YOLO detector to `SwingPoints` (run v12a in detectSwings), and shaft angles to `ShaftStrip` (shaft reader b), which follows the shaft's own pixels. The pro clips were not at hand to refit the zones. Instead both readers ran on the same swings: 87 of Ruari's (7 and 15 November) and 94 from YouTube course videos at 25–30 fps.
+On 24 December 2026 body, club and ball moved from Vision's body pose and the YOLO detector to `SwingPoints` (run v12a in detectSwings), and shaft angles to `ShaftStrip` (shaft reader b), which follows the shaft's own pixels. Every zone was then refitted on the pro clips with the new readings:
 
-- Lead arm at the top reads 5.6° higher on Ruari's and 4.6° on the others'; posture at the top reads 4.6° and 5.3° lower. The shoulders and hips are now marked where they are, about 5% of height lower at the hips. Those two zones moved 5° with them.
-- Every other scored check moved less than half a step on Ruari's swings, so its zone stays. On the YouTube swings the old reader found the club too rarely (hands at impact on 13, against 69 now) to compare the club and hand checks.
+- The takeaway moved most, from 4…26 to −2…23. The old zone came from 29 swings and called a clubhead level with the hands "inside"; 39% of the pros fell outside it.
+- Every other scored zone's edges moved by one step or less, except two low edges: the shaft halfway down (−25 to −14) and posture at the top (−12 to −8.5).
+- On 87 of Ruari's swings (7 and 15 November) the same three session themes come out in a new order: standing up through impact first, then backswing plane, then takeaway (it was first). 37 swings get a different headline; 29 count as good instead of 32.
 - Impact against the strike seen in the tracer, 83 swings: 90% within 1.6 frames at 240 fps, as before.
-- Tempo reads on 80 of the 87 instead of 66, the club at delivery on 84 instead of 40. The session keeps the same three themes.
-- The limits of the pro set above still hold. Refit every zone with this reader when the pro clips are at hand.
+- Tempo reads on 80 of the 87 instead of 66, the club at delivery on 84 instead of 40.
 
 On the phone (iPhone 17, optimised build, 24 December 2026): 0.8–1.0 s for two clips Auto had just saved, 2.5–3.6 s for three saved range clips of the same length (3.9 s on average before; why they are slower is not known), and 4.3 s for an old Library swing with the networks still to load. The first reading during Auto takes 0.4 s (1.0–1.3 s before), 2.0 s on the first swing while they load. Three swings through Auto dropped no frames.
 
@@ -186,6 +187,6 @@ iPhone 17, iOS 27.2.1, Debug `d75f001`, 16 Nov 2026 ([#72](https://github.com/ru
 ## Next
 
 - Tell the golfer at the tripod when placement fails; record phone tilt; check the distance limit on lens-data swings.
-- Refit every zone on the pro clips with `SwingPoints`. It also names the club (wood, iron or putter), which zones per club could use.
+- Zones per club: `SwingPoints` names the club (wood, iron or putter).
 - The clubhead trail on real range footage (seen only on the fixture's synthetic track).
 - Face-on metrics and range validation of speech and drills.

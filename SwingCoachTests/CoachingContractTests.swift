@@ -65,7 +65,7 @@ final class CoachingContractTests: XCTestCase {
             hash ^= UInt64(byte)
             hash = hash &* 0x0000_0100_0000_01b3
         }
-        let pinned: [Int: String] = [13: "28f919c9c8b19fef"]
+        let pinned: [Int: String] = [14: "d0f8abb083d559fc"]
         XCTAssertEqual(
             pinned[SwingCoachingReport.currentVersion], String(hash, radix: 16),
             "Metric definitions changed. Bump SwingCoachingReport.currentVersion and pin this fingerprint for it."

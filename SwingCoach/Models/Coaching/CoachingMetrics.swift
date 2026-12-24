@@ -109,33 +109,31 @@ nonisolated struct CoachingMetricDefinition {
     }
 
     /// In swing order. Zones are the middle 70% (15th to 85th percentile,
-    /// rounded) of the 96 tour-pro swings that pass the same checks a swing
+    /// rounded) of the 405 tour-pro swings that pass the same checks a swing
     /// here has to pass to be judged; see docs/COACHING.md. A level counts
     /// steps outside what good players do. The address plane is a guide.
-    /// Lead arm and posture at the top are moved 5 degrees from that fit,
-    /// for points `SwingPoints` puts in a different place than Vision did.
     static let all: [CoachingMetricDefinition] = [
         // Setup depends on the club, and the pro swings behind these zones
         // are mostly drivers: guides until there are zones per club.
-        .init(id: .setupPosture, title: "Posture", position: 1, unit: .degrees, zone: 29...39, step: 3,
+        .init(id: .setupPosture, title: "Posture", position: 1, unit: .degrees, zone: 27...36, step: 3,
               below: "Stood tall at address", above: "Bent well over at address",
               measures: "Forward bend from hips to neck at address. A guide, not judged.", weight: 0, scored: false),
-        .init(id: .setupHands, title: "Hands at address", position: 1, unit: .bodyPercent, zone: 5...13, step: 2.5,
+        .init(id: .setupHands, title: "Hands at address", position: 1, unit: .bodyPercent, zone: 3...12.5, step: 2.5,
               below: "Hands sat close in at address", above: "Reached out for the ball at address",
               measures: "Hands against a line straight down from the trail shoulder. A guide, not judged.",
               weight: 0, scored: false),
-        .init(id: .takeawayClub, title: "Takeaway", position: 2, unit: .bodyPercent, zone: 4...26, step: 5,
+        .init(id: .takeawayClub, title: "Takeaway", position: 2, unit: .bodyPercent, zone: -2...23, step: 5,
               below: "Clubhead went inside the hands", above: "Clubhead went well outside the hands",
               measures: "Clubhead against the hands when the shaft is level going back.", weight: 1.0, dependsOnCamera: true),
-        .init(id: .planeTakeaway, title: "Address plane going back", position: 2, unit: .bodyPercent, zone: -40...25, step: 8,
+        .init(id: .planeTakeaway, title: "Address plane going back", position: 2, unit: .bodyPercent, zone: -4...18, step: 8,
               below: "Club went under the address plane", above: "Club went above the address plane",
               measures: "Clubhead against the line from the address clubhead through the trail forearm. A guide, not judged.",
               weight: 0, scored: false, dependsOnCamera: true),
-        .init(id: .shaftHalfwayBack, title: "Shaft halfway back", position: 3, unit: .bodyPercent, zone: -29...3, step: 6,
+        .init(id: .shaftHalfwayBack, title: "Shaft halfway back", position: 3, unit: .bodyPercent, zone: -32...4, step: 6,
               below: "Shaft pointed well inside the ball", above: "Shaft pointed outside the ball",
               measures: "Where the butt of the club points on the ground, against the ball, with the lead arm level.",
               weight: 1.0, dependsOnCamera: true),
-        .init(id: .leadArmTop, title: "Lead arm at the top", position: 4, unit: .degrees, zone: 13...25, step: 4,
+        .init(id: .leadArmTop, title: "Lead arm at the top", position: 4, unit: .degrees, zone: 12...26, step: 4,
               below: "Lead arm sat flat across the shoulders", above: "Lead arm rose well above the shoulders",
               measures: "Lead arm angle against the line through the shoulders at the top.", weight: 0.9),
         .init(id: .handDepthTop, title: "Hand depth at the top", position: 4, unit: .bodyPercent, zone: 0...10, step: 3,
@@ -144,45 +142,45 @@ nonisolated struct CoachingMetricDefinition {
         .init(id: .hipDepthTop, title: "Hip depth at the top", position: 4, unit: .bodyPercent, zone: -3...1.5, step: 1.5,
               below: "Hips backed away a lot", above: "Hips moved toward the ball",
               measures: "Backside against its address line at the top.", weight: 1.0),
-        .init(id: .headHeightTop, title: "Head height at the top", position: 4, unit: .bodyPercent, zone: -6...0, step: 1.5,
+        .init(id: .headHeightTop, title: "Head height at the top", position: 4, unit: .bodyPercent, zone: -5.5...(-0.5), step: 1.5,
               below: "Head dropped a lot going back", above: "Head lifted going back",
               measures: "Head height against address at the top.", weight: 0.7),
-        .init(id: .headDepthTop, title: "Head at the top", position: 4, unit: .bodyPercent, zone: -1.5...3, step: 1.5,
+        .init(id: .headDepthTop, title: "Head at the top", position: 4, unit: .bodyPercent, zone: -2...2.5, step: 1.5,
               below: "Head backed away from the ball", above: "Head moved toward the ball",
               measures: "Head toward or away from the ball against address, at the top.", weight: 0.7),
-        .init(id: .postureTop, title: "Posture at the top", position: 4, unit: .degrees, zone: -12...(-3), step: 3,
+        .init(id: .postureTop, title: "Posture at the top", position: 4, unit: .degrees, zone: -8.5...(-2), step: 3,
               below: "Stood up going back", above: "Bent over more going back",
               measures: "Forward bend against address at the top.", weight: 0.8),
-        .init(id: .transition, title: "Transition", position: 5, unit: .degrees, zone: -16...6, step: 3,
+        .init(id: .transition, title: "Transition", position: 5, unit: .degrees, zone: -18...6, step: 3,
               below: "Shaft dropped very flat coming down", above: "Shaft steepened coming down",
               measures: "Shaft angle with the lead arm level coming down, against the same point going back.",
               weight: 1.2, dependsOnCamera: true),
-        .init(id: .shaftHalfwayDown, title: "Shaft halfway down", position: 5, unit: .bodyPercent, zone: -25...26, step: 8,
+        .init(id: .shaftHalfwayDown, title: "Shaft halfway down", position: 5, unit: .bodyPercent, zone: -14...26, step: 8,
               below: "Shaft pointed inside the ball", above: "Shaft pointed well outside the ball",
               measures: "Where the butt of the club points on the ground, against the ball, coming down.", weight: 1.0, dependsOnCamera: true),
-        .init(id: .planeDelivery, title: "Address plane coming down", position: 6, unit: .bodyPercent, zone: -45...20, step: 8,
+        .init(id: .planeDelivery, title: "Address plane coming down", position: 6, unit: .bodyPercent, zone: -11...12, step: 8,
               below: "Club came under the address plane", above: "Club came above the address plane",
               measures: "Clubhead against the address plane line when the shaft is level coming down. A guide, not judged.",
               weight: 0, scored: false, dependsOnCamera: true),
         .init(id: .hipDepthImpact, title: "Hip depth at impact", position: 7, unit: .bodyPercent, zone: -3.5...3, step: 1.5,
               below: "Hips backed away a lot", above: "Hips moved toward the ball",
               measures: "Backside against its address line at impact.", weight: 1.3),
-        .init(id: .headHeightImpact, title: "Head height at impact", position: 7, unit: .bodyPercent, zone: -12...(-3), step: 2,
+        .init(id: .headHeightImpact, title: "Head height at impact", position: 7, unit: .bodyPercent, zone: -12...(-3.5), step: 2,
               below: "Head dropped a lot into impact", above: "Head stayed high at impact",
               measures: "Head height at impact compared with setup.", weight: 0.9),
-        .init(id: .headDepthImpact, title: "Head at impact", position: 7, unit: .bodyPercent, zone: -5.5...2, step: 2,
+        .init(id: .headDepthImpact, title: "Head at impact", position: 7, unit: .bodyPercent, zone: -5...2.5, step: 2,
               below: "Head backed away from the ball", above: "Head moved toward the ball",
               measures: "Head toward or away from the ball against address, at impact.", weight: 0.9),
-        .init(id: .postureImpact, title: "Posture at impact", position: 7, unit: .degrees, zone: -6...6, step: 3,
+        .init(id: .postureImpact, title: "Posture at impact", position: 7, unit: .degrees, zone: -7...4.5, step: 3,
               below: "Stood up through impact", above: "Bent over more at impact",
               measures: "Forward bend against address at impact.", weight: 1.1),
-        .init(id: .handsHeightImpact, title: "Hands height at impact", position: 7, unit: .bodyPercent, zone: 2.5...10.5, step: 2,
+        .init(id: .handsHeightImpact, title: "Hands height at impact", position: 7, unit: .bodyPercent, zone: 2.5...10, step: 2,
               below: "Hands came in low at impact", above: "Hands came in high at impact",
               measures: "Hands height against address at impact.", weight: 1.0),
-        .init(id: .handsOutImpact, title: "Hands at impact", position: 7, unit: .bodyPercent, zone: 0.5...7, step: 2,
+        .init(id: .handsOutImpact, title: "Hands at impact", position: 7, unit: .bodyPercent, zone: 0.5...8, step: 2,
               below: "Hands came in close to the body", above: "Hands moved far from the body",
               measures: "Hands toward or away from the ball against address, at impact.", weight: 0.9),
-        .init(id: .trailKneeImpact, title: "Trail knee at impact", position: 7, unit: .bodyPercent, zone: -1...8, step: 1.5,
+        .init(id: .trailKneeImpact, title: "Trail knee at impact", position: 7, unit: .bodyPercent, zone: -1...8.5, step: 1.5,
               below: "Trail knee pulled back from the ball", above: "Trail knee moved out toward the ball",
               measures: "Trail knee toward or away from the ball against address, at impact.", weight: 0.9),
     ]
@@ -287,8 +285,9 @@ nonisolated struct SwingCoachingReport: Codable, Equatable {
     /// only).
     /// 11: camera placement; club checks held when it doesn't pass.
     /// 12: re-times stored swings with takeaway start for swing tempo.
-    /// 13: readings from `SwingPoints`; two zones at the top moved to match.
-    static let currentVersion = 13
+    /// 13: readings from `SwingPoints`.
+    /// 14: every zone refitted on 405 pro swings with those readings.
+    static let currentVersion = 14
 
     /// Feet shifting more than this share of body scale by the top means
     /// the camera moved. A tripod clip's ankle joints wander about 5%, and
