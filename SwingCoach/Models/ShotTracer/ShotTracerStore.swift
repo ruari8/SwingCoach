@@ -107,6 +107,9 @@ final class ShotTracerStore: ObservableObject {
         return running == nil
     }
 
+    /// Coaching is done with a reading.
+    func coachingFinished() { runNext() }
+
     private func heatChanged() {
         if let running, !Self.mayRun(watched: running.id == watched, thermalState: ProcessInfo.processInfo.thermalState) {
             running.task.cancel()

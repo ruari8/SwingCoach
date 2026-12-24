@@ -66,9 +66,11 @@ nonisolated final class ShotTracerReader: @unchecked Sendable {
         }
 
         guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw ReaderError.unreadable }
-        let (size, transform, range) = try await track.load(.naturalSize, .preferredTransform, .timeRange)
+        let (size, transform, range, rate) = try await track.load(.naturalSize, .preferredTransform, .timeRange, .nominalFrameRate)
         let shown = CGRect(origin: .zero, size: size).applying(transform)
-        guard abs(shown.width) == FlightCamera.width, abs(shown.height) == FlightCamera.height,
+        // 240 fps clips with dropped frames average as little as 107, so this
+        // only turns away 30 and 60 fps; `strike` measures the rest.
+        guard Double(rate) * timeScale > 75, abs(shown.width) == FlightCamera.width, abs(shown.height) == FlightCamera.height,
               let address = positions.positions.first(where: { $0.number == 1 })?.clipTime,
               let impact = positions.positions.first(where: { $0.number == 7 })?.clipTime
         else { return finish(.missing(.unsupportedClip)) }
