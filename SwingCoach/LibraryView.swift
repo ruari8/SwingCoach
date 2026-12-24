@@ -69,6 +69,7 @@ struct LibraryView: View {
     private struct OpenedSwing: Hashable {
         let swingID: UUID
         let reviewIDs: [UUID]
+        let numbering: SwingDetailView.Numbering
     }
 
     private var columns: [GridItem] {
@@ -96,7 +97,8 @@ struct LibraryView: View {
             .navigationTitle("My Swings")
             .navigationDestination(item: $openedSwing) { opened in
                 if let swing = library.swings.first(where: { $0.id == opened.swingID }) {
-                    SwingDetailView(swing: swing, reviewSwings: library.swings(withIDs: opened.reviewIDs))
+                    SwingDetailView(swing: swing, reviewSwings: library.swings(withIDs: opened.reviewIDs),
+                                    numbering: opened.numbering)
                 }
             }
             .safeAreaInset(edge: .top) {
@@ -486,7 +488,8 @@ struct LibraryView: View {
 
                         LazyVGrid(columns: columns, spacing: LibraryGrid.gutter) {
                             ForEach(session.swings) { swing in
-                                swingCard(swing, reviewSwings: swings, showsVantage: mixed, result: results[swing.id])
+                                swingCard(swing, reviewSwings: swings, numbering: .session(filter: filterVantage),
+                                          showsVantage: mixed, result: results[swing.id])
                                     .accessibilityIdentifier("swing-card")
                                     .onGeometryChange(for: CGRect.self) { proxy in
                                         proxy.frame(in: .global)
@@ -760,7 +763,8 @@ struct LibraryView: View {
         isPinching || ProcessInfo.processInfo.systemUptime - pinchClock.lastActivity < LibraryGrid.pinchTapCooldown
     }
 
-    private func swingCard(_ swing: SavedSwing, reviewSwings: [SavedSwing]? = nil, showsVantage: Bool = false,
+    private func swingCard(_ swing: SavedSwing, reviewSwings: [SavedSwing]? = nil,
+                           numbering: SwingDetailView.Numbering = .collection, showsVantage: Bool = false,
                            result: CoachingSessionSummary.Swing? = nil) -> some View {
         let isSelected = selectedSwings.contains(swing.id)
 
@@ -777,7 +781,8 @@ struct LibraryView: View {
                 Button {
                     guard !tapBelongsToPinch else { return }
                     openedSwing = OpenedSwing(swingID: swing.id,
-                                              reviewIDs: (reviewSwings ?? referenceSwings).map(\.id))
+                                              reviewIDs: (reviewSwings ?? referenceSwings).map(\.id),
+                                              numbering: numbering)
                 } label: {
                     swingCardContent(swing, isSelected: isSelected, showsVantage: showsVantage, result: result)
                 }

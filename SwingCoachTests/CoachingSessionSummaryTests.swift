@@ -48,6 +48,30 @@ final class CoachingSessionSummaryTests: XCTestCase {
         XCTAssertEqual(summary.goodCount, "1 of 2 good")
     }
 
+    /// Filtered to one side, a session can end on the same swing as the
+    /// whole session and still be a different one.
+    func testAFilteredSessionDoesNotGetTheWholeSessionsNumbers() async throws {
+        let faceOn = SavedSwing(id: UUID(), photoAssetID: "", vantage: .faceOn, duration: 3,
+                                createdAt: Date(timeIntervalSinceReferenceDate: 800_000_000), notes: nil)
+        var downTheLine = SavedSwing(id: UUID(), photoAssetID: "", vantage: .dtl, duration: 3,
+                                     createdAt: faceOn.createdAt.addingTimeInterval(60), notes: nil, sourceTimeScale: 8)
+        downTheLine.swingPositions = SwingPositions(model: SwingPositions.currentModel, positions: (1...10).map {
+            SwingPosition(number: $0, clipTime: Double($0) * 0.2, confidence: 0.9)
+        })
+        let store = SwingCoachingStore.shared
+        defer { store.removeCoaching(for: [downTheLine.id]) }
+        try JSONEncoder().encode(report(0)).write(to: AppDataRoot.support
+            .appendingPathComponent("SwingCoaching/\(downTheLine.id.uuidString).report.json"))
+        await store.loadReports(for: [downTheLine])
+
+        let whole = try XCTUnwrap(SwingSession.group([faceOn, downTheLine]).first)
+        let filtered = try XCTUnwrap(SwingSession.group([downTheLine]).first)
+        XCTAssertEqual(whole.id, filtered.id)
+        XCTAssertEqual(store.summary(of: whole)?.swing(downTheLine.id)?.number, 2)
+        XCTAssertEqual(store.summary(of: filtered)?.swing(downTheLine.id)?.number, 1)
+        XCTAssertEqual(store.summary(of: whole)?.swing(downTheLine.id)?.number, 2)
+    }
+
     func testABadgeShowsTheFindingsLevel() {
         let far = CoachingFeedback.verdict(for: report(6))
         XCTAssertEqual(far.level, 6)

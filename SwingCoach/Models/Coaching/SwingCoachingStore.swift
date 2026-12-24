@@ -74,8 +74,9 @@ final class SwingCoachingStore: ObservableObject {
     /// the ones before it.
     private var verdicts: [UUID: CoachingVerdict] = [:]
     private var verdictsAt: (revision: Int, library: Int) = (0, 0)
-    /// The same for sessions' summaries, by session.
-    private var summaries: [UUID: CoachingSessionSummary] = [:]
+    /// The same for sessions' summaries, by the swings in them: a filtered
+    /// Library's session can end on the same swing as the whole one.
+    private var summaries: [[UUID]: CoachingSessionSummary] = [:]
     private var summariesAt: (revision: Int, library: Int) = (0, 0)
     /// Swings whose report file has been looked for, found or not.
     private var checkedDisk: Set<UUID> = []
@@ -140,12 +141,13 @@ final class SwingCoachingStore: ObservableObject {
             summaries.removeAll()
             summariesAt = now
         }
-        if let known = summaries[session.id] { return known }
+        let swings = session.swings.map(\.id)
+        if let known = summaries[swings] { return known }
         let coachable = session.swings.filter(Self.canCoach)
         guard !coachable.isEmpty, coachable.allSatisfy({ checkedDisk.contains($0.id) || reports[$0.id] != nil }) else { return nil }
         let made = CoachingSessionSummary(session.swings, isCoachable: Self.canCoach, reports: reports)
         guard made.swings.contains(where: { $0.verdict != nil }) else { return nil }
-        summaries[session.id] = made
+        summaries[swings] = made
         return made
     }
 
