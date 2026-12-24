@@ -98,6 +98,20 @@ final class SwingCoachingTests: XCTestCase {
         SwingCoachingReport(rightHanded: true, metrics: results, unavailable: [])
     }
 
+    // MARK: - While Auto records
+
+    func testSwingsAreMeasuredWhileAutoRecordsUnlessTurnedOffOrThePhoneIsHot() throws {
+        let name = "coach-during-auto-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        func measures(_ state: ProcessInfo.ThermalState) -> Bool {
+            SwingCoachingStore.coachesWhileAutoRecords(in: defaults, thermalState: state)
+        }
+        XCTAssertEqual([.nominal, .fair, .serious, .critical].map(measures), [true, true, false, false])
+        defaults.set(false, forKey: ExperimentalSettingKey.coachDuringAuto)
+        XCTAssertFalse(measures(.nominal))
+    }
+
     // MARK: - Levels
 
     func testLevelIsZeroInZoneAndCountsStepsOutsideIt() {

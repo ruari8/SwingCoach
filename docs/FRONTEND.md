@@ -16,7 +16,7 @@ The golfer sets the phone up, walks away, and hits balls. Everything on Capture 
 
 ## Detection is unvalidated on real ranges
 
-`SwingDetectorV3` is conservative and every detected range is editable in Trim. It has not been validated on range sessions, so anything not yet checked on a phone ships off by default: practice-swing capture, measuring swings while Auto records, and Manual's sound recording. Ball or patch motion alone can create a candidate but must never save a clip. Replay Debug exists to tune the detector on saved long sessions without recording fresh ones; it is not an import path.
+`SwingDetectorV3` is conservative and every detected range is editable in Trim. It has not been validated on range sessions, so anything not yet checked on a phone ships off by default: practice-swing capture and Manual's sound recording. Ball or patch motion alone can create a candidate but must never save a clip. Replay Debug exists to tune the detector on saved long sessions without recording fresh ones; it is not an import path.
 
 Trim saves clips as down the line. Face-on stays in the data model but isn't offered as an equal capture path.
 
@@ -84,7 +84,7 @@ What belongs to a swing persists with it: drawn lines, positions, the star and t
 - Armed Auto and an active Manual recording disable the idle timer, and the previous state is restored after.
 - Auto asks for add-only Photos access when it arms.
 - With Record sound off, Manual recording never touches the microphone or the audio session.
-- Practice-swing capture, Record sound and Measure swings while Auto records are off by default.
+- Practice-swing capture and Record sound are off by default. Measure swings while Auto records is on.
 - Every accepted swing needs repeated confident pose frames and repeated club detections.
 - A stroke waiting on contact confirmation is never also saved as a practice swing.
 - With limited Photos access, Library validation never removes a saved swing.
