@@ -29,10 +29,16 @@ nonisolated struct FlightCamera: Equatable {
     /// The resting ball's place in metres (right, up, away from the lens)
     /// when it lies `distance` in front.
     private func rest(distance: Double) -> SIMD3<Double> {
-        let x = (ball.x - Self.width / 2) / focalLength, y = (Self.height / 2 - ball.y) / focalLength
+        ray(ball) * distance
+    }
+
+    /// Where a picture point lies (right, up, away from the lens) for each
+    /// metre of level distance.
+    func ray(_ place: SIMD2<Double>) -> SIMD3<Double> {
+        let x = (place.x - Self.width / 2) / focalLength, y = (Self.height / 2 - place.y) / focalLength
         let c = cos(tilt), s = sin(tilt)
         let ray = SIMD3(x, y * c - s, c + y * s)
-        return ray / ray.z * distance
+        return ray / ray.z
     }
 
     /// Pictures points given in metres from the resting ball.

@@ -1768,6 +1768,7 @@ struct SwingCoachingOpening: ViewModifier {
             .onChange(of: openingTime) { _, _ in
                 if !interacted { open() }
             }
+            .onDisappear { ShotTracerStore.shared.stopWatching(swing) }
             .onChange(of: swing.swingPositions) { _, _ in
                 if SwingCoachingStore.canCoach(swing) { store.coachWithSession(swing) }
                 if isActive { ShotTracerStore.shared.watch(swing) }

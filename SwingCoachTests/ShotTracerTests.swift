@@ -28,6 +28,16 @@ final class ShotTracerTests: XCTestCase {
         XCTAssertLessThan(landing!.x, 0, "it started left")
     }
 
+    func testAPicturePointGoesOutToTheRangeAndBackAgain() {
+        // A tilted phone: the far edge of the range is well off the middle.
+        let tilted = FlightCamera(focalLength: 1354.55, levelRow: 700, ball: SIMD2(735, 1384))
+        let shoulder = SIMD2(600.0, 760.0), distance = 3.4
+        let point = (tilted.ray(shoulder) - tilted.ray(tilted.ball)) * distance
+        XCTAssertLessThan(simd_length(tilted.project([point], distance: distance)[0] - shoulder), 1e-6)
+        // The level row is at the lens's own height.
+        XCTAssertEqual(tilted.ray(SIMD2(540, 700)).y, 0, accuracy: 1e-9)
+    }
+
     func testFitFindsTheFlightFromItsSightings() {
         let frames = Array(2...60)
         let fit = BallFlight.solve(times: frames.map { Double($0) * frame }, points: frames.map(ball), camera: camera,
@@ -54,7 +64,7 @@ final class ShotTracerTests: XCTestCase {
             return 1 + size * tau / (tau + Double(frameNumber) * frame)
         }
         let dots = (1..<44).flatMap { [dot($0, ball($0), across: across($0))] + clutter($0, count: 12) }
-        let first = try XCTUnwrap(follower.find(dots, times: (0..<49).map { Double($0) * frame }))
+        let first = try XCTUnwrap(try follower.find(dots, times: (0..<49).map { Double($0) * frame }))
         XCTAssertGreaterThan(first.worth, 6)
         let track = follower.extend(first) { window in
             let frames = (45...200).filter { window.contains(Double($0) * frame) }
@@ -67,7 +77,7 @@ final class ShotTracerTests: XCTestCase {
         }
     }
 
-    func testClutterAloneGivesNoLine() {
+    func testClutterAloneGivesNoLine() throws {
         let follower = BallFollower(camera: camera, distance: 3.4, frameTime: frame)
         // Leaves: the same small places flickering in every frame.
         var dots: [MovingDot] = []
@@ -77,7 +87,7 @@ final class ShotTracerTests: XCTestCase {
                 dots.append(dot(number, place, across: 3, peak: 15))
             }
         }
-        XCTAssertLessThan(follower.find(dots, times: (0..<49).map { Double($0) * frame })?.worth ?? 0, 6)
+        XCTAssertLessThan(try follower.find(dots, times: (0..<49).map { Double($0) * frame })?.worth ?? 0, 6)
     }
 
     // MARK: - Drawing
@@ -116,14 +126,16 @@ final class ShotTracerTests: XCTestCase {
 
     func testTracersWaitForAutoCoachingAndACoolPhone() {
         let (a, b) = (UUID(), UUID())
-        func next(watched: UUID? = nil, recording: Bool = false, coaching: Set<UUID> = [],
+        func next(watched: UUID? = nil, recording: Bool = false, coaching: Set<UUID> = [], reading: Bool = false,
                   heat: ProcessInfo.ThermalState = .nominal) -> UUID? {
-            ShotTracerStore.next(in: [a, b], watched: watched, autoIsRecording: recording, coaching: coaching, thermalState: heat)
+            ShotTracerStore.next(in: [a, b], watched: watched, autoIsRecording: recording, coaching: coaching,
+                                 coachingIsReading: reading, thermalState: heat)
         }
         XCTAssertEqual(next(), a)
         XCTAssertNil(next(watched: a, recording: true), "never while Auto records")
         XCTAssertNil(next(coaching: [UUID()]), "coaching first")
-        XCTAssertEqual(next(watched: b, coaching: [UUID()]), b, "the swing on screen doesn't wait for the others")
+        XCTAssertEqual(next(watched: b, coaching: [UUID()]), b, "the swing on screen goes between two coaching reads")
+        XCTAssertNil(next(watched: b, coaching: [UUID()], reading: true), "but never beside one")
         XCTAssertNil(next(watched: b, coaching: [b]), "but its own coaching comes first")
         XCTAssertNil(next(heat: .serious))
         XCTAssertEqual(next(watched: b, heat: .serious), b)

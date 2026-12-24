@@ -56,7 +56,7 @@ How a line is made: the struck ball is the one there before impact and gone afte
 
 Turning it off: Settings > Labs > Shot tracer stops lines being made. The player's Layers sheet hides one while watching. It is on by default.
 
-What it costs, on an iPhone 17 with an optimised build (24 December 2026): 2.0–2.6 s a swing. Run beside coaching it would take coaching from 3.9 s to about 6.2 s a swing, so it takes turns (`ShotTracerStore.next`): never while Auto records, after coaching, the watched swing first, and not at all on a hot phone. Opening the review pauses Auto, so that is when a new swing gets its line. Older swings get theirs when opened, if they have positions and a slow-motion factor.
+What it costs, on an iPhone 17 with an optimised build (24 December 2026): 2.0–2.6 s a swing. Run beside coaching it would take coaching from 3.9 s to about 6.2 s a swing, so the two take turns (`ShotTracerStore.next`, `makeWay`): never while Auto records, never beside a coaching read, and new swings only once coaching is finished. The swing on screen goes between two coaching reads. A hot phone makes only that one, a critically hot phone none. Opening the review pauses Auto, so that is when a new swing gets its line. Older swings get theirs when opened, if they have positions and a slow-motion factor.
 
 Checked on 307 range clips on a Mac (`detector_workbench/validation/shot_tracer/run.sh`): 273 get a line. On the 254 it shares with the detectSwings research version, the line passes the real ball at a median of 0.2 px (90th percentile 2 px). Weakest at dusk (32 of 48 clips). One line is known to be wrong: it follows the club. The dashed part has not been checked against a launch monitor.
 

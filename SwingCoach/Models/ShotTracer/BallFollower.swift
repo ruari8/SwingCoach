@@ -50,19 +50,19 @@ nonisolated struct BallFollower {
     // MARK: - First frames
 
     /// `times` holds each frame's real time after the frame the ball was gone in.
-    func find(_ dots: [MovingDot], times: [Double]) -> Track? {
+    func find(_ dots: [MovingDot], times: [Double]) throws -> Track? {
         var best: Track?
         // Some clips are out of focus: look again for a bigger ball.
         for size in [restingSize, restingSize * 1.7] {
             if let best, best.worth > 9 { break }
-            for line in search(dots, times: times, size: size) {
+            for line in try search(dots, times: times, size: size) {
                 if let track = refine(line, dots: dots, size: size), track.worth > best?.worth ?? -.infinity { best = track }
             }
         }
         return best
     }
 
-    private func search(_ all: [MovingDot], times: [Double], size: Double) -> [Line] {
+    private func search(_ all: [MovingDot], times: [Double], size: Double) throws -> [Line] {
         struct Candidate { var index: Int, s: Double, angle: Double, frame: Int, time: Double, across: Double, worth: Double, peak: Double }
         var byFrame: [Int: [SIMD2<Double>]] = [:]
         var usable: [(Int, Double, Double)] = []
@@ -143,6 +143,7 @@ nonisolated struct BallFollower {
         }
 
         for halfFrames in -12...6 {
+            try Task.checkCancellation()
             // Half a frame apart round the strike, whole frames further off.
             let offset = Double(halfFrames) / 2
             if offset < -2.5 && offset != offset.rounded() { continue }

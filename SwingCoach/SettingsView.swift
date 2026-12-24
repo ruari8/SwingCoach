@@ -144,6 +144,7 @@ struct SettingsView: View {
 
             Section {
                 Toggle("Shot tracer", isOn: $shotTracer)
+                    .onChange(of: shotTracer) { ShotTracerStore.shared.settingChanged() }
                     .accessibilityIdentifier("shot-tracer-toggle")
             } header: {
                 SectionHeading("Labs")

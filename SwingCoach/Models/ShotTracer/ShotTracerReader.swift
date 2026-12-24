@@ -45,6 +45,9 @@ nonisolated final class ShotTracerReader: @unchecked Sendable {
     /// which aren't shown.
     private static let golferHeight = 1.80
     private static let usualDistance = 3.4
+    /// Everything here was built and checked on 240 fps. A ball filmed any
+    /// slower is off the picture in a handful of frames.
+    private static let slowestFrameTime = 1.0 / 200
     /// The iPhone 17 main camera at 1080p, for clips saved without lens data.
     private static let usualFocalLength = 1354.55
 
@@ -77,28 +80,30 @@ nonisolated final class ShotTracerReader: @unchecked Sendable {
         generator.appliesPreferredTrackTransform = true
         generator.requestedTimeToleranceBefore = CMTime(seconds: 0.05 * timeScale, preferredTimescale: 600)
         generator.requestedTimeToleranceAfter = generator.requestedTimeToleranceBefore
-        func picture(_ time: Double) async -> CGImage? {
-            try? await generator.image(at: CMTime(seconds: min(max(time, range.start.seconds), clipEnd - 0.05), preferredTimescale: 600)).image
+        func picture(_ time: Double) async throws -> CGImage? {
+            let image = try? await generator.image(at: CMTime(seconds: min(max(time, range.start.seconds), clipEnd - 0.05), preferredTimescale: 600)).image
+            // A stopped reading must not pass for a clip without a ball.
+            try Task.checkCancellation()
+            return image
         }
-        guard let addressPicture = await picture(address) else { throw ReaderError.unreadable }
-        let waiting = await picture(address + (impact - address) * 0.5)
+        guard let addressPicture = try await picture(address) else { throw ReaderError.unreadable }
+        let waiting = try await picture(address + (impact - address) * 0.5)
         var gone: [CGImage] = []
-        for wait in [0.35, 0.65] { if let after = await picture(impact + wait * timeScale) { gone.append(after) } }
+        for wait in [0.35, 0.65] { if let after = try await picture(impact + wait * timeScale) { gone.append(after) } }
         guard let ball = try struckBall(before: [addressPicture] + [waiting].compactMap { $0 }, after: gone) else {
             timing.ball = split()
             return finish(.missing(.noBall))
         }
+        try Task.checkCancellation()
         let golfer = golfer(in: addressPicture, near: ball)
         let level = Horizon.row(in: addressPicture) ?? 870
         timing.ball = split()
         try Task.checkCancellation()
 
-        guard let gone = try strike(asset: asset, track: track, map: map, ball: ball, impact: impact, timeScale: timeScale, timing: &timing)
-        else {
-            timing.strike = split()
-            return finish(.missing(.noBall))
-        }
+        let (frameTime, struck) = try strike(asset: asset, track: track, map: map, ball: ball, impact: impact, timeScale: timeScale, timing: &timing)
         timing.strike = split()
+        guard frameTime < Self.slowestFrameTime else { return finish(.missing(.unsupportedClip)) }
+        guard let gone = struck else { return finish(.missing(.noBall)) }
 
         let camera = FlightCamera(focalLength: focalLength ?? Self.usualFocalLength, levelRow: level, ball: ball)
         let distance = golfer.map { self.distance(to: $0, camera: camera) } ?? Self.usualDistance
@@ -122,7 +127,7 @@ nonisolated final class ShotTracerReader: @unchecked Sendable {
         }
         held.removeAll()
         timing.firstFrames = split()
-        guard times.count > early / 2, let first = follower.find(dots, times: times), first.worth > 6 else {
+        guard times.count > early / 2, let first = try follower.find(dots, times: times), first.worth > 6 else {
             timing.search = split()
             return finish(.missing(.noFlight))
         }
@@ -141,7 +146,8 @@ nonisolated final class ShotTracerReader: @unchecked Sendable {
 
     private func struckBall(before: [CGImage], after: [CGImage]) throws -> SIMD2<Double>? {
         func balls(_ image: CGImage) throws -> [(place: SIMD2<Double>, confidence: Double)] {
-            try detector.detect(in: image).filter { $0.objectClass == .golfBallCandidate }.map {
+            try Task.checkCancellation()
+            return try detector.detect(in: image).filter { $0.objectClass == .golfBallCandidate }.map {
                 (SIMD2(Double($0.rect.midX) * FlightCamera.width, Double($0.rect.midY) * FlightCamera.height), $0.confidence)
             }
         }
@@ -182,18 +188,11 @@ nonisolated final class ShotTracerReader: @unchecked Sendable {
     }
 
     private func distance(to golfer: Golfer, camera: FlightCamera) -> Double {
-        let tilt = atan((FlightCamera.height / 2 - camera.levelRow) / camera.focalLength)
-        /// Where a joint is, per metre of level distance.
-        func placed(_ p: SIMD2<Double>) -> SIMD2<Double> {
-            let u = (p.x - FlightCamera.width / 2) / camera.focalLength, v = (FlightCamera.height / 2 - p.y) / camera.focalLength
-            let depth = cos(tilt) - v * sin(tilt)
-            return SIMD2(u, v * cos(tilt) + sin(tilt)) / depth
-        }
         let sides: [[VNHumanBodyPoseObservation.JointName]] = [
             [.leftShoulder, .leftHip, .leftKnee, .leftAnkle], [.rightShoulder, .rightHip, .rightKnee, .rightAnkle],
         ]
         let lengths = sides.compactMap { side -> Double? in
-            let joints = side.compactMap { golfer.joints[$0] }.map(placed)
+            let joints = side.compactMap { golfer.joints[$0] }.map(camera.ray)
             guard joints.count == side.count else { return nil }
             return zip(joints, joints.dropFirst()).reduce(0) { $0 + simd_length($1.0 - $1.1) }
         }
@@ -211,10 +210,11 @@ nonisolated final class ShotTracerReader: @unchecked Sendable {
         var frameTime: Double
     }
 
-    /// The last frame the resting ball is seen on its spot. The position
-    /// model's own impact is only good to a thirtieth of a second.
+    /// The last frame the resting ball is seen on its spot, and the real
+    /// seconds between frames. The position model's own impact is only good
+    /// to a thirtieth of a second.
     private func strike(asset: AVAsset, track: AVAssetTrack, map: UprightMap, ball: SIMD2<Double>, impact: Double,
-                        timeScale: Double, timing: inout Timing) throws -> Strike? {
+                        timeScale: Double, timing: inout Timing) throws -> (frameTime: Double, strike: Strike?) {
         let reach = 11, centre = map.stored(ball)
         let part = CGRect(x: Int(centre.x.rounded()) - reach, y: Int(centre.y.rounded()) - reach, width: 2 * reach + 1, height: 2 * reach + 1)
         var times: [Double] = [], spots: [[Float]] = []
@@ -225,7 +225,9 @@ nonisolated final class ShotTracerReader: @unchecked Sendable {
             }
             return true
         }
-        guard times.count >= 50 else { return nil }
+        let steps = zip(times, times.dropFirst()).map { $1 - $0 }.sorted()
+        let frameTime = steps.isEmpty ? 0 : steps[steps.count / 2] / timeScale
+        guard times.count >= 50 else { return (frameTime, nil) }
         let inside = (0..<spots[0].count).filter { i in
             hypot(Double(i % (2 * reach + 1) - reach), Double(i / (2 * reach + 1) - reach)) < Double(reach)
         }
@@ -236,7 +238,7 @@ nonisolated final class ShotTracerReader: @unchecked Sendable {
         let change = zip(there, empty).map { $0 - $1 }
         let power = change.reduce(0) { $0 + $1 * $1 }
         let clear = (power / Float(inside.count)).squareRoot()
-        guard clear > 5 else { return nil }
+        guard clear > 5 else { return (frameTime, nil) }
         // 1 when the ball is there, 0 when only the ground is.
         guard let last = spots.indices.last(where: { frame in
             var along: Float = 0, off: Float = 0
@@ -246,9 +248,8 @@ nonisolated final class ShotTracerReader: @unchecked Sendable {
                 off += (value - there[k]) * (value - there[k])
             }
             return abs(along / power - 1) < 0.35 && (off / Float(inside.count)).squareRoot() / clear < 0.6
-        }), last + 1 < times.count else { return nil }
-        let steps = zip(times, times.dropFirst()).map { $1 - $0 }.sorted()
-        return Strike(time: times[last + 1], frameTime: steps[steps.count / 2] / timeScale)
+        }), last + 1 < times.count else { return (frameTime, nil) }
+        return (frameTime, Strike(time: times[last + 1], frameTime: frameTime))
     }
 
     private static func brightness(_ buffer: CVPixelBuffer, in part: CGRect) -> [Float]? {

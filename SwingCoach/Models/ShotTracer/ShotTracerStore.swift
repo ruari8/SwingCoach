@@ -6,10 +6,11 @@
 //  (`<id>.tracer.json` under Application Support/ShotTracers).
 //
 //  A tracer is the least urgent thing the app does. Clips are never read
-//  while Auto records, so it can't cost the next shot. New swings wait
-//  until coaching has nothing left to read, and a hot phone skips them.
-//  Only the swing being watched goes ahead of the others' coaching, once
-//  its own is done. Older swings get theirs when they are opened.
+//  while Auto records, so it can't cost the next shot, and never beside
+//  coaching, which it would slow down: the two take turns. New swings wait
+//  until coaching has nothing left to read and the phone isn't hot. Only
+//  the swing on screen goes between two coaching reads, once its own is
+//  done. Older swings get theirs when they are opened.
 //
 
 import AVFoundation
@@ -31,7 +32,7 @@ final class ShotTracerStore: ObservableObject {
     private var watched: UUID?
     private var running: (id: UUID, task: Task<Void, Never>)?
     private var reader: ShotTracerReader?
-    private var coachingChanges: AnyCancellable?
+    private var changes: Set<AnyCancellable> = []
     private let directory: URL
 
     private init() {
@@ -39,7 +40,9 @@ final class ShotTracerStore: ObservableObject {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         // Its turn comes when coaching has read what it had to. The value
         // arrives before it is set, so look on the next turn.
-        coachingChanges = SwingCoachingStore.shared.$pending.receive(on: RunLoop.main).sink { [weak self] _ in self?.runNext() }
+        SwingCoachingStore.shared.$pending.receive(on: RunLoop.main).sink { [weak self] _ in self?.runNext() }.store(in: &changes)
+        NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification).receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.heatChanged() }.store(in: &changes)
     }
 
     /// Settings > Labs. On unless turned off.
@@ -81,6 +84,37 @@ final class ShotTracerStore: ObservableObject {
         runNext()
     }
 
+    /// The swing left the screen.
+    func stopWatching(_ swing: SavedSwing) {
+        if watched == swing.id { watched = nil }
+    }
+
+    /// Settings > Labs was switched. Off stops at once.
+    func settingChanged() {
+        if !Self.isOn() { running?.task.cancel() }
+        revision += 1
+        runNext()
+    }
+
+    /// Coaching is about to read a clip. True when it may; false while a
+    /// tracer has the turn, and `SwingCoachingStore.tracerFinished` follows.
+    func makeWay() -> Bool {
+        if let running {
+            if running.id != watched { running.task.cancel() }
+            return false
+        }
+        runNext()
+        return running == nil
+    }
+
+    private func heatChanged() {
+        if let running, !Self.mayRun(watched: running.id == watched, thermalState: ProcessInfo.processInfo.thermalState) {
+            running.task.cancel()
+        } else {
+            runNext()
+        }
+    }
+
     /// Auto started or stopped recording. One being made is dropped and
     /// starts again later.
     func autoRecordingChanged() {
@@ -107,13 +141,26 @@ final class ShotTracerStore: ObservableObject {
         directory.appendingPathComponent("\(id.uuidString).tracer.json")
     }
 
-    /// Which queued swing may be read now, if any.
+    /// One swing somebody is looking at is worth two seconds of a hot
+    /// phone; the rest wait for it to cool.
+    nonisolated static func mayRun(watched: Bool, thermalState: ProcessInfo.ThermalState) -> Bool {
+        switch thermalState {
+        case .nominal, .fair: true
+        case .serious: watched
+        default: false
+        }
+    }
+
+    /// Which queued swing may be read now, if any. `coaching` holds the
+    /// swings waiting for or in coaching, `coachingIsReading` whether it is
+    /// reading one now.
     nonisolated static func next(in queue: [UUID], watched: UUID?, autoIsRecording: Bool, coaching: Set<UUID>,
-                                 thermalState: ProcessInfo.ThermalState) -> UUID? {
-        guard !autoIsRecording, thermalState != .critical else { return nil }
-        if let watched, queue.contains(watched), !coaching.contains(watched) { return watched }
-        guard coaching.isEmpty, thermalState != .serious else { return nil }
-        return queue.first
+                                 coachingIsReading: Bool, thermalState: ProcessInfo.ThermalState) -> UUID? {
+        guard !autoIsRecording, !coachingIsReading else { return nil }
+        if let watched, queue.contains(watched), !coaching.contains(watched) {
+            return mayRun(watched: true, thermalState: thermalState) ? watched : nil
+        }
+        return coaching.isEmpty && mayRun(watched: false, thermalState: thermalState) ? queue.first : nil
     }
 
     private func runNext() {
@@ -121,7 +168,7 @@ final class ShotTracerStore: ObservableObject {
         guard Self.isOn() else { queue.removeAll(); return }
         guard running == nil,
               let id = Self.next(in: queue, watched: watched, autoIsRecording: coaching.autoCaptureIsRecording,
-                                 coaching: coaching.pending, thermalState: ProcessInfo.processInfo.thermalState)
+                                 coaching: coaching.pending, coachingIsReading: coaching.isReading, thermalState: ProcessInfo.processInfo.thermalState)
         else { return }
         queue.removeAll { $0 == id }
         guard let swing = SwingLibrary.shared.swings.first(where: { $0.id == id }), let stored = swing.swingPositions,
@@ -176,8 +223,9 @@ final class ShotTracerStore: ObservableObject {
                 failed.insert(id)
             }
         }
-        // The networks are only held while there is something to read.
-        if queue.isEmpty { self.reader = nil }
+        SwingCoachingStore.shared.tracerFinished()
         runNext()
+        // The networks are only held from one swing straight to the next.
+        if running == nil { self.reader = nil }
     }
 }

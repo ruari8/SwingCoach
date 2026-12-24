@@ -404,13 +404,19 @@ final class SwingCoachingStore: ObservableObject {
         case failed(String)
     }
 
+    /// True while a clip or live copies are being read.
+    var isReading: Bool { running != nil }
+
+    /// A shot tracer had the turn and is done with it.
+    func tracerFinished() { runNext() }
+
     private func runNext() {
         guard running == nil else { return }
         if !liveJobs.isEmpty {
             runLive(liveJobs.removeFirst())
             return
         }
-        guard !autoCaptureIsRecording, !queue.isEmpty else { return }
+        guard !autoCaptureIsRecording, !queue.isEmpty, ShotTracerStore.shared.makeWay() else { return }
         let id = queue.removeFirst()
         let library = SwingLibrary.shared
         guard let swing = library.swings.first(where: { $0.id == id }),
