@@ -69,9 +69,11 @@ final class SwingCoachingStore: ObservableObject {
     /// Verdicts worked out for the current `revision`; they depend on the
     /// other swings' reports, so any report change clears them. They also
     /// depend on which swings sit earlier in the session and can be
-    /// coached, so any library change clears them too.
-    private var verdicts: [UUID: (revision: Int, verdict: CoachingVerdict)] = [:]
-    private var libraryWatch: AnyCancellable?
+    /// coached, so any library change (not a picture) clears them too.
+    /// Worked out a session at a time, since each swing is judged against
+    /// the ones before it.
+    private var verdicts: [UUID: CoachingVerdict] = [:]
+    private var verdictsAt: (revision: Int, library: Int) = (0, 0)
     /// Swings whose report file has been looked for, found or not.
     private var checkedDisk: Set<UUID> = []
     /// Club-head trails worked out from stored evidence, per swing and
@@ -105,19 +107,29 @@ final class SwingCoachingStore: ObservableObject {
     /// What to say about the swing, judged against the swings hit before it
     /// in the same session.
     func verdict(for swing: SavedSwing, report: SwingCoachingReport) -> CoachingVerdict {
-        if libraryWatch == nil {
-            // Started here, not in init: the library and this store reach
-            // for each other. A swing gaining positions, or one added or
-            // deleted, changes what "the session so far" is.
-            libraryWatch = SwingLibrary.shared.$swings.dropFirst().sink { [weak self] _ in
-                self?.verdicts.removeAll()
+        // The report may be one the swing no longer has (what a first
+        // reading said), so only the current one's verdict is kept.
+        guard self.report(for: swing) == report, let session = SwingLibrary.shared.collection().session(of: swing.id) else {
+            return CoachingFeedback.verdict(for: report, earlierInSession: earlierInSession(swing)
+                .filter(Self.canCoach).map { self.report(for: $0) })
+        }
+        return verdicts(in: session)[swing.id] ?? CoachingFeedback.verdict(for: report)
+    }
+
+    /// The verdict of every coached swing in a session.
+    func verdicts(in session: SwingSession) -> [UUID: CoachingVerdict] {
+        let now = (revision, SwingLibrary.shared.changeCount)
+        if verdictsAt != now {
+            verdicts.removeAll()
+            verdictsAt = now
+        }
+        let coachable = session.swings.reversed().filter(Self.canCoach)
+        if coachable.contains(where: { verdicts[$0.id] == nil && report(for: $0) != nil }) {
+            for (swing, verdict) in zip(coachable, CoachingFeedback.placedVerdicts(coachable.map { report(for: $0) })) {
+                verdicts[swing.id] = verdict
             }
         }
-        if let cached = verdicts[swing.id], cached.revision == revision { return cached.verdict }
-        let earlier = earlierInSession(swing).filter(Self.canCoach)
-        let verdict = CoachingFeedback.verdict(for: report, earlierInSession: earlier.map { self.report(for: $0) })
-        verdicts[swing.id] = (revision, verdict)
-        return verdict
+        return verdicts
     }
 
     /// The walkthrough for the swing's current report, verdict first.
@@ -165,11 +177,9 @@ final class SwingCoachingStore: ObservableObject {
 
     /// The swings hit before this one in its session, oldest first.
     private func earlierInSession(_ swing: SavedSwing) -> [SavedSwing] {
-        let session = SwingSession.group(SwingLibrary.shared.swings.filter { !$0.isReference })
-            .first { $0.swings.contains { $0.id == swing.id } }
-        return (session?.swings ?? [])
+        (SwingLibrary.shared.collection().session(of: swing.id)?.swings ?? [])
+            .reversed()
             .filter { $0.createdAt < swing.createdAt }
-            .sorted { $0.createdAt < $1.createdAt }
     }
 
     /// Queues the swing and the swings before it in its session, so its

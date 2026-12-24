@@ -12,7 +12,7 @@ import Combine
 import AVFoundation
 
 /// Metadata for a saved swing clip in app storage, Photos, or both.
-struct SavedSwing: Identifiable, Codable, Equatable {
+nonisolated struct SavedSwing: Identifiable, Codable, Equatable, Sendable {
     let id: UUID
     let photoAssetID: String  // PHAsset.localIdentifier; empty for app-local clips.
     var vantage: Vantage
@@ -165,15 +165,25 @@ class SwingLibrary: ObservableObject {
         }
     }
 
-    @Published var swings: [SavedSwing] = []
+    @Published var swings: [SavedSwing] = [] {
+        didSet {
+            collections.removeAll()
+            if !isAddingPictures { changeCount += 1 }
+        }
+    }
+    /// Counts changes to the swings themselves; a picture arriving isn't one.
+    private(set) var changeCount = 0
+    private var isAddingPictures = false
+    /// Worked out once per change, not on every redraw.
+    private var collections: [Vantage?: Collection] = [:]
     @Published var isLoading = false
     
-    private let storageURL: URL
+    private let file: SwingLibraryFile
     private let videosDirectory: URL
     static let shared = SwingLibrary()
 
     private init() {
-        storageURL = AppDataRoot.documents.appendingPathComponent("swing_library.json")
+        file = SwingLibraryFile(url: AppDataRoot.documents.appendingPathComponent("swing_library.json"))
 
         // Local-only clips are originals, so this persistent directory must
         // participate in device backup, including for existing installations.
@@ -184,13 +194,66 @@ class SwingLibrary: ObservableObject {
         try? videos.setResourceValues(resourceValues)
         videosDirectory = videos
 
-        loadFromDisk()
+        swings = file.load()
         installBundledReferenceSwings()
-        for swing in swings {
-            if let url = localVideoURL(for: swing) {
-                setBackupExcluded(swing.isReference || !swing.photoAssetID.isEmpty, for: url)
+        // Two file reads a swing: not while the first screen waits.
+        let clips = swings.compactMap { swing in
+            swing.localVideoFilename.map { (videosDirectory.appendingPathComponent($0), swing.isReference || !swing.photoAssetID.isEmpty) }
+        }
+        Task.detached(priority: .utility) {
+            for (url, excluded) in clips where FileManager.default.fileExists(atPath: url.path) {
+                Self.setBackupExcluded(excluded, for: url)
             }
         }
+    }
+
+    /// The golfer's own swings, optionally from one side only, as the
+    /// Library shows them.
+    struct Collection {
+        /// Newest first.
+        let swings: [SavedSwing]
+        let starred: [SavedSwing]
+        let sessions: [SwingSession]
+        /// Each swing's place in `sessions`.
+        let sessionIndex: [UUID: Int]
+
+        init(_ unsorted: [SavedSwing]) {
+            swings = unsorted.sorted { $0.createdAt > $1.createdAt }
+            starred = swings.filter(\.isFavorite)
+            sessions = SwingSession.group(swings)
+            sessionIndex = Dictionary(sessions.enumerated().flatMap { index, session in
+                session.swings.map { ($0.id, index) }
+            }) { first, _ in first }
+        }
+
+        func session(of id: UUID) -> SwingSession? {
+            sessionIndex[id].map { sessions[$0] }
+        }
+    }
+
+    func collection(_ vantage: Vantage? = nil) -> Collection {
+        if let known = collections[vantage] { return known }
+        let made = Collection(swings.filter { !$0.isReference && (vantage == nil || $0.vantage == vantage) })
+        collections[vantage] = made
+        return made
+    }
+
+    /// The swings with these ids, in this order.
+    func swings(withIDs ids: [UUID]) -> [SavedSwing] {
+        let byID = Dictionary(swings.map { ($0.id, $0) }) { first, _ in first }
+        return ids.compactMap { byID[$0] }
+    }
+
+    /// Gives swings their pictures without counting as a change to them.
+    private func addPictures(_ pictures: [UUID: UIImage]) {
+        guard !pictures.isEmpty else { return }
+        var updated = swings
+        for index in updated.indices {
+            if let picture = pictures[updated[index].id] { updated[index].thumbnail = picture }
+        }
+        isAddingPictures = true
+        swings = updated
+        isAddingPictures = false
     }
 
     /// Local URL of the app-owned clip copy, if it exists on disk.
@@ -208,7 +271,7 @@ class SwingLibrary: ObservableObject {
         do {
             try? FileManager.default.removeItem(at: destination)
             try FileManager.default.copyItem(at: sourceURL, to: destination)
-            setBackupExcluded(excludeFromBackup, for: destination)
+            Self.setBackupExcluded(excludeFromBackup, for: destination)
             return filename
         } catch {
             print("⚠️ Failed to store local swing video: \(error)")
@@ -216,7 +279,7 @@ class SwingLibrary: ObservableObject {
         }
     }
 
-    private func setBackupExcluded(_ excluded: Bool, for url: URL) {
+    private nonisolated static func setBackupExcluded(_ excluded: Bool, for url: URL) {
         var url = url
         var values = URLResourceValues()
         values.isExcludedFromBackup = excluded
@@ -242,7 +305,7 @@ class SwingLibrary: ObservableObject {
             await MainActor.run {
                 guard let index = SwingLibrary.shared.swings.firstIndex(where: { $0.id == swingID }) else { return }
                 SwingLibrary.shared.swings[index].localVideoFilename = filename
-                SwingLibrary.shared.setBackupExcluded(true, for: destination)
+                SwingLibrary.setBackupExcluded(true, for: destination)
                 SwingLibrary.shared.saveToDisk()
             }
         }
@@ -281,6 +344,7 @@ class SwingLibrary: ObservableObject {
         guard let filename = storeLocalVideo(from: sourceURL, swingID: id, excludeFromBackup: savesToPhotos) else {
             throw SaveError.localCopyFailed
         }
+        var keepsClip = false
         do {
             let photoAssetID: String
             if savesToPhotos {
@@ -300,17 +364,26 @@ class SwingLibrary: ObservableObject {
             )
             swing.swingWindow = swingWindow
             swing.thumbnail = initialThumbnail.map { SwingPoster.cropped($0, side: SwingPoster.placeholderSide) }
-            // Persist before publishing success or allowing temp-file cleanup.
-            let updated = [swing] + swings
-            try JSONEncoder().encode(updated).write(to: storageURL, options: .atomic)
-            swings = updated
+            // On disk before reporting success or allowing temp-file
+            // cleanup. It joins the library first: another swing or change
+            // saved while this is written then includes it.
+            swings.insert(swing, at: 0)
+            do {
+                try await file.saveNow(swings)
+            } catch {
+                swings.removeAll { $0.id == id }
+                // Another save may have written this swing meanwhile: the
+                // clip goes only once the file is known not to list it.
+                keepsClip = (try? await file.saveNow(swings)) == nil
+                throw error
+            }
             // The capture's preview is its first frame; read the poster
             // frame from the saved copy.
             let saved = swing
             Task { await loadLocalThumbnail(for: saved) }
             return swing
         } catch {
-            try? FileManager.default.removeItem(at: videosDirectory.appendingPathComponent(filename))
+            if !keepsClip { try? FileManager.default.removeItem(at: videosDirectory.appendingPathComponent(filename)) }
             throw error
         }
     }
@@ -361,6 +434,7 @@ class SwingLibrary: ObservableObject {
         SwingCoachingStore.shared.removeCoaching(for: Set(removed.map(\.id)))
         for swing in removed {
             LibraryTilePictures.shared.forget(swing.id)
+            SwingPosterStore.shared.forget(swing.id)
             if let name = swing.localVideoFilename {
                 try? FileManager.default.removeItem(at: videosDirectory.appendingPathComponent(name))
             }
@@ -385,6 +459,7 @@ class SwingLibrary: ObservableObject {
         if posterMoved {
             let swing = swings[index]
             LibraryTilePictures.shared.forget(swing.id)
+            SwingPosterStore.shared.forget(swing.id)
             Task { await loadLocalThumbnail(for: swing) }
         }
     }
@@ -470,7 +545,7 @@ class SwingLibrary: ObservableObject {
                     // impact poster wins over Photos' first frame.
                     if let index = self.swings.firstIndex(where: { $0.photoAssetID == asset.localIdentifier }),
                        !self.hasImpactPoster(self.swings[index]) {
-                        self.swings[index].thumbnail = placeholder
+                        self.addPictures([self.swings[index].id: placeholder])
                     }
                 }
             }
@@ -497,7 +572,7 @@ class SwingLibrary: ObservableObject {
                 // Positions can land while Photos is still asked.
                 guard !keepsImpactPoster() else { return }
                 if let index = swings.firstIndex(where: { $0.photoAssetID == photoAssetID }) {
-                    swings[index].thumbnail = placeholder
+                    addPictures([swings[index].id: placeholder])
                 }
                 return
             }
@@ -591,7 +666,10 @@ class SwingLibrary: ObservableObject {
         }
         guard !missing.isEmpty else { return }
         swings.removeAll { missing.contains($0.id) }
-        for id in missing { LibraryTilePictures.shared.forget(id) }
+        for id in missing {
+            LibraryTilePictures.shared.forget(id)
+            SwingPosterStore.shared.forget(id)
+        }
         SwingCoachingStore.shared.removeCoaching(for: missing)
         print("⚠️ Removed \(missing.count) swings with missing assets")
         saveToDisk()
@@ -615,33 +693,15 @@ class SwingLibrary: ObservableObject {
     // MARK: - Persistence
     
     private func saveToDisk() {
-        do {
-            let data = try JSONEncoder().encode(swings)
-            try data.write(to: storageURL)
-        } catch {
-            print("❌ Failed to save library: \(error)")
-        }
+        file.save(swings)
     }
-    
-    private func loadFromDisk() {
-        guard FileManager.default.fileExists(atPath: storageURL.path) else { return }
-        
-        do {
-            let data = try Data(contentsOf: storageURL)
-            swings = try JSONDecoder().decode([SavedSwing].self, from: data)
-            print("📚 Loaded \(swings.count) swings from library")
-        } catch {
-            print("❌ Failed to load library: \(error)")
-            swings = []
-        }
-    }
-    
+
     // MARK: - Stats
     
-    var totalSwings: Int { swings.filter { !$0.isReference }.count }
+    var totalSwings: Int { collection().swings.count }
     
     func swings(for vantage: Vantage) -> [SavedSwing] {
-        swings.filter { !$0.isReference && $0.vantage == vantage }
+        collection(vantage).swings
     }
 
     private func installBundledReferenceSwings() {
@@ -731,12 +791,61 @@ class SwingLibrary: ObservableObject {
         }
     }
 
+    /// Every swing's placeholder from the app's own copy, newest first, a
+    /// few at a time. They are handed over in batches: each hand-over
+    /// redraws the Library.
     private func loadLocalThumbnails() async {
-        let pending = swings.filter { $0.thumbnail == nil && localVideoURL(for: $0) != nil }
-        for swing in pending {
-            await loadLocalThumbnail(for: swing)
+        // Appearing and becoming active both ask; one pass serves both.
+        if let running = localThumbnailPass { return await running.value }
+        let pass = Task {
+            // Read from their own clips, each at its poster frame.
+            let clips = swings.compactMap { swing in
+                swing.thumbnail != nil ? nil : swing.localVideoFilename.map {
+                    (id: swing.id, url: videosDirectory.appendingPathComponent($0), time: Self.posterTime(for: swing))
+                }
+            }
+            var ready: [UUID: (picture: UIImage, time: Double)] = [:]
+            var handedOver = ContinuousClock.now
+            await withTaskGroup(of: (UUID, Double, UIImage?).self) { group in
+                for (index, clip) in clips.enumerated() {
+                    if index >= Self.thumbnailLanes, let (id, time, picture) = await group.next(), let picture {
+                        ready[id] = (picture, time)
+                    }
+                    if handedOver.duration(to: .now) > Self.thumbnailHandOver {
+                        addPlaceholders(ready)
+                        ready.removeAll()
+                        handedOver = .now
+                    }
+                    group.addTask {
+                        (clip.id, clip.time, await SwingPosterStore.shared.picture(
+                            for: clip.id, clip: clip.url, time: clip.time, side: SwingPoster.placeholderSide))
+                    }
+                }
+                for await (id, time, picture) in group {
+                    if let picture { ready[id] = (picture, time) }
+                }
+            }
+            addPlaceholders(ready)
         }
+        localThumbnailPass = pass
+        await pass.value
+        localThumbnailPass = nil
     }
+
+    /// Leaves out a picture whose swing's poster frame moved while it was
+    /// read.
+    private func addPlaceholders(_ ready: [UUID: (picture: UIImage, time: Double)]) {
+        guard !ready.isEmpty else { return }
+        var pictures = ready.mapValues(\.picture)
+        for swing in swings where ready[swing.id].map({ $0.time != Self.posterTime(for: swing) }) ?? false {
+            pictures[swing.id] = nil
+        }
+        addPictures(pictures)
+    }
+
+    private var localThumbnailPass: Task<Void, Never>?
+    private static let thumbnailLanes = 4
+    private static let thumbnailHandOver = Duration.milliseconds(500)
 
     /// Impact (P7) on the clip's own timeline, the frame a tile shows once
     /// the swing has positions: every swing looks different there, where
@@ -761,13 +870,13 @@ class SwingLibrary: ObservableObject {
     private func loadLocalThumbnail(for swing: SavedSwing) async {
         guard let url = localVideoURL(for: swing) else { return }
         let time = Self.posterTime(for: swing)
-        guard let placeholder = await SwingPoster.picture(
-            fromClipAt: url, time: time, side: SwingPoster.placeholderSide
+        guard let placeholder = await SwingPosterStore.shared.picture(
+            for: swing.id, clip: url, time: time, side: SwingPoster.placeholderSide
         ) else { return }
         // The poster frame may have moved while this one was read.
         if let index = swings.firstIndex(where: { $0.id == swing.id }),
            Self.posterTime(for: swings[index]) == time {
-            swings[index].thumbnail = placeholder
+            addPictures([swing.id: placeholder])
         }
     }
 }

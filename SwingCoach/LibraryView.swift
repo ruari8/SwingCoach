@@ -47,20 +47,9 @@ struct LibraryView: View {
     @State private var exportSharePayload: SwingLibraryExportPayload? = nil
     @State private var exportErrorMessage: String? = nil
 
-    private var filteredSwings: [SavedSwing] {
-        let personalSwings = library.swings.filter { !$0.isReference }
-        let filtered: [SavedSwing]
-        if let vantage = filterVantage {
-            filtered = personalSwings.filter { $0.vantage == vantage }
-        } else {
-            filtered = personalSwings
-        }
-        return filtered.sorted { $0.createdAt > $1.createdAt }
-    }
+    private var filteredSwings: [SavedSwing] { library.collection(filterVantage).swings }
 
-    private var starredSwings: [SavedSwing] {
-        filteredSwings.filter(\.isFavorite)
-    }
+    private var starredSwings: [SavedSwing] { library.collection(filterVantage).starred }
 
     private var referenceSwings: [SavedSwing] {
         library.swings.filter { $0.isReference }
@@ -106,8 +95,7 @@ struct LibraryView: View {
             .navigationTitle("My Swings")
             .navigationDestination(item: $openedSwing) { opened in
                 if let swing = library.swings.first(where: { $0.id == opened.swingID }) {
-                    SwingDetailView(swing: swing,
-                                    reviewSwings: opened.reviewIDs.compactMap { id in library.swings.first { $0.id == id } })
+                    SwingDetailView(swing: swing, reviewSwings: library.swings(withIDs: opened.reviewIDs))
                 }
             }
             .safeAreaInset(edge: .top) {
@@ -469,13 +457,14 @@ struct LibraryView: View {
                     .padding(.bottom, LibraryGrid.sectionGap)
                 }
 
+                let starredSwings = starredSwings
                 if !starredSwings.isEmpty && !isSelecting {
                     librarySectionTitle("Starred", systemImage: "star")
 
+                    let mixed = Self.mixesVantages(starredSwings)
                     LazyVGrid(columns: columns, spacing: LibraryGrid.gutter) {
                         ForEach(starredSwings) { swing in
-                            swingCard(swing, reviewSwings: starredSwings,
-                                      showsVantage: Self.mixesVantages(starredSwings))
+                            swingCard(swing, reviewSwings: starredSwings, showsVantage: mixed)
                         }
                     }
                     .padding(.bottom, LibraryGrid.sectionGap)
@@ -483,13 +472,13 @@ struct LibraryView: View {
 
                 let swings = filteredSwings
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(SwingSession.group(swings)) { session in
+                    ForEach(library.collection(filterVantage).sessions) { session in
                         sessionHeader(session)
+                        let mixed = Self.mixesVantages(session.swings)
 
                         LazyVGrid(columns: columns, spacing: LibraryGrid.gutter) {
                             ForEach(session.swings) { swing in
-                                swingCard(swing, reviewSwings: swings,
-                                          showsVantage: Self.mixesVantages(session.swings))
+                                swingCard(swing, reviewSwings: swings, showsVantage: mixed)
                                     .accessibilityIdentifier("swing-card")
                                     .onGeometryChange(for: CGRect.self) { proxy in
                                         proxy.frame(in: .global)

@@ -31,6 +31,64 @@ final class ClipStorageTests: XCTestCase {
         XCTAssertEqual(PHPhotoLibrary.authorizationStatus(for: .addOnly), authorization)
     }
 
+    /// Auto can save two swings at once. Each must be in the file when its
+    /// save returns, whatever else was saved meanwhile.
+    func testEverySwingSavedAtOnceIsOnDiskWhenItsSaveReturns() async throws {
+        let previous = UserDefaults.standard.object(forKey: ClipStoragePreference.saveToPhotosKey)
+        defer { UserDefaults.standard.set(previous, forKey: ClipStoragePreference.saveToPhotosKey) }
+        UserDefaults.standard.set(false, forKey: ClipStoragePreference.saveToPhotosKey)
+        let library = SwingLibrary.shared
+        let file = AppDataRoot.documents.appendingPathComponent("swing_library.json")
+        let source = FileManager.default.temporaryDirectory.appendingPathComponent("storage-test-\(UUID()).mov")
+        defer { try? FileManager.default.removeItem(at: source) }
+        try await writeRotatedVideo(to: source)
+
+        var saved: [UUID] = []
+        defer { library.removeSwings(withIDs: Set(saved)) }
+        let saves = (0..<12).map { _ in
+            Task { @MainActor in
+                let swing = try await library.saveExportedSwing(from: source, vantage: .dtl, duration: 1)
+                let onDisk = try JSONDecoder().decode([SavedSwing].self, from: Data(contentsOf: file))
+                XCTAssertTrue(onDisk.contains { $0.id == swing.id })
+                library.toggleFavorite(swing)
+                return swing.id
+            }
+        }
+        for save in saves { saved.append(try await save.value) }
+        XCTAssertEqual(Set(saved).count, 12)
+        XCTAssertTrue(Set(saved).isSubset(of: library.swings.map(\.id)))
+    }
+
+    /// A library file that can't be written: the swing is reported as not
+    /// saved and isn't left in the library, and the clip stays while the
+    /// file might still list it.
+    func testASwingThatCannotBeListedIsNotPublishedAndLosesNoClip() async throws {
+        let previous = UserDefaults.standard.object(forKey: ClipStoragePreference.saveToPhotosKey)
+        defer { UserDefaults.standard.set(previous, forKey: ClipStoragePreference.saveToPhotosKey) }
+        UserDefaults.standard.set(false, forKey: ClipStoragePreference.saveToPhotosKey)
+        let library = SwingLibrary.shared
+        let source = FileManager.default.temporaryDirectory.appendingPathComponent("storage-test-\(UUID()).mov")
+        defer { try? FileManager.default.removeItem(at: source) }
+        try await writeRotatedVideo(to: source)
+        let first = try await library.saveExportedSwing(from: source, vantage: .dtl, duration: 1)
+        defer { library.removeSwings(withIDs: [first.id]) }
+        let before = library.swings.map(\.id)
+        let videos = try XCTUnwrap(library.localVideoURL(for: first)).deletingLastPathComponent()
+        let clips = Set(try FileManager.default.contentsOfDirectory(atPath: videos.path))
+
+        let documents = AppDataRoot.documents.path
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: documents)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: documents) }
+        do {
+            try await library.saveExportedSwing(from: source, vantage: .dtl, duration: 1)
+            XCTFail("Reported a swing the library file does not list")
+        } catch {}
+        XCTAssertEqual(library.swings.map(\.id), before)
+        let kept = Set(try FileManager.default.contentsOfDirectory(atPath: videos.path)).subtracting(clips)
+        XCTAssertEqual(kept.count, 1)
+        for name in kept { try FileManager.default.removeItem(at: videos.appendingPathComponent(name)) }
+    }
+
     func testFailedLocalCopyDoesNotPublishASwing() async {
         let library = SwingLibrary.shared
         let before = library.swings.map(\.id)
