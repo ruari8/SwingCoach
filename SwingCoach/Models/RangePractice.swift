@@ -38,7 +38,12 @@ nonisolated struct RangePractice: Identifiable {
     }
 }
 
-struct RangeSpeech {
+protocol RangeSpeaking {
+    func speak(_ line: String)
+    func stop()
+}
+
+struct RangeSpeech: RangeSpeaking {
     private let synth = AVSpeechSynthesizer()
 
     func speak(_ line: String) {
@@ -71,10 +76,15 @@ final class RangeCoach: ObservableObject {
             Self.practicing.withLock { $0 = active }
         }
     }
-    private let speech = RangeSpeech()
-    private var pending: (id: UUID, deadline: Date)?
-    private var expiry: Task<Void, Never>?
+    private let speech: any RangeSpeaking
+    /// Saved swings whose reading hasn't come, each with its own deadline:
+    /// another ball can be saved before the last one is read.
+    private var pending: [UUID: Task<Void, Never>] = [:]
     private var lastFault: CoachingFault?
+
+    init(speech: any RangeSpeaking = RangeSpeech()) {
+        self.speech = speech
+    }
 
     func start(_ theme: CoachingTheme, swings: [SavedSwing]) {
         guard !CoachingMetricDefinition.definition(theme.metric).needsClip else { return }
@@ -92,8 +102,8 @@ final class RangeCoach: ObservableObject {
 
     func silence() {
         hush()
-        pending = nil
-        expiry?.cancel()
+        pending.values.forEach { $0.cancel() }
+        pending.removeAll()
     }
 
     func stop() {
@@ -112,28 +122,34 @@ final class RangeCoach: ObservableObject {
         if swings.count == 1 || practice?.baseline.isDisjoint(with: swings.map(\.id)) == true {
             reset()
         }
-        guard let newest = swings.last, Date().timeIntervalSince(newest.createdAt) < 12 else { return }
-        if let pending { practice?.record(pending.id, report: nil) }
-        silence()
-        pending = (newest.id, Date().addingTimeInterval(4))
-        expiry = Task { [weak self] in
+        guard let newest = swings.last, Date().timeIntervalSince(newest.createdAt) < 12,
+              pending[newest.id] == nil else { return }
+        hush()
+        pending[newest.id] = Task { [weak self] in
             try? await Task.sleep(for: .seconds(4))
-            guard !Task.isCancelled, let self, let pending = self.pending else { return }
-            self.practice?.record(pending.id, report: nil)
-            self.pending = nil
+            guard !Task.isCancelled, let self, self.pending.removeValue(forKey: newest.id) != nil else { return }
+            self.practice?.record(newest.id, report: nil)
         }
     }
 
-    func read(_ swings: [SavedSwing], latest report: SwingCoachingReport?,
+    /// Takes in the readings that have come. Every one counts for a set;
+    /// only the newest swing is talked about, unless it ends the set.
+    func read(_ swings: [SavedSwing], report: (SavedSwing) -> SwingCoachingReport?,
               cadence: CoachingCadence, voice: Bool, recapIDs: [UUID]?) {
-        guard let pending, pending.deadline > Date(), let swing = swings.last, swing.id == pending.id,
-              let report else { return }
-        self.pending = nil
-        expiry?.cancel()
+        for swing in swings where pending[swing.id] != nil {
+            guard let reading = report(swing) else { continue }
+            pending.removeValue(forKey: swing.id)?.cancel()
+            take(reading, of: swing, isNewest: swing.id == swings.last?.id, in: swings,
+                 cadence: cadence, voice: voice, recapIDs: recapIDs)
+        }
+    }
+
+    private func take(_ report: SwingCoachingReport, of swing: SavedSwing, isNewest: Bool, in swings: [SavedSwing],
+                      cadence: CoachingCadence, voice: Bool, recapIDs: [UUID]?) {
         if let set = practice {
             guard !set.complete else { return }
             practice?.record(swing.id, report: report)
-            guard voice, let updated = practice else { return }
+            guard voice, let updated = practice, isNewest || updated.complete else { return }
             if updated.complete {
                 speech.speak("Set complete. \(updated.inZone) of three in zone.")
             } else if updated.skipped != nil {
@@ -143,13 +159,14 @@ final class RangeCoach: ObservableObject {
             }
             return
         }
-        guard voice, report.exclusion == nil, cadence != .onRequest else { return }
+        guard voice, isNewest, cadence != .onRequest else { return }
         let store = SwingCoachingStore.shared
         if let size = cadence.recapSize {
             guard let recapIDs, recapIDs.last == swing.id else { return }
-            let reports = swings.filter { recapIDs.contains($0.id) }.compactMap { store.report(for: $0) }
+            let reports = swings.filter { recapIDs.contains($0.id) }.compactMap { $0.id == swing.id ? report : store.report(for: $0) }
+            // One swing it can't judge doesn't silence the rest.
             speakRecap(Array(reports.suffix(size)))
-        } else {
+        } else if report.exclusion == nil {
             let verdict = store.verdict(for: swing, report: report)
             if case .focus(let finding) = verdict {
                 guard lastFault != finding.fault else { return }

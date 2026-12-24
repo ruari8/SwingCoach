@@ -14,7 +14,7 @@
 
 The theme comes from the existing session rules. Four swings and at least half of measurable swings must show the pattern. A grouped theme can include several observations, so practice tracks just the named drawing. A one-step miss says “Just outside” to avoid overinterpreting direction near a boundary. This is a display convention. We have no per-check estimate of measurement noise. Results describe three observations and make no claim about ball flight or lasting change.
 
-A set belongs to the current Auto visit. Stop, backgrounding or leaving Auto retains a partial review in memory. First readings use body checks from frame copies. A later clip reading may revise a picture. Speech is opt-in, uses the existing mixing audio session and follows the current route. During a set it replaces normal recaps. No recording of the golfer's voice is needed. Speaker, AirPods, music coexistence and capture performance still need physical range validation.
+A set belongs to the current Auto visit. Stop, backgrounding or leaving Auto retains a partial review in memory. First readings use body checks from frame copies. A later clip reading may revise a picture. Speech and practice measure swings while Auto records even when "Measure swings while Auto records" is off, because they have nothing to say otherwise; a hot phone still skips it. Speech is opt-in, uses the existing mixing audio session and follows the current route. During a set it replaces normal recaps. No recording of the golfer's voice is needed. Speaker, AirPods, music coexistence and capture performance still need physical range validation.
 
 ## Content
 

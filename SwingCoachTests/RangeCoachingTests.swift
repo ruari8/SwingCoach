@@ -51,16 +51,67 @@ final class RangeCoachingTests: XCTestCase {
         swings.append(swing())
         coach.saved(swings)
         coach.hush()
-        coach.read(swings, latest: sample, cadence: .everySwing, voice: false, recapIDs: nil)
+        coach.read(swings, report: { _ in sample }, cadence: .everySwing, voice: false, recapIDs: nil)
         XCTAssertEqual(coach.practice?.reps.map(\.id), [swings[1].id])
         swings.append(swing())
         coach.saved(swings)
         coach.stop()
-        coach.read(swings, latest: sample, cadence: .everySwing, voice: false, recapIDs: nil)
+        coach.read(swings, report: { _ in sample }, cadence: .everySwing, voice: false, recapIDs: nil)
         XCTAssertEqual(coach.practice?.reps.count, 1)
         coach.saved([swing()])
         XCTAssertNil(coach.practice)
         coach.reset()
+    }
+
+    @MainActor
+    func testASwingSavedBeforeTheLastWasReadLosesNeitherRep() async throws {
+        let coach = RangeCoach(speech: Spoken())
+        let sample = report([result(.handDepthTop, level: -3)])
+        let theme = try XCTUnwrap(CoachingFeedback.themes(in: Array(repeating: sample, count: 4)).first)
+        var swings = [savedSwing()]
+        coach.start(theme, swings: swings)
+        swings.append(savedSwing())
+        coach.saved(swings)
+        swings.append(savedSwing())
+        coach.saved(swings)
+        coach.read(swings, report: { $0.id == swings[2].id ? nil : sample }, cadence: .everySwing, voice: false, recapIDs: nil)
+        XCTAssertNil(coach.practice?.skipped)
+        coach.read(swings, report: { _ in sample }, cadence: .everySwing, voice: false, recapIDs: nil)
+        XCTAssertEqual(coach.practice?.reps.map(\.id), [swings[1].id, swings[2].id])
+        coach.reset()
+    }
+
+    /// The recap card shows then too, so the voice must not stay silent.
+    @MainActor
+    func testARecapEndingOnASwingItCannotJudgeIsStillSpoken() async throws {
+        let spoken = Spoken()
+        let coach = RangeCoach(speech: spoken)
+        let last = savedSwing(), judged = savedSwing(), store = SwingCoachingStore.shared
+        defer { store.removeCoaching(for: [judged.id]) }
+        try JSONEncoder().encode(report([result(.handDepthTop, level: 0)])).write(to: AppDataRoot.support
+            .appendingPathComponent("SwingCoaching/\(judged.id.uuidString).report.json"))
+        var short = report([result(.handDepthTop, level: -3)])
+        short.swingLength = .short
+        XCTAssertNotNil(short.exclusion)
+
+        coach.saved([judged, last])
+        coach.read([judged, last], report: { _ in short }, cadence: .everyFive, voice: true, recapIDs: [judged.id, last.id])
+        XCTAssertEqual(spoken.lines, ["Set recorded. No repeated pattern."])
+
+        let next = savedSwing()
+        coach.saved([judged, last, next])
+        coach.read([judged, last, next], report: { _ in short }, cadence: .everySwing, voice: true, recapIDs: nil)
+        XCTAssertEqual(spoken.lines.count, 1, "On its own it has nothing to say")
+    }
+
+    private final class Spoken: RangeSpeaking {
+        private(set) var lines: [String] = []
+        func speak(_ line: String) { lines.append(line) }
+        func stop() {}
+    }
+
+    private func savedSwing() -> SavedSwing {
+        SavedSwing(id: UUID(), photoAssetID: "", vantage: .dtl, duration: 4, createdAt: Date(), notes: nil)
     }
 
     @MainActor

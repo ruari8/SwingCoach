@@ -152,7 +152,7 @@ struct AutoCoachingPanel: View {
             recapIDs = due
         }
         if listening {
-            coach.read(swings, latest: swings.last.flatMap { store.report(for: $0) },
+            coach.read(swings, report: { store.report(for: $0) },
                        cadence: cadence, voice: voice && !collecting, recapIDs: recapIDs)
         }
     }
