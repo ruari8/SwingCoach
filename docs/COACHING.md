@@ -70,6 +70,8 @@ On 24 December 2026 body, club and ball moved from Vision's body pose and the YO
 - Tempo reads on 80 of the 87 instead of 66, the club at delivery on 84 instead of 40. The session keeps the same three themes.
 - The limits of the pro set above still hold. Refit every zone with this reader when the pro clips are at hand.
 
+On the phone (iPhone 17, optimised build, 24 December 2026): 0.8–1.0 s for a clip Auto has just saved, 2.5–3.6 s for longer range clips (3.9 s before), and 4.3 s for an old Library swing with the networks still to load. The first reading during Auto takes 0.4 s (1.0–1.3 s before), 2.0 s on the first swing while they load. Three swings through Auto dropped no frames.
+
 The network needs to know where the golfer stands, so Auto still finds the ball and golfer with YOLO.
 
 ## Camera placement
@@ -161,18 +163,10 @@ From a passing camera three sessions give the same long-club swing within a step
 
 ### The first reading during Auto
 
-The first reading has body checks only. Against the full clip (Mac simulation of the copies, `COACH_MODE=live`, 135 swings):
+The first reading has body checks only. Against the full clip with the one network (24 December 2026, Mac simulation of the copies, `COACH_MODE=live`, 87 swings of 7 and 15 November): every body check is within one level on 98–100% of swings, where the old reader managed 86–100%, and standing up through impact is the body theme from both.
 
-| | 23 Oct | 7 Nov | 15 Nov |
-| --- | --- | --- | --- |
-| Body levels within one | 86–100% | 94–100% | 90–100% |
-| Body theme, clip | Trail knee 38/43 | Trail knee 28/31 | Head up 36/48 |
-| Body theme, first reading | Trail knee 34/40 | Trail knee 29/31 | Head up 37/49 |
-| Same kind of verdict | 35/48 | 21/35 | 42/52 |
-
-- Club readings didn't hold: on 15 Nov takeaway moved a step (53% within one) and made a theme the clip didn't have; on 7 Nov transition read 2° steeper. So they wait for the clip.
-- Following the club at 30 samples a second changed no body reading, so it was dropped (10 detector calls a swing instead of about 70).
-- A swing's verdict changes on a fifth to two fifths of swings when the clip arrives, mostly club faults added. Session body themes don't move.
+- With the old reader club readings didn't hold on the copies: on 15 Nov takeaway moved a step and made a theme the clip didn't have. So club checks wait for the clip. The new reader hasn't been tried on them.
+- A swing's verdict can still change when the clip arrives, mostly club faults added.
 
 ### On the phone
 
