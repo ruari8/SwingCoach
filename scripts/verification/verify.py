@@ -6,7 +6,9 @@ Usage: scripts/verify.sh <area>... [--only TestClass[/testMethod]]... [--artifac
 Start here:
   changed  every area that can observe the files changed since main (committed,
            uncommitted and untracked), plus lint; docs-only changes run lint only.
-           `--dry-run` prints the route without running it.
+           `--dry-run` prints the route without running it. An area that already
+           passed is skipped while nothing it can observe has changed since, in
+           any worktree of this clone; `--fresh` runs every routed area anyway.
 
 Default areas (`all` runs every one):
   smoke    launch, play a synthetic clip, go back, enter Capture
@@ -51,6 +53,7 @@ from typing import Callable, Optional
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import passes  # noqa: E402
 import routing  # noqa: E402
 BUNDLE = "Pear.ai.SwingCoach"
 DEVICE_TYPE = "com.apple.CoreSimulator.SimDeviceType.iPhone-17"
@@ -625,15 +628,17 @@ def build(run):
        str(DERIVED_DATA / "Build/Products/Debug-iphonesimulator/SwingCoach.app"))
 
 
-def report(run, areas, verdict):
+def report(run, areas, verdict, skipped):
     lines = [f"{'step':<20}{'pass':>6}{'fail':>6}{'skip':>6}{'sec':>6}  check"]
     for entry in run.log:
         lines.append(f"{entry['step']:<20}{entry.get('passed', '-'):>6}{entry.get('failed', '-'):>6}"
                      f"{entry.get('skipped', '-'):>6}{entry.get('seconds', '-'):>6}  {entry.get('check', '')}")
+    for area, entry in skipped.items():
+        lines.append(f"{area:<20}already passed at {entry['at']}, nothing it observes changed since: {entry['artifacts']}")
     if "build_seconds" in run.state:
         lines.append(f"build: {run.state['build_seconds']} s")
     (run.artifacts / "report.json").write_text(json.dumps(
-        {"areas": areas, "verdict": verdict, "steps": run.log, **{k: v for k, v in run.state.items()
+        {"areas": areas, "verdict": verdict, "already_passed": skipped, "steps": run.log, **{k: v for k, v in run.state.items()
                                                                      if k == "build_seconds"}}, indent=2))
     print("\n".join(lines))
 
@@ -660,8 +665,13 @@ def main():
     parser.add_argument("areas", nargs="+", metavar="area")
     parser.add_argument("--only", action="append", help="run only TestClass or TestClass/testMethod within the areas; repeatable")
     parser.add_argument("--artifacts", type=Path, help="artifact directory (default .verification-artifacts/verify/<time>)")
+    parser.add_argument("--fresh", action="store_true", help="with `changed`: rerun areas whose earlier pass still stands")
     parser.add_argument("--dry-run", action="store_true", help="print the areas `changed` picks and exit")
     args = parser.parse_args()
+    # Taken before anything runs: what an area passes on is this tree, not later edits.
+    tree = passes.snapshot(ROOT)
+    toolchain = sh("xcodebuild", "-version", check=False).replace("\n", " ") if shutil.which("xcodebuild") else ""
+    skipped = {}
     if "changed" in args.areas:
         paths = routing.changed_paths(ROOT)
         routed, notes, unrouted = routing.route(paths, routing.areas_by_test_class(AREAS))
@@ -671,9 +681,19 @@ def main():
             print(f"  note: {note}")
         for path in unrouted:
             print(f"  unrouted: {path}")
+        tests = routing.areas_by_test_class(AREAS)
+        if not args.fresh:
+            for area in routed:
+                standing = passes.earlier_pass(ROOT, area, tree, toolchain, tests)
+                if standing:
+                    skipped[area] = standing
+                    print(f"  already passed: {area} at {standing['at']}, nothing it observes changed since ({standing['artifacts']})")
         if args.dry_run:
             sys.exit(0)
-        args.areas = [a for a in args.areas if a != "changed"] + routed
+        args.areas = [a for a in args.areas if a != "changed"] + [a for a in routed if a not in skipped]
+        if not args.areas:
+            print("PASS every routed area already passed; rerun with --fresh to run them again")
+            sys.exit(0)
     areas = []
     for area in args.areas:
         for name in DEFAULT_AREAS if area == "all" else [area]:
@@ -721,13 +741,19 @@ def main():
             build(run)
         # A failing step does not stop the others; the verdict lists every failure.
         failures = []
+        failed_steps = set()
         for step, tests in plan:
             print(f"Running {step.name}…", flush=True)
             try:
                 run_step(run, step, tests)
             except Failed as error:
                 failures.append(str(error))
+                failed_steps.add(step.name)
                 print(f"  {error}", flush=True)
+        if not only:
+            for area in areas:
+                if area in AREAS and not failed_steps & {step.name for step in AREAS[area]}:
+                    passes.record(ROOT, area, tree, toolchain, artifacts, routing.areas_by_test_class(AREAS))
         host_checks = {
             "lint": [sys.executable, str(ROOT / "scripts/lint_repo.py")],
             "scripts": [sys.executable, "-m", "unittest", "discover", "-s", str(ROOT / "scripts"), "-p", "test_*.py"],
@@ -738,6 +764,7 @@ def main():
                     run_trim_clock(run)
                 else:
                     run_host_check(run, name, host_checks[name])
+                passes.record(ROOT, name, tree, toolchain, artifacts, routing.areas_by_test_class(AREAS))
             except Failed as error:
                 failures.append(str(error))
         if failures:
@@ -762,7 +789,7 @@ def main():
             verdict, reason = "FAIL", cleanup
         (artifacts / "cleanup.txt").write_text(cleanup + "\n")
         fcntl.flock(lock, fcntl.LOCK_UN)
-        report(run, areas, verdict)
+        report(run, areas, verdict, skipped)
         print(f"total: {round(time.monotonic() - started)} s; {cleanup}")
         print(f"{verdict}{' ' + reason if reason else ''}")
         print(f"Artifacts: {artifacts}")
