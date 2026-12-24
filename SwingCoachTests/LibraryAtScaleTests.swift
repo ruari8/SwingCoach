@@ -87,7 +87,7 @@ final class LibraryAtScaleTests: XCTestCase {
 
     // MARK: Posters
 
-    /// A clip has a keyframe only every two seconds of real time; the
+    /// A clip's keyframes can be two seconds of real time apart; the
     /// poster is the frame asked for, not the keyframe near it.
     func testPosterIsTheExactFrameAndIsReadFromTheClipOnce() async throws {
         let clip = folder.appendingPathComponent("clip.mp4")

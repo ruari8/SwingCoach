@@ -54,9 +54,9 @@ nonisolated enum SwingPoster {
 
     /// The picture from a clip file, read and cropped off the caller's
     /// actor. The frame is decoded just big enough that a 16:9 clip either
-    /// way up still covers the square. It is the exact frame: a clip has a
-    /// keyframe every two seconds of real time, and the nearest one is
-    /// anywhere from address to follow-through.
+    /// way up still covers the square. It is the exact frame: a clip's
+    /// keyframes can be two seconds of real time apart, so the nearest one
+    /// is anywhere from address to follow-through.
     @concurrent
     static func picture(fromClipAt url: URL, time: Double, side: CGFloat) async -> UIImage? {
         let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
