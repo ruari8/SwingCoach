@@ -70,7 +70,7 @@ On 24 December 2026 body, club and ball moved from Vision's body pose and the YO
 - Tempo reads on 80 of the 87 instead of 66, the club at delivery on 84 instead of 40. The session keeps the same three themes.
 - The limits of the pro set above still hold. Refit every zone with this reader when the pro clips are at hand.
 
-On the phone (iPhone 17, optimised build, 24 December 2026): 0.8–1.0 s for a clip Auto has just saved, 2.5–3.6 s for longer range clips (3.9 s before), and 4.3 s for an old Library swing with the networks still to load. The first reading during Auto takes 0.4 s (1.0–1.3 s before), 2.0 s on the first swing while they load. Three swings through Auto dropped no frames.
+On the phone (iPhone 17, optimised build, 24 December 2026): 0.8–1.0 s for two clips Auto had just saved, 2.5–3.6 s for three saved range clips of the same length (3.9 s on average before; why they are slower is not known), and 4.3 s for an old Library swing with the networks still to load. The first reading during Auto takes 0.4 s (1.0–1.3 s before), 2.0 s on the first swing while they load. Three swings through Auto dropped no frames.
 
 The network needs to know where the golfer stands, so Auto still finds the ball and golfer with YOLO.
 
