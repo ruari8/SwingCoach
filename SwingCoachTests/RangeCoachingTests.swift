@@ -49,16 +49,17 @@ final class RangeCoachingTests: XCTestCase {
         var swings = [swing()]
         coach.start(theme, swings: swings)
         swings.append(swing())
-        coach.saved(swings)
+        coach.saved(swings, new: [swings.last!])
         coach.hush()
         coach.read(swings, report: { _ in sample }, cadence: .everySwing, voice: false, recapIDs: nil)
         XCTAssertEqual(coach.practice?.reps.map(\.id), [swings[1].id])
         swings.append(swing())
-        coach.saved(swings)
+        coach.saved(swings, new: [swings.last!])
         coach.stop()
         coach.read(swings, report: { _ in sample }, cadence: .everySwing, voice: false, recapIDs: nil)
         XCTAssertEqual(coach.practice?.reps.count, 1)
-        coach.saved([swing()])
+        let other = swing()
+        coach.saved([other], new: [other])
         XCTAssertNil(coach.practice)
         coach.reset()
     }
@@ -71,13 +72,26 @@ final class RangeCoachingTests: XCTestCase {
         var swings = [savedSwing()]
         coach.start(theme, swings: swings)
         swings.append(savedSwing())
-        coach.saved(swings)
+        coach.saved(swings, new: [swings.last!])
         swings.append(savedSwing())
-        coach.saved(swings)
+        coach.saved(swings, new: [swings.last!])
         coach.read(swings, report: { $0.id == swings[2].id ? nil : sample }, cadence: .everySwing, voice: false, recapIDs: nil)
         XCTAssertNil(coach.practice?.skipped)
         coach.read(swings, report: { _ in sample }, cadence: .everySwing, voice: false, recapIDs: nil)
         XCTAssertEqual(coach.practice?.reps.map(\.id), [swings[1].id, swings[2].id])
+        coach.reset()
+    }
+
+    @MainActor
+    func testTwoSwingsThatLandTogetherBothCount() async throws {
+        let coach = RangeCoach(speech: Spoken())
+        let sample = report([result(.handDepthTop, level: -3)])
+        let theme = try XCTUnwrap(CoachingFeedback.themes(in: Array(repeating: sample, count: 4)).first)
+        let before = savedSwing(), pair = [savedSwing(), savedSwing()]
+        coach.start(theme, swings: [before])
+        coach.saved([before] + pair, new: pair)
+        coach.read([before] + pair, report: { _ in sample }, cadence: .everySwing, voice: false, recapIDs: nil)
+        XCTAssertEqual(coach.practice?.reps.map(\.id), pair.map(\.id))
         coach.reset()
     }
 
@@ -94,12 +108,12 @@ final class RangeCoachingTests: XCTestCase {
         short.swingLength = .short
         XCTAssertNotNil(short.exclusion)
 
-        coach.saved([judged, last])
+        coach.saved([judged, last], new: [last])
         coach.read([judged, last], report: { _ in short }, cadence: .everyFive, voice: true, recapIDs: [judged.id, last.id])
         XCTAssertEqual(spoken.lines, ["Set recorded. No repeated pattern."])
 
         let next = savedSwing()
-        coach.saved([judged, last, next])
+        coach.saved([judged, last, next], new: [next])
         coach.read([judged, last, next], report: { _ in short }, cadence: .everySwing, voice: true, recapIDs: nil)
         XCTAssertEqual(spoken.lines.count, 1, "On its own it has nothing to say")
     }

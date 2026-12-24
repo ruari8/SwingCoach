@@ -118,17 +118,19 @@ final class RangeCoach: ObservableObject {
         speech.speak(recap.theme?.text ?? "Set recorded. No repeated pattern.")
     }
 
-    func saved(_ swings: [SavedSwing]) {
-        if swings.count == 1 || practice?.baseline.isDisjoint(with: swings.map(\.id)) == true {
+    /// `new` are the swings just added: more than one when two saves land
+    /// together.
+    func saved(_ swings: [SavedSwing], new: [SavedSwing]) {
+        if swings.count == new.count || practice?.baseline.isDisjoint(with: swings.map(\.id)) == true {
             reset()
         }
-        guard let newest = swings.last, Date().timeIntervalSince(newest.createdAt) < 12,
-              pending[newest.id] == nil else { return }
-        hush()
-        pending[newest.id] = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(4))
-            guard !Task.isCancelled, let self, self.pending.removeValue(forKey: newest.id) != nil else { return }
-            self.practice?.record(newest.id, report: nil)
+        for swing in new where Date().timeIntervalSince(swing.createdAt) < 12 && pending[swing.id] == nil {
+            hush()
+            pending[swing.id] = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(4))
+                guard !Task.isCancelled, let self, self.pending.removeValue(forKey: swing.id) != nil else { return }
+                self.practice?.record(swing.id, report: nil)
+            }
         }
     }
 

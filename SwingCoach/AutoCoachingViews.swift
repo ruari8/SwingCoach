@@ -122,8 +122,9 @@ struct AutoCoachingPanel: View {
         .animation(.easeInOut(duration: 0.25), value: recapIDs)
         .onAppear { update(measured.map(\.swing.id)) }
         .onChange(of: swings.map(\.id)) { old, new in
-            guard listening, let last = new.last, !old.contains(last) else { return }
-            coach.saved(swings)
+            let added = swings.filter { new.contains($0.id) && !old.contains($0.id) }
+            guard listening, !added.isEmpty else { return }
+            coach.saved(swings, new: added)
             update(measured.map(\.swing.id))
         }
         .onChange(of: store.revision) {
