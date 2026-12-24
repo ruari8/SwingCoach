@@ -61,6 +61,33 @@ extension XCUIApplication {
     }
 }
 
+/// XCTest's own waits first look after a full second, then once a second, even
+/// when the element is already there. These look at once, then ten times a
+/// second. Same names, so every test in this target uses them.
+extension XCUIElement {
+    @nonobjc func waitForExistence(timeout: TimeInterval) -> Bool {
+        waitUntil(timeout: timeout) { exists }
+    }
+
+    @nonobjc func waitForNonExistence(timeout: TimeInterval) -> Bool {
+        waitUntil(timeout: timeout) { !exists }
+    }
+
+    func waitForLabel(_ expected: String, timeout: TimeInterval) -> Bool {
+        waitUntil(timeout: timeout) { exists && label == expected }
+    }
+}
+
+/// True as soon as `condition` holds, false when `timeout` passes first.
+func waitUntil(timeout: TimeInterval, _ condition: () -> Bool) -> Bool {
+    let deadline = Date(timeIntervalSinceNow: timeout)
+    while !condition() {
+        guard Date() < deadline else { return false }
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.1))
+    }
+    return true
+}
+
 /// The review counter on page `k of n` of a collection ordered newest
 /// first (every Library collection, and the references the Auto fixtures
 /// show): the player numbers swings in the order hit, oldest first.

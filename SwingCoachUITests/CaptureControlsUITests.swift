@@ -198,25 +198,22 @@ final class CaptureControlsUITests: XCTestCase {
         let timeline = app.otherElements["playback-timeline"]
         XCTAssertTrue(timeline.waitForExistence(timeout: 5))
         app.buttons["Play"].tap()
-        let advanced = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+        XCTAssertTrue(waitUntil(timeout: 5) {
             (Double(timeline.value as? String ?? "") ?? 0) > 0.1
-        }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [advanced], timeout: 5), .completed)
+        })
         app.buttons["Pause"].tap()
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.43))
         let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.43))
         start.press(forDuration: 0.05, thenDragTo: end)
-        let paged = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+        XCTAssertTrue(waitUntil(timeout: 5) {
             position.label == swingCounter("2 of 3")
-        }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [paged], timeout: 5), .completed)
+        })
         attach(app, "auto-review-shared-player")
         app.buttons["Delete this swing"].tap()
         app.buttons["Delete from SwingCoach"].tap()
-        let deleted = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+        XCTAssertTrue(waitUntil(timeout: 5) {
             position.label == swingCounter("2 of 2")
-        }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [deleted], timeout: 5), .completed)
+        })
         close.tap()
         XCTAssertTrue(saved.waitForExistence(timeout: 5))
         XCTAssertEqual(saved.label, "Review 2 saved swings")
@@ -230,8 +227,7 @@ final class CaptureControlsUITests: XCTestCase {
             + ["-ui-testing-auto-export", "-storage.saveToPhotos", "NO"])
         let saved = app.buttons["capture-saved-swings"]
         func waitForLabel(_ label: String) {
-            let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", label), object: saved)
-            XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 20), .completed, "Expected \(label), saw \(saved.label)")
+            XCTAssertTrue(saved.waitForLabel(label, timeout: 20), "Expected \(label), saw \(saved.label)")
         }
         XCTAssertTrue(saved.waitForExistence(timeout: 20))
         waitForLabel("Review 1 saved swings")
@@ -318,25 +314,22 @@ final class CaptureControlsUITests: XCTestCase {
 
     private func returnToCapture(_ app: XCUIApplication) {
         app.buttons["Done"].tap()
-        let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+        XCTAssertTrue(waitUntil(timeout: 10) {
             !app.navigationBars["Settings"].exists
-        }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 10), .completed)
+        })
 
         let capture = app.tabBars.buttons["Capture"]
         waitUntilHittable(capture)
         capture.tap()
-        let selected = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+        XCTAssertTrue(waitUntil(timeout: 10) {
             capture.isSelected && app.captureFrameRate.exists
-        }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 10), .completed)
+        })
     }
 
     private func waitUntilHittable(_ element: XCUIElement) {
-        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+        XCTAssertTrue(waitUntil(timeout: 10) {
             element.exists && element.isHittable
-        }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed)
+        })
     }
 
     private func tapSwitch(_ toggle: XCUIElement) {
@@ -344,10 +337,9 @@ final class CaptureControlsUITests: XCTestCase {
         // control; tapping the label's centre does not toggle it on iOS 26.
         let expected = toggle.value as? String == "1" ? "0" : "1"
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
-        let changed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+        XCTAssertTrue(waitUntil(timeout: 5) {
             toggle.value as? String == expected
-        }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 5), .completed)
+        })
     }
 
     private func assertStats(_ expected: String, in app: XCUIApplication) {

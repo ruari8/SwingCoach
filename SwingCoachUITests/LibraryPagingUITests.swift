@@ -92,10 +92,9 @@ final class LibraryPagingUITests: XCTestCase {
         let play = try XCTUnwrap(app.buttons.matching(identifier: "Play")
             .allElementsBoundByIndex.first { $0.isHittable })
         play.tap()
-        let advanced = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+        XCTAssertTrue(waitUntil(timeout: 5) {
             (Double(timeline.value as? String ?? "") ?? 0) > initialTime + 0.1
-        }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [advanced], timeout: 5), .completed)
+        })
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = "Review video playing"
         attachment.lifetime = .keepAlways
@@ -199,8 +198,7 @@ final class LibraryPagingUITests: XCTestCase {
     private func assertSettledPage(_ app: XCUIApplication, position: String, reference: Int? = nil, file: StaticString = #filePath, line: UInt = #line) {
         let label = app.staticTexts["swing-position"]
         let counter = swingCounter(position)
-        let settled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", counter), object: label)
-        XCTAssertEqual(XCTWaiter.wait(for: [settled], timeout: 3), .completed, "Expected \(counter), got \(label.label)", file: file, line: line)
+        XCTAssertTrue(label.waitForLabel(counter, timeout: 3), "Expected \(counter), got \(label.label)", file: file, line: line)
         let viewport = app.frame
         let visiblePages = app.otherElements.matching(identifier: "swing-review-page").allElementsBoundByIndex.filter {
             $0.frame.intersection(viewport).width > 2
@@ -231,11 +229,7 @@ final class LibraryPagingUITests: XCTestCase {
         let end = reviewPage.coordinate(withNormalizedOffset: CGVector(dx: 0.18, dy: 0.5))
         start.press(forDuration: 0.05, thenDragTo: end)
 
-        let changed = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "label != %@", initialPosition),
-            object: position
-        )
-        XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 2), .completed)
+        XCTAssertTrue(waitUntil(timeout: 2) { position.exists && position.label != initialPosition })
     }
 
     func testDrawingRailDoesNotOverlapPlayerLock() throws {

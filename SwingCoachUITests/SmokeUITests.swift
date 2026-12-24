@@ -14,10 +14,9 @@ final class SmokeUITests: XCTestCase {
         let timeline = app.otherElements["playback-timeline"]
         XCTAssertTrue(timeline.waitForExistence(timeout: 10))
         app.buttons["Play"].tap()
-        let advanced = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+        XCTAssertTrue(waitUntil(timeout: 10) {
             (Double(timeline.value as? String ?? "") ?? 0) > 0.1
-        }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [advanced], timeout: 10), .completed, "The clip must play")
+        }, "The clip must play")
         attach(app, "clip-playing")
 
         app.buttons["Back to library"].tap()

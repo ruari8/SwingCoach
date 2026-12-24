@@ -57,11 +57,9 @@ final class LibraryCollectionUITests: XCTestCase {
 
     private func assertPosition(_ label: String, title: String, in app: XCUIApplication) {
         let position = app.staticTexts["swing-position"]
-        let expected = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "label == %@ AND value == %@", swingCounter(label), title), object: position
-        )
-        XCTAssertEqual(XCTWaiter.wait(for: [expected], timeout: 3), .completed,
-                       "Expected \(label), \(title); actual \(position.label), \(String(describing: position.value))")
+        XCTAssertTrue(waitUntil(timeout: 3) {
+            position.exists && position.label == swingCounter(label) && position.value as? String == title
+        }, "Expected \(label), \(title); actual \(position.label), \(String(describing: position.value))")
     }
 
     private func attachScreenshot(_ app: XCUIApplication, name: String) {

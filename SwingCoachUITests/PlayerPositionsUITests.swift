@@ -23,7 +23,7 @@ final class PlayerPositionsUITests: XCTestCase {
         attach(app, "pose-strip-on-P7")
 
         app.buttons["Hide swing positions"].tap()
-        XCTAssertFalse(strip.waitForExistence(timeout: 1))
+        XCTAssertTrue(strip.waitForNonExistence(timeout: 1))
         app.buttons["Show swing positions"].tap()
         XCTAssertTrue(strip.waitForExistence(timeout: 2))
     }
@@ -41,10 +41,9 @@ final class PlayerPositionsUITests: XCTestCase {
         app.buttons["Play"].tap()
         // The 3 s slow-motion clip passes 2.5 s after 0.31 s at 8x, but only
         // after 2.5 s at 1x; 1.5 s leaves room for the player to start.
-        let realTime = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+        XCTAssertTrue(waitUntil(timeout: 1.5) {
             (Double(timeline.value as? String ?? "") ?? 0) > 2.5
-        }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [realTime], timeout: 1.5), .completed, "Real must play at 8x")
+        }, "Real must play at 8x")
         speed.tap()
         XCTAssertEqual(speed.value as? String, "0.25x", "Real wraps back to the slowest speed")
     }
@@ -76,7 +75,7 @@ final class PlayerPositionsUITests: XCTestCase {
 
         fold.tap()
         XCTAssertEqual(fold.label, "Show player tools")
-        XCTAssertFalse(draw.waitForExistence(timeout: 1))
+        XCTAssertTrue(draw.waitForNonExistence(timeout: 1))
         fold.tap()
         XCTAssertTrue(draw.waitForExistence(timeout: 2))
 
@@ -84,10 +83,9 @@ final class PlayerPositionsUITests: XCTestCase {
             withNormalizedOffset: CGVector(dx: 0.12, dy: fold.frame.midY / app.frame.height)))
         let back = app.buttons["Back to library"]
         // Done is wider than a rail button: the rail hangs inside its width.
-        let docked = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+        XCTAssertTrue(waitUntil(timeout: 2) {
             fold.frame.midX > back.frame.minX && fold.frame.midX < back.frame.maxX && fold.frame.minY > back.frame.maxY
-        }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [docked], timeout: 2), .completed, "The rail must dock under Done")
+        }, "The rail must dock under Done")
         XCTAssertLessThan(draw.frame.midX, app.frame.midX)
         attach(app, "tool-rail-docked-left")
 

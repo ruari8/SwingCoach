@@ -153,7 +153,7 @@ final class SwingCoachingUITests: XCTestCase {
         coach.switches.firstMatch.tap()
         app.navigationBars["Layers"].buttons["Done"].tap()
 
-        XCTAssertFalse(caption.waitForExistence(timeout: 1))
+        XCTAssertTrue(caption.waitForNonExistence(timeout: 1))
         let changed = app.descendants(matching: .any)["coaching-layers-custom"]
         XCTAssertTrue(changed.waitForExistence(timeout: 2), "The video says the drawings differ from the coach's")
         attach(app, "coaching-drawings-changed")
@@ -335,7 +335,7 @@ final class SwingCoachingUITests: XCTestCase {
 
         // Closed, it can be asked for again.
         app.buttons["coach-recap-close"].tap()
-        XCTAssertFalse(recap.waitForExistence(timeout: 1))
+        XCTAssertTrue(recap.waitForNonExistence(timeout: 1))
         chip.tap()
         app.buttons["Show recap now"].tap()
         XCTAssertTrue(recap.waitForExistence(timeout: 3))

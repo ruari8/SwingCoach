@@ -118,11 +118,9 @@ final class LibrarySessionsUITests: XCTestCase {
     }
 
     private func expectColumns(_ expected: Int, _ cards: XCUIElementQuery) {
-        let changed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+        XCTAssertTrue(waitUntil(timeout: 5) {
             self.columns(cards) == expected
-        }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 5), .completed,
-                       "Expected \(expected) columns, saw \(columns(cards))")
+        }, "Expected \(expected) columns, saw \(columns(cards))")
     }
 
     private func attach(_ name: String) {

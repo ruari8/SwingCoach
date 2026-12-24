@@ -43,8 +43,7 @@ final class ReviewLockUITests: XCTestCase {
     private func openFirstReference(_ app: XCUIApplication) {
         let reference = app.buttons.containing(.staticText, identifier: "Reference swing 1").firstMatch
         XCTAssertTrue(reference.waitForExistence(timeout: 10))
-        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: reference)
-        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed)
+        XCTAssertTrue(waitUntil(timeout: 5) { reference.isHittable })
         reference.tap()
         assertPage(app, number: 1)
     }
@@ -100,8 +99,7 @@ final class ReviewLockUITests: XCTestCase {
     private func assertPage(_ app: XCUIApplication, number: Int) {
         let position = app.staticTexts["swing-position"]
         XCTAssertTrue(position.waitForExistence(timeout: 10))
-        let settled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", swingCounter("\(number) of 3")), object: position)
-        XCTAssertEqual(XCTWaiter.wait(for: [settled], timeout: 5), .completed)
+        XCTAssertTrue(position.waitForLabel(swingCounter("\(number) of 3"), timeout: 5))
     }
 
     private func assertLock(_ app: XCUIApplication, enabled: Bool, file: StaticString = #filePath, line: UInt = #line) {
