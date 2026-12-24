@@ -71,11 +71,11 @@ private struct SyntheticSwing {
             name(.rightElbow): point(0.27, 0.44), name(.leftElbow): point(0.28, 0.44),
             name(.rightWrist): point(grip.0, grip.1, confidence: wristConfidence),
             name(.leftWrist): point(grip.0, grip.1, confidence: wristConfidence),
-            name(.nose): point(0.29, 0.30 - headLift),
+            name(.head): point(0.29, 0.30 - headLift),
         ]
         frame.silhouette = silhouette(back: back)
         if let head {
-            frame.shafts = [box(from: grip, to: head)]
+            frame.club = CoachingClub(grip: point(grip.0, grip.1), head: point(head.0, head.1), headSeen: true, confidence: 0.9)
             frame.clubheads = [spot(head.0, head.1)]
         }
         if ball { frame.balls = [spot(0.44, 0.80)] }
@@ -205,21 +205,6 @@ final class SwingCoachingTests: XCTestCase {
         XCTAssertNil(CoachingAnalyzer.analyze(golfer.evidence([address])))
     }
 
-    func testClubheadSeenInTheSamePlaceEveryFrameIsIgnored() throws {
-        let golfer = SyntheticSwing()
-        var frames = [golfer.frame(1, wristConfidence: 0.1)]
-        // A bag in the corner, detected with more confidence than the club.
-        let bag = golfer.spot(0.50, 0.90, confidence: 0.99)
-        for position in 2...7 {
-            frames.append(golfer.frame(position, grip: (0.22, 0.40), head: (0.10, 0.28)))
-        }
-        for index in frames.indices { frames[index].clubheads.insert(bag, at: 0) }
-        let geometry = try XCTUnwrap(CoachingSwingGeometry(evidence: golfer.evidence(frames)))
-        let shaft = try XCTUnwrap(geometry.shaft(at: 3))
-        XCTAssertEqual(shaft.head.x, 0.10, accuracy: 0.01)
-        XCTAssertEqual(shaft.head.y, 0.28, accuracy: 0.01)
-    }
-
     // MARK: - Club timing
 
     func testTimesTakeawayDeliveryAndImpactOffTheClubTrack() throws {
@@ -245,6 +230,53 @@ final class SwingCoachingTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(times.takeaway), 1.5, accuracy: 0.01)
         XCTAssertEqual(try XCTUnwrap(times.delivery), 6.5, accuracy: 0.01)
         XCTAssertEqual(times.impact, 7.4)
+    }
+
+    func testATeeLeftStandingIsNotTheBall() throws {
+        let golfer = SyntheticSwing()
+        // The ball is struck at 7.0. The tee is then taken for it now and
+        // again, never as surely as the ball was.
+        let track = (0..<16).map { index -> CoachingFrameEvidence in
+            var frame = golfer.frame(0, clipTime: 6.2 + 0.1 * Double(index), grip: (0.30, 0.50), head: (0.40, 0.70))
+            frame.silhouette = nil
+            if index >= 8 { frame.balls = index % 3 == 0 ? [golfer.spot(0.44, 0.80, confidence: 0.45)] : [] }
+            return frame
+        }
+        let geometry = try XCTUnwrap(CoachingSwingGeometry(evidence: golfer.evidence([golfer.frame(1, wristConfidence: 0.1)], track: track)))
+        let times = CoachingCheckpointTiming.refine(geometry: geometry, modelTimes: [1: 0, 4: 6, 7: 7.1])
+        XCTAssertEqual(try XCTUnwrap(times.impact), 7.0, accuracy: 0.001)
+    }
+
+    func testTheClubDroppingBehindTheGolferAfterImpactIsNotTheDownswing() throws {
+        let golfer = SyntheticSwing()
+        func sample(_ time: Double, headY: Double) -> CoachingFrameEvidence {
+            var frame = golfer.frame(0, clipTime: time, grip: (0.30, 0.50), head: (0.40, headY))
+            frame.silhouette = nil
+            return frame
+        }
+        let track = [sample(5, headY: 0.30), sample(6.4, headY: 0.45), sample(6.6, headY: 0.55), sample(7, headY: 0.75),
+                     sample(7.6, headY: 0.40), sample(8.4, headY: 0.40), sample(8.6, headY: 0.60)]
+        let geometry = try XCTUnwrap(CoachingSwingGeometry(evidence: golfer.evidence([golfer.frame(1, wristConfidence: 0.1)], track: track)))
+        let times = CoachingCheckpointTiming.refine(geometry: geometry, modelTimes: [1: 0, 4: 4, 7: 7.1])
+        XCTAssertEqual(try XCTUnwrap(times.delivery), 6.5, accuracy: 0.01)
+    }
+
+    func testAnglesComeFromTheShaftNotTheMiddleOfTheClubhead() throws {
+        // The same swing twice; the second reads its shafts a little flatter
+        // than the line from hands to clubhead.
+        let golfer = SyntheticSwing()
+        func transition(shaftHead: (Double, Double)?) throws -> Double {
+            var down = golfer.frame(5, grip: (0.22, 0.40), head: (0.14, 0.26))
+            if let shaftHead {
+                down.club?.shaftGrip = golfer.point(0.22, 0.40)
+                down.club?.shaftHead = golfer.point(shaftHead.0, shaftHead.1)
+            }
+            let report = try XCTUnwrap(CoachingAnalyzer.analyze(golfer.evidence([
+                golfer.frame(1, wristConfidence: 0.1), golfer.frame(3, grip: (0.22, 0.40), head: (0.12, 0.28)), down,
+            ])))
+            return try XCTUnwrap(report.metric(.transition)).value
+        }
+        XCTAssertLessThan(try transition(shaftHead: (0.13, 0.27)), try transition(shaftHead: nil) - 2)
     }
 
     func testBallHiddenForAMomentIsNotImpact() throws {
@@ -620,12 +652,10 @@ final class SwingCoachingTests: XCTestCase {
         // The same when blur hides the shaft and only the wrists say where
         // the hands are; and with neither, impact can't be vouched for.
         var blurred = late
-        blurred.shafts = []
-        blurred.clubheads = []
+        blurred.club = nil
         XCTAssertTrue(try XCTUnwrap(CoachingAnalyzer.analyze(golfer.evidence([golfer.frame(1, wristConfidence: 0.1), steadyTop, blurred]))).positionsUnclear)
         var handsUnseen = golfer.frame(7, wristConfidence: 0.1, ball: false)
-        handsUnseen.shafts = []
-        handsUnseen.clubheads = []
+        handsUnseen.club = nil
         XCTAssertTrue(try XCTUnwrap(CoachingAnalyzer.analyze(golfer.evidence([golfer.frame(1, wristConfidence: 0.1), steadyTop, handsUnseen]))).positionsUnclear)
     }
 
@@ -662,20 +692,19 @@ final class SwingCoachingTests: XCTestCase {
         func sample(_ time: Double, head: (Double, Double), confidence: Double) -> CoachingFrameEvidence {
             var frame = golfer.frame(0, clipTime: time, grip: (0.22, 0.40), head: head)
             frame.silhouette = nil
-            frame.shafts[0].confidence = confidence
-            frame.clubheads[0].confidence = confidence
+            frame.club?.confidence = confidence
             return frame
         }
         // Halfway back the frame shows the shaft (no clubhead) with high
         // confidence; the track either side saw the club only faintly.
         var halfwayBack = golfer.frame(3, clipTime: 3, grip: (0.22, 0.40), head: (0.10, 0.28))
-        halfwayBack.clubheads = []
+        halfwayBack.club?.headSeen = false
         let evidence = golfer.evidence([golfer.frame(1, wristConfidence: 0.1), halfwayBack], track: [
             sample(2.9, head: (0.14, 0.30), confidence: 0.35), sample(3.1, head: (0.14, 0.30), confidence: 0.35),
         ])
         let geometry = try XCTUnwrap(CoachingSwingGeometry(evidence: evidence))
         let shaft = try XCTUnwrap(geometry.shaft(at: 3))
-        XCTAssertEqual(shaft.head.x, 0.10, accuracy: 0.01, "the frame's own shaft box")
+        XCTAssertEqual(shaft.head.x, 0.10, accuracy: 0.01, "the frame's own shaft")
         XCTAssertFalse(shaft.headDetected)
     }
 
@@ -1118,7 +1147,7 @@ final class SwingCoachingTests: XCTestCase {
         // The shaft at address under the confidence a check needs.
         let golfer = SyntheticSwing()
         var address = golfer.frame(1, wristConfidence: 0.1)
-        address.shafts = address.shafts.map { var box = $0; box.confidence = 0.2; return box }
+        address.club?.confidence = 0.2
         let shaky = try XCTUnwrap(CoachingAnalyzer.analyze(golfer.evidence([
             address,
             golfer.frame(3, grip: (0.22, 0.40), head: (0.10, 0.28)),
@@ -1135,7 +1164,7 @@ final class SwingCoachingTests: XCTestCase {
         // its own. That leaves the 3 club checks and 6 body checks at impact.
         let golfer = SyntheticSwing()
         var top = golfer.frame(4, grip: (0.20, 0.20), head: (0.10, 0.10), wristConfidence: 0.1)
-        for joint in ["leftHip", "rightHip", "root", "neck", "nose"] { top.joints[joint] = nil }
+        for joint in ["leftHip", "rightHip", "root", "neck", "head"] { top.joints[joint] = nil }
         top.silhouette = nil
         func report(addressGrip: (Double, Double)) throws -> SwingCoachingReport {
             var evidence = steepSwing(addressGrip: addressGrip)

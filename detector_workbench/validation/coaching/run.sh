@@ -17,7 +17,7 @@ ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 BUILD="${TMPDIR:-/tmp}/swingcoach-coaching-harness"
 mkdir -p "$BUILD" "$OUT"
 cd "$ROOT"
-for model in SwingPositionTCN SwingObjectsYOLO11n; do
+for model in SwingPositionTCN SwingPoints ShaftStrip; do
   [ -d "$BUILD/$model.mlmodelc" ] || xcrun coremlcompiler compile "SwingCoach/MLModels/$model.mlpackage" "$BUILD/" >/dev/null
 done
 # The store, the session summary and the views need the app; everything else
@@ -27,7 +27,7 @@ swiftc -O -parse-as-library -suppress-warnings -o "$BUILD/harness" \
   SwingCoach/Models/SwingPositions/SwingPositions.swift \
   SwingCoach/Models/SwingPositions/SwingTempo.swift \
   SwingCoach/Models/SwingPositions/SwingPositionAnalyzer.swift \
-  SwingCoach/Models/GolfObjectDetector.swift \
+  SwingCoach/Models/SwingPoints/*.swift \
   $(ls SwingCoach/Models/Coaching/Coaching*.swift | grep -v CoachingSessionSummary) \
   detector_workbench/validation/coaching/harness.swift
 (
@@ -37,6 +37,6 @@ swiftc -O -parse-as-library -suppress-warnings -o "$BUILD/harness" \
       [ -e "$f" ] && set -- "$@" "$f"
     done
   done
-  "$BUILD/harness" "$BUILD/SwingPositionTCN.mlmodelc" "$BUILD/SwingObjectsYOLO11n.mlmodelc" "$SCALE" "$OUT" "$@"
+  "$BUILD/harness" "$BUILD" "$SCALE" "$OUT" "$@"
 )
 tools/venv/bin/python detector_workbench/validation/coaching/review.py "$OUT" "$@"

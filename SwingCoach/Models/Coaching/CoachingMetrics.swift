@@ -112,6 +112,8 @@ nonisolated struct CoachingMetricDefinition {
     /// rounded) of the 96 tour-pro swings that pass the same checks a swing
     /// here has to pass to be judged; see docs/COACHING.md. A level counts
     /// steps outside what good players do. The address plane is a guide.
+    /// Lead arm and posture at the top are moved 5 degrees from that fit,
+    /// for points `SwingPoints` puts in a different place than Vision did.
     static let all: [CoachingMetricDefinition] = [
         // Setup depends on the club, and the pro swings behind these zones
         // are mostly drivers: guides until there are zones per club.
@@ -133,7 +135,7 @@ nonisolated struct CoachingMetricDefinition {
               below: "Shaft pointed well inside the ball", above: "Shaft pointed outside the ball",
               measures: "Where the butt of the club points on the ground, against the ball, with the lead arm level.",
               weight: 1.0, dependsOnCamera: true),
-        .init(id: .leadArmTop, title: "Lead arm at the top", position: 4, unit: .degrees, zone: 8...20, step: 4,
+        .init(id: .leadArmTop, title: "Lead arm at the top", position: 4, unit: .degrees, zone: 13...25, step: 4,
               below: "Lead arm sat flat across the shoulders", above: "Lead arm rose well above the shoulders",
               measures: "Lead arm angle against the line through the shoulders at the top.", weight: 0.9),
         .init(id: .handDepthTop, title: "Hand depth at the top", position: 4, unit: .bodyPercent, zone: 0...10, step: 3,
@@ -148,7 +150,7 @@ nonisolated struct CoachingMetricDefinition {
         .init(id: .headDepthTop, title: "Head at the top", position: 4, unit: .bodyPercent, zone: -1.5...3, step: 1.5,
               below: "Head backed away from the ball", above: "Head moved toward the ball",
               measures: "Head toward or away from the ball against address, at the top.", weight: 0.7),
-        .init(id: .postureTop, title: "Posture at the top", position: 4, unit: .degrees, zone: -7...2, step: 3,
+        .init(id: .postureTop, title: "Posture at the top", position: 4, unit: .degrees, zone: -12...(-3), step: 3,
               below: "Stood up going back", above: "Bent over more going back",
               measures: "Forward bend against address at the top.", weight: 0.8),
         .init(id: .transition, title: "Transition", position: 5, unit: .degrees, zone: -16...6, step: 3,
@@ -285,7 +287,8 @@ nonisolated struct SwingCoachingReport: Codable, Equatable {
     /// only).
     /// 11: camera placement; club checks held when it doesn't pass.
     /// 12: re-times stored swings with takeaway start for swing tempo.
-    static let currentVersion = 12
+    /// 13: readings from `SwingPoints`; two zones at the top moved to match.
+    static let currentVersion = 13
 
     /// Feet shifting more than this share of body scale by the top means
     /// the camera moved. A tripod clip's ankle joints wander about 5%, and

@@ -256,7 +256,7 @@ nonisolated enum CoachingAnalyzer {
         }
 
         private func shaftPointing(_ definition: CoachingMetricDefinition) -> CoachingMetricResult? {
-            guard let shaft = geometry.shaft(at: definition.position), let ground,
+            guard let club = geometry.shaft(at: definition.position), let ground, case let shaft = club.line,
                   // The club has to be pointing up for its butt to point at the ground.
                   shaft.grip.y - shaft.head.y > 0.25 * shaft.length,
                   let landing = CoachingSwingGeometry.x(ofLine: shaft.head, shaft.grip, atY: ground.ball.y)
@@ -267,7 +267,7 @@ nonisolated enum CoachingAnalyzer {
             // inside the fan points where good players' shafts point.
             let near = CoachingVector(ground.ball.x + length(definition.zone.lowerBound) * facing, ground.ball.y)
             let far = CoachingVector(ground.ball.x + length(definition.zone.upperBound) * facing, ground.ball.y)
-            return result(definition, value: value, confidence: min(shaft.confidence, ground.confidence), drawings: [
+            return result(definition, value: value, confidence: min(club.confidence, ground.confidence), drawings: [
                 area([shaft.grip, near, far]),
                 line(.subject, shaft.head, landingPoint),
                 dot(.reference, ground.ball),
@@ -275,7 +275,8 @@ nonisolated enum CoachingAnalyzer {
         }
 
         private func transition(_ definition: CoachingMetricDefinition) -> CoachingMetricResult? {
-            guard let back = geometry.shaft(at: 3), let down = geometry.shaft(at: 5),
+            guard let backClub = geometry.shaft(at: 3), let downClub = geometry.shaft(at: 5),
+                  case let back = backClub.line, case let down = downClub.line,
                   back.grip.y - back.head.y > 0.25 * back.length,
                   down.grip.y - down.head.y > 0.25 * down.length
             else { return nil }
@@ -287,7 +288,7 @@ nonisolated enum CoachingAnalyzer {
             // The backswing shaft redrawn from the downswing hands, so the
             // two angles sit on the same pivot.
             let allowed = (backAngle + definition.zone.lowerBound)...(backAngle + definition.zone.upperBound)
-            return result(definition, value: downAngle - backAngle, confidence: min(back.confidence, down.confidence), drawings: [
+            return result(definition, value: downAngle - backAngle, confidence: min(backClub.confidence, downClub.confidence), drawings: [
                 fan(allowed, from: down.grip, reach: down.length, direction: geometry.direction(atAngleFromBack:)),
                 line(.reference, down.grip, down.grip + backShaft, dashed: true),
                 line(.subject, down.grip, down.head),

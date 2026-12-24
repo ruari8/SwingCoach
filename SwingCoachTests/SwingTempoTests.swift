@@ -236,9 +236,9 @@ final class SwingTempoTests: XCTestCase {
                 jointName(.rightAnkle): pt(0.20, 0.80), jointName(.leftAnkle): pt(0.21, 0.80),
                 jointName(.rightElbow): pt(0.27, 0.44), jointName(.leftElbow): pt(0.28, 0.44),
                 jointName(.rightWrist): pt(grip.0, grip.1), jointName(.leftWrist): pt(grip.0, grip.1),
-                jointName(.nose): pt(0.29, 0.30),
+                jointName(.head): pt(0.29, 0.30),
             ]
-            frame.shafts = [box(grip, head)]
+            frame.club = CoachingClub(grip: pt(grip.0, grip.1), head: pt(head.0, head.1), headSeen: includeHead, confidence: 0.9)
             if includeHead {
                 frame.clubheads = [spot(head.0, head.1)]
             }
@@ -246,15 +246,7 @@ final class SwingTempoTests: XCTestCase {
         }
         let address = makeFrame(position: 1, time: p1, headDX: 0, gripDX: 0, includeHead: addressHasClubhead)
         let takeaway = makeFrame(position: 2, time: p2, headDX: -0.10, gripDX: -0.04)
-        var track = clubheadMoves.map { makeFrame(position: 0, time: $0.time, headDX: $0.headDX, gripDX: $0.gripDX) }
-        // Later backswing/downswing samples past P2 (as in a real swing track), so
-        // CoachingSwingGeometry's stationary-bag junk filter does not mistake the
-        // address clubhead for a static object occupying >40% of the whole clip.
-        for step in 1...24 {
-            let t = p2 + Double(step) * 0.25
-            let move = -0.10 - Double(step) * 0.01
-            track.append(makeFrame(position: 0, time: t, headDX: move, gripDX: -0.04))
-        }
+        let track = clubheadMoves.map { makeFrame(position: 0, time: $0.time, headDX: $0.headDX, gripDX: $0.gripDX) }
         return SwingCoachingEvidence(frameWidth: 1080, frameHeight: 1920, timeScale: 8,
                                      frames: [address, takeaway], track: track)
     }

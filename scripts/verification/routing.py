@@ -23,6 +23,8 @@ RULES = [
     (r"^SwingCoach/Models/Coaching/|^SwingCoach/(SwingCoachingViews|AutoCoachingViews|CoachingPlayerViews|LibraryCoachingViews)\.swift$",
      ["coaching"], "real numbers need detector_workbench/validation/coaching/run.sh on clips; "
                    "the first reading during Auto needs a phone"),
+    (r"^SwingCoach/Models/SwingPoints/", ["unit", "coaching"],
+     "real numbers need detector_workbench/validation/coaching/run.sh on clips; speed and heat need a phone"),
     (r"^SwingCoach/Models/SwingPositions/", ["unit", "review", "coaching"],
      "live positions timing needs a phone"),
     (r"^SwingCoach/LibraryView\.swift$", ["library"], "Photos import has no committed check: drive it"),

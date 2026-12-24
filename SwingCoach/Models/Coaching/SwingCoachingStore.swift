@@ -466,7 +466,7 @@ final class SwingCoachingStore: ObservableObject {
                 var timing = CoachingEvidenceExtractor.Timing()
                 var fresh = false
                 if evidence == nil, let videoURL {
-                    let made = try worker ?? CoachingEvidenceExtractor(objectDetector: GolfObjectDetector())
+                    let made = try worker ?? CoachingEvidenceExtractor()
                     worker = made
                     (evidence, timing) = try await made.extract(asset: AVURLAsset(url: videoURL), positions: positions,
                                                                 timeScale: timeScale)
@@ -508,7 +508,7 @@ final class SwingCoachingStore: ObservableObject {
             var worker = extractor
             var evidence: SwingCoachingEvidence?
             do {
-                let made = try worker ?? CoachingEvidenceExtractor(objectDetector: GolfObjectDetector())
+                let made = try worker ?? CoachingEvidenceExtractor()
                 worker = made
                 let (read, timing) = try await made.extract(copies: job.copies, positions: job.positions)
                 evidence = read
@@ -519,7 +519,7 @@ final class SwingCoachingStore: ObservableObject {
                     "frameSeconds": timing.frameSeconds,
                     "poseSeconds": timing.poseSeconds,
                     "outlineSeconds": timing.outlineSeconds,
-                    "detectorSeconds": timing.detectorSeconds,
+                    "pointsSeconds": timing.pointsSeconds,
                 ])
             } catch {
                 CaptureCadenceDiagnostics.shared.emit("swing-coaching-failed", id: job.token.uuidString,

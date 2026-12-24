@@ -1,6 +1,6 @@
 # Coaching (on the phone)
 
-The app measures each down-the-line swing captured in the app, on the phone, and draws what it measured on the video. Vision pose, person segmentation and the club detector give body, club and ball at P1–P10; plain geometry scores them against tour pros. Release runs offline. Face-on swings, imports and reference swings are skipped. See [range coaching](range-coach/README.md) for spoken recaps, explanations, practice and the optional Debug bridge.
+The app measures each down-the-line swing captured in the app, on the phone, and draws what it measured on the video. One small network (`SwingPoints`) gives body, club and ball at P1–P10, and Vision places and outlines the golfer; plain geometry scores them against tour pros. Release runs offline. Face-on swings, imports and reference swings are skipped. See [range coaching](range-coach/README.md) for spoken recaps, explanations, practice and the optional Debug bridge.
 
 Code is in `SwingCoach/Models/Coaching/`; the views are `SwingCoach/CoachingPlayerViews.swift`, `SwingCoach/SwingCoachingViews.swift` and `SwingCoach/AutoCoachingViews.swift`; screens are in [FRONTEND.md](./FRONTEND.md). Metrics, zones and steps: `CoachingMetricDefinition.all` in `SwingCoach/Models/Coaching/CoachingMetrics.swift`. Feedback rules: `CoachingFeedback.swift`. Camera limits: `CoachingCameraPlacement.swift`.
 
@@ -60,6 +60,18 @@ Limits of the set:
 - Pro clips are noisier than a tripod range clip, and their cameras vary, which widens the club zones.
 - The setup checks depend on the club and the pros are mostly drivers, so they are guides. The address plane is a guide because good players' clubheads sit anywhere within a third of body scale of it.
 
+### When the readings moved to one network
+
+On 24 December 2026 body, club and ball moved from Vision's body pose and the YOLO detector to `SwingPoints` (run v12a in detectSwings), and shaft angles to `ShaftStrip` (shaft reader b), which follows the shaft's own pixels. The pro clips were not at hand to refit the zones. Instead both readers ran on the same swings: 87 of Ruari's (7 and 15 November) and 94 from YouTube course videos at 25–30 fps.
+
+- Lead arm at the top reads 5.6° higher on Ruari's and 4.6° on the others'; posture at the top reads 4.6° and 5.3° lower. The shoulders and hips are now marked where they are, about 5% of height lower at the hips. Those two zones moved 5° with them.
+- Every other scored check moved less than half a step on Ruari's swings, so its zone stays. On the YouTube swings the old reader found the club too rarely (hands at impact on 13, against 69 now) to compare the club and hand checks.
+- Impact against the strike seen in the tracer, 83 swings: 90% within 1.6 frames at 240 fps, as before.
+- Tempo reads on 80 of the 87 instead of 66, the club at delivery on 84 instead of 40. The session keeps the same three themes.
+- The limits of the pro set above still hold. Refit every zone with this reader when the pro clips are at hand.
+
+The network needs to know where the golfer stands, so Auto still finds the ball and golfer with YOLO.
+
 ## Camera placement
 
 A club check from down the line is a flat picture of a 3D direction, so it moves with where the camera stands. Body checks don't. So club checks are held unless the camera, read off the address frame, passes.
@@ -104,7 +116,7 @@ Mac harness, two 240 fps range sessions:
 
 The position model reads body pose, so P2, P6 and P7 land a frame or two off at 30 fps, a long way for a clubhead. Coaching re-times them off the club track (`CoachingCheckpointTiming.swift`). On 15 November P2 moved 11–20 frames later (240 fps), P6 2–10 earlier, P7 up to 8 either way. Without it, that session read "clubhead well outside the hands" on 26 of 39 swings: the early P2 frame, not the swing.
 
-At P2 and P6 the shaft points at the camera, the detector often misses it, and the reading leans on the track. These are the least reliable readings.
+At P2 and P6 the shaft points at the camera, so it often can't be read and the reading leans on the track. These are the least reliable readings.
 
 ## Checked so far
 
@@ -180,6 +192,6 @@ iPhone 17, iOS 27.2.1, Debug `d75f001`, 16 Nov 2026 ([#72](https://github.com/ru
 ## Next
 
 - Tell the golfer at the tripod when placement fails; record phone tilt; check the distance limit on lens-data swings.
-- A better club source at the level-shaft and top frames, a real club and swing-type reading, zones per club (dataset in `../detectSwings`).
+- Refit every zone on the pro clips with `SwingPoints`. It also names the club (wood, iron or putter), which zones per club could use.
 - The clubhead trail on real range footage (seen only on the fixture's synthetic track).
 - Face-on metrics and range validation of speech and drills.

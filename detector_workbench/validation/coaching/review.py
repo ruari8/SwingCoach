@@ -45,9 +45,8 @@ def crop_box(evidence):
             continue
         for p in frame["joints"].values():
             xs.append(p["x"]); ys.append(p["y"])
-        for key in ("shafts", "clubheads"):
-            for b in frame[key][:1]:
-                xs += [b["x"], b["x"] + b["width"]]; ys += [b["y"], b["y"] + b["height"]]
+        for b in frame["clubheads"][:1]:
+            xs += [b["x"], b["x"] + b["width"]]; ys += [b["y"], b["y"] + b["height"]]
     x0, x1, y0, y1 = min(xs) - 0.12, max(xs) + 0.12, min(ys) - 0.05, max(ys) + 0.05
     return max(0, x0), max(0, y0), min(1, x1), min(1, y1)
 
