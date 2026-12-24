@@ -1498,7 +1498,7 @@ final class CameraSession: NSObject, ObservableObject, AVCaptureFileOutputRecord
         let livePositions = livePoses != nil && recording != nil
         // A first coaching reading from the same copies, if the setting
         // allows it while Auto records.
-        let liveCoaching = livePositions && SwingCoachingStore.coachesWhileAutoRecords
+        let liveCoaching = livePositions && (SwingCoachingStore.coachesWhileAutoRecords || RangeCoach.needsLiveReadings)
         if let livePoses, let recording {
             let token = detection.id
             var end = detection.endTime.seconds

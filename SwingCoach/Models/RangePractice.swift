@@ -57,6 +57,14 @@ struct RangeSpeech {
 final class RangeCoach: ObservableObject {
     nonisolated static let voiceKey = "coaching.rangeVoice"
     nonisolated static let practicing = OSAllocatedUnfairLock(initialState: false)
+    /// Speech and practice need a swing measured while Auto records, even
+    /// with that setting off. A hot phone still skips it: recording comes
+    /// first.
+    nonisolated static var needsLiveReadings: Bool {
+        let thermalState = ProcessInfo.processInfo.thermalState
+        return (thermalState == .nominal || thermalState == .fair)
+            && (UserDefaults.standard.bool(forKey: voiceKey) || practicing.withLock { $0 })
+    }
     @Published private(set) var practice: RangePractice? {
         didSet {
             let active = practice?.complete == false
