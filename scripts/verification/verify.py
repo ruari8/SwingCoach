@@ -738,8 +738,8 @@ def main():
         if simulator_needed:
             take_simulator_turn()
             # The wait can be long: count a skip only if it still holds for the files as they are now.
-            inputs = passes.fingerprint(ROOT, toolchain())
-            for area in [a for a in skipped if not passes.earlier_pass(ROOT, a, inputs)]:
+            waited = passes.fingerprint(ROOT, toolchain())
+            for area in [a for a in skipped if not passes.earlier_pass(ROOT, a, waited)]:
                 print(f"  {area} no longer counts as passed: running it", flush=True)
                 del skipped[area]
                 areas.append(area)
@@ -804,10 +804,12 @@ def main():
             planned = {area: {step.name for step, _ in plan if step in AREAS[area]} for area in areas if area in DEFAULT_AREAS}
             failed = [area for area, steps in planned.items() if steps - finished]
             passed = [area for area in planned if area not in failed]
-            # Part of an area is not a pass of it, and neither is a run whose files changed under it.
-            if only or passes.fingerprint(ROOT, toolchain()) != inputs:
+            # Part of an area is not a pass of it, and neither is a run whose files changed since it
+            # started: this process may hold an older list of tests than the one now on disk.
+            if only or waited != inputs or passes.fingerprint(ROOT, toolchain()) != inputs:
                 passed = []
-            passes.update(ROOT, inputs, passed, failed, artifacts)
+            for files in {inputs, waited}:
+                passes.update(ROOT, files, passed, failed, artifacts)
         fcntl.flock(lock, fcntl.LOCK_UN)
         report(run, areas, verdict, skipped)
         print(f"total: {round(time.monotonic() - started)} s; {cleanup}")
