@@ -1,3 +1,4 @@
+import json
 import subprocess
 import sys
 import tempfile
@@ -7,17 +8,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts/verification"))
 import passes  # noqa: E402
-
-TESTS = {"SwingCoachingUITests": {"coaching"}}
+import routing  # noqa: E402
 
 
 class EarlierPassTests(unittest.TestCase):
     def setUp(self):
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
-        self.root = Path(scratch.name) / "clone"
+        self.root = Path(scratch.name).resolve() / "clone"
         self.root.mkdir()
-        self.git("init", "-q")
+        self.git("init", "-q", "-b", "main")
+        self.write(".gitignore", "SwingCoach/ReferenceSwings/*.mp4\n")
         self.write("SwingCoach/LibraryView.swift", "a")
         self.write("docs/COACHING.md", "a")
         self.git("add", "-A")
@@ -30,57 +31,60 @@ class EarlierPassTests(unittest.TestCase):
         (self.root / path).parent.mkdir(parents=True, exist_ok=True)
         (self.root / path).write_text(text)
 
-    def passed(self, area, toolchain="Xcode 1"):
-        passes.record(self.root, area, passes.snapshot(self.root), toolchain, "artifacts", TESTS)
+    def inputs(self, root=None, toolchain="Xcode 1"):
+        return passes.fingerprint(root or self.root, toolchain)
 
-    def stands(self, area, toolchain="Xcode 1"):
-        return passes.earlier_pass(self.root, area, passes.snapshot(self.root), toolchain, TESTS) is not None
+    def update(self, passed=(), failed=()):
+        passes.update(self.root, self.inputs(), passed, failed, "artifacts")
 
-    def test_a_pass_stands_until_a_file_the_area_observes_changes(self):
-        self.passed("library")
-        self.passed("coaching")
+    def stands(self, area="library", **where):
+        return passes.earlier_pass(where.get("root", self.root), area, self.inputs(**where)) is not None
+
+    def test_a_pass_stands_only_while_everything_the_app_and_tests_read_is_the_same(self):
+        self.update(passed=["library"])
         self.write("docs/COACHING.md", "b")
-        self.assertTrue(self.stands("library"))
-        self.write("SwingCoach/LibraryView.swift", "b")  # uncommitted
-        self.assertFalse(self.stands("library"))
-        self.assertTrue(self.stands("coaching"), "no rule routes LibraryView.swift to coaching")
-
-    def test_undoing_the_change_makes_the_pass_stand_again(self):
-        self.passed("library")
-        self.write("SwingCoach/LibraryView.swift", "b")
-        self.write("SwingCoach/LibraryView.swift", "a")
-        self.assertTrue(self.stands("library"))
-
-    def test_an_area_that_never_passed_does_not_stand(self):
-        self.passed("library")
-        self.assertFalse(self.stands("review"))
-
-    def test_unrouted_code_runner_changes_and_a_new_xcode_void_every_pass(self):
-        for path in ("SwingCoach/SomethingNew.swift", "scripts/verification/verify.py"):
-            self.passed("library")
+        self.assertTrue(self.stands())
+        self.assertFalse(self.stands("review"), "never passed")
+        self.assertFalse(self.stands(toolchain="Xcode 2"))
+        for path in ("SwingCoach/Models/TrimTimecode.swift", "SwingCoach/Café.swift", "SwingCoachTests/ClipStorageTests.swift",
+                     "SwingCoachUITests/New.swift", "SwingCoach.xcodeproj/project.pbxproj", "TestPlans/Unit.xctestplan",
+                     "scripts/verification/verify.py", "SwingCoach/ReferenceSwings/ignored.mp4"):
             self.write(path, "new")
-            self.assertFalse(self.stands("library"), path)
-        self.passed("library")
-        self.assertFalse(self.stands("library", toolchain="Xcode 2"))
+            self.assertFalse(self.stands(), path)
+            (self.root / path).unlink()
+            self.assertTrue(self.stands(), f"{path} undone")
 
-    def test_a_file_edited_during_the_run_is_not_recorded_as_verified(self):
-        before = passes.snapshot(self.root)
-        self.write("SwingCoach/LibraryView.swift", "edited while tests ran")
-        passes.record(self.root, "library", before, "Xcode 1", "artifacts", TESTS)
-        self.assertFalse(self.stands("library"))
+    def test_a_failure_drops_the_earlier_pass_of_the_same_files(self):
+        self.update(passed=["library", "review"])
+        self.update(failed=["library"])
+        self.assertFalse(self.stands())
+        self.assertTrue(self.stands("review"))
 
     def test_another_worktree_of_the_clone_shares_the_pass(self):
-        self.passed("library")
+        self.write("SwingCoach/ReferenceSwings/ignored.mp4", "video only the main checkout has")
+        self.update(passed=["library"])
         other = self.root.parent / "other"
         self.git("worktree", "add", "-q", str(other))
-        tree = passes.snapshot(other)
-        self.assertIsNotNone(passes.earlier_pass(other, "library", tree, "Xcode 1", TESTS))
+        self.assertTrue(self.stands(root=other))
+
+    def test_a_damaged_record_is_no_pass_and_can_be_written_again(self):
+        record = self.root / ".git/swingcoach-verify-passes.json"
+        for damaged in ('{"library": [{}]}', '{"library": 3}', "[]", "{"):
+            record.write_text(damaged)
+            self.assertFalse(self.stands(), damaged)
+            self.update(passed=["library"])
+            self.assertTrue(self.stands(), damaged)
+        json.loads(record.read_text())
 
     def test_the_callers_staged_files_are_left_alone(self):
         self.write("new.swift", "x")
-        passes.snapshot(self.root)
+        self.inputs()
         status = subprocess.run(["git", "-C", str(self.root), "status", "--short"], capture_output=True, text=True).stdout
         self.assertEqual(status, "?? new.swift\n")
+
+    def test_changed_paths_keeps_accents_and_spaces(self):
+        self.write("SwingCoach/Café View.swift", "x")
+        self.assertEqual(routing.changed_paths(self.root), ["SwingCoach/Café View.swift"])
 
 
 if __name__ == "__main__":

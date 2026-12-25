@@ -95,10 +95,11 @@ def route(paths, areas_by_test=None):
 def changed_paths(root, base="main"):
     """Committed changes since the merge base with `base`, plus uncommitted and untracked files."""
     def git(*args):
-        return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True).stdout.split()
-    merge_base = (git("merge-base", base, "HEAD") or ["HEAD"])[0]
-    paths = git("diff", "--name-only", merge_base) + git("ls-files", "--others", "--exclude-standard")
-    return sorted(set(paths))
+        return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True).stdout
+    merge_base = git("merge-base", base, "HEAD").strip() or "HEAD"
+    # -z: git quotes names with accents or spaces otherwise, and no rule would match them.
+    paths = git("diff", "-z", "--name-only", merge_base) + git("ls-files", "-z", "--others", "--exclude-standard")
+    return sorted(set(paths.split("\0")) - {""})
 
 
 def areas_by_test_class(areas):

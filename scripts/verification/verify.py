@@ -6,9 +6,10 @@ Usage: scripts/verify.sh <area>... [--only TestClass[/testMethod]]... [--artifac
 Start here:
   changed  every area that can observe the files changed since main (committed,
            uncommitted and untracked), plus lint; docs-only changes run lint only.
-           `--dry-run` prints the route without running it. An area that already
-           passed is skipped while nothing it can observe has changed since, in
-           any worktree of this clone; `--fresh` runs every routed area anyway.
+           `--dry-run` prints the route without running it. An app area that
+           already passed is skipped while nothing the app build or its tests
+           read has changed since, in any worktree of this clone; `--fresh` or
+           `--only` runs it anyway.
 
 Default areas (`all` runs every one):
   smoke    launch, play a synthetic clip, go back, enter Capture
@@ -584,6 +585,13 @@ def link_worktree_assets():
             target.symlink_to(source)
 
 
+def toolchain():
+    """The Xcode and Simulator versions the areas run on."""
+    if not shutil.which("xcodebuild"):
+        return ""
+    return sh("xcodebuild", "-version", check=False) + sh("xcrun", "simctl", "list", "runtimes", check=False)
+
+
 def preflight(areas):
     needs = {"xcodebuild": True, "ffprobe": bool({"trim", "footage"} & set(areas)),
              "ffmpeg": bool({"trim", "trim-clock"} & set(areas))}
@@ -634,7 +642,7 @@ def report(run, areas, verdict, skipped):
         lines.append(f"{entry['step']:<20}{entry.get('passed', '-'):>6}{entry.get('failed', '-'):>6}"
                      f"{entry.get('skipped', '-'):>6}{entry.get('seconds', '-'):>6}  {entry.get('check', '')}")
     for area, entry in skipped.items():
-        lines.append(f"{area:<20}already passed at {entry['at']}, nothing it observes changed since: {entry['artifacts']}")
+        lines.append(f"{area:<20}already passed at {entry['at']} on the same app and tests: {entry['artifacts']}")
     if "build_seconds" in run.state:
         lines.append(f"build: {run.state['build_seconds']} s")
     (run.artifacts / "report.json").write_text(json.dumps(
@@ -668,9 +676,8 @@ def main():
     parser.add_argument("--fresh", action="store_true", help="with `changed`: rerun areas whose earlier pass still stands")
     parser.add_argument("--dry-run", action="store_true", help="print the areas `changed` picks and exit")
     args = parser.parse_args()
-    # Taken before anything runs: what an area passes on is this tree, not later edits.
-    tree = passes.snapshot(ROOT)
-    toolchain = sh("xcodebuild", "-version", check=False).replace("\n", " ") if shutil.which("xcodebuild") else ""
+    # Taken before anything runs: an area passes on these files, not on later edits.
+    inputs = passes.fingerprint(ROOT, toolchain())
     skipped = {}
     if "changed" in args.areas:
         paths = routing.changed_paths(ROOT)
@@ -681,13 +688,12 @@ def main():
             print(f"  note: {note}")
         for path in unrouted:
             print(f"  unrouted: {path}")
-        tests = routing.areas_by_test_class(AREAS)
-        if not args.fresh:
+        if not args.fresh and not args.only:
             for area in routed:
-                standing = passes.earlier_pass(ROOT, area, tree, toolchain, tests)
-                if standing:
+                standing = passes.earlier_pass(ROOT, area, inputs)
+                if standing and area not in args.areas and "all" not in args.areas:
                     skipped[area] = standing
-                    print(f"  already passed: {area} at {standing['at']}, nothing it observes changed since ({standing['artifacts']})")
+                    print(f"  already passed: {area} at {standing['at']} on the same app and tests ({standing['artifacts']})")
         if args.dry_run:
             sys.exit(0)
         args.areas = [a for a in args.areas if a != "changed"] + [a for a in routed if a not in skipped]
@@ -719,6 +725,8 @@ def main():
     verdict = "FAIL"
     reason = ""
     started = time.monotonic()
+    finished = set()
+    began = False
     DERIVED_DATA.parent.mkdir(parents=True, exist_ok=True)
     lock = open(DERIVED_DATA.parent / "lock", "w")
     try:
@@ -737,23 +745,19 @@ def main():
             take_simulator_turn()
             link_worktree_assets()
             create_simulator(run)
+            began = True
             print(f"Simulator {run.device}; building…", flush=True)
             build(run)
         # A failing step does not stop the others; the verdict lists every failure.
         failures = []
-        failed_steps = set()
         for step, tests in plan:
             print(f"Running {step.name}…", flush=True)
             try:
                 run_step(run, step, tests)
+                finished.add(step.name)
             except Failed as error:
                 failures.append(str(error))
-                failed_steps.add(step.name)
                 print(f"  {error}", flush=True)
-        if not only:
-            for area in areas:
-                if area in AREAS and not failed_steps & {step.name for step in AREAS[area]}:
-                    passes.record(ROOT, area, tree, toolchain, artifacts, routing.areas_by_test_class(AREAS))
         host_checks = {
             "lint": [sys.executable, str(ROOT / "scripts/lint_repo.py")],
             "scripts": [sys.executable, "-m", "unittest", "discover", "-s", str(ROOT / "scripts"), "-p", "test_*.py"],
@@ -764,7 +768,6 @@ def main():
                     run_trim_clock(run)
                 else:
                     run_host_check(run, name, host_checks[name])
-                passes.record(ROOT, name, tree, toolchain, artifacts, routing.areas_by_test_class(AREAS))
             except Failed as error:
                 failures.append(str(error))
         if failures:
@@ -788,6 +791,14 @@ def main():
         if "still exists" in cleanup and verdict == "PASS":
             verdict, reason = "FAIL", cleanup
         (artifacts / "cleanup.txt").write_text(cleanup + "\n")
+        if began:
+            planned = {area: {step.name for step, _ in plan if step in AREAS[area]} for area in areas if area in DEFAULT_AREAS}
+            failed = [area for area, steps in planned.items() if steps - finished]
+            passed = [area for area in planned if area not in failed]
+            # Part of an area is not a pass of it, and neither is a run whose files changed under it.
+            if only or passes.fingerprint(ROOT, toolchain()) != inputs:
+                passed = []
+            passes.update(ROOT, inputs, passed, failed, artifacts)
         fcntl.flock(lock, fcntl.LOCK_UN)
         report(run, areas, verdict, skipped)
         print(f"total: {round(time.monotonic() - started)} s; {cleanup}")
