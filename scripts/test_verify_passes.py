@@ -18,7 +18,7 @@ class EarlierPassTests(unittest.TestCase):
         self.root = Path(scratch.name).resolve() / "clone"
         self.root.mkdir()
         self.git("init", "-q", "-b", "main")
-        self.write(".gitignore", "SwingCoach/ReferenceSwings/*.mp4\n")
+        self.write(".gitignore", "SwingCoach/ReferenceSwings/*.mp4\nIgnored.swift\n")
         self.write("SwingCoach/LibraryView.swift", "a")
         self.write("docs/COACHING.md", "a")
         self.git("add", "-A")
@@ -48,7 +48,7 @@ class EarlierPassTests(unittest.TestCase):
         self.assertFalse(self.stands(toolchain="Xcode 2"))
         for path in ("SwingCoach/Models/TrimTimecode.swift", "SwingCoach/Café.swift", "SwingCoachTests/ClipStorageTests.swift",
                      "SwingCoachUITests/New.swift", "SwingCoach.xcodeproj/project.pbxproj", "TestPlans/Unit.xctestplan",
-                     "scripts/verification/verify.py", "SwingCoach/ReferenceSwings/ignored.mp4"):
+                     "scripts/verification/verify.py", "SwingCoach/Ignored.swift", "SwingCoach/ReferenceSwings/ignored.mp4"):
             self.write(path, "new")
             self.assertFalse(self.stands(), path)
             (self.root / path).unlink()

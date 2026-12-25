@@ -735,6 +735,16 @@ def main():
         except BlockingIOError:
             raise Blocked("another scripts/verify.sh run is using this checkout's build")
         preflight(areas)
+        if simulator_needed:
+            take_simulator_turn()
+            # The wait can be long: count a skip only if it still holds for the files as they are now.
+            inputs = passes.fingerprint(ROOT, toolchain())
+            for area in [a for a in skipped if not passes.earlier_pass(ROOT, a, inputs)]:
+                print(f"  {area} no longer counts as passed: running it", flush=True)
+                del skipped[area]
+                areas.append(area)
+                plan += [(step, step.tests) for step in AREAS[area]]
+                preflight([area])
         (artifacts / "route.txt").write_text("\n".join([
             f"areas={' '.join(areas)} only={' '.join(args.only or ['-'])}",
             sh("git", "-C", str(ROOT), "rev-parse", "HEAD"),
@@ -742,7 +752,6 @@ def main():
             sh("xcodebuild", "-version").replace("\n", " "),
         ]) + "\n")
         if simulator_needed:
-            take_simulator_turn()
             link_worktree_assets()
             create_simulator(run)
             began = True

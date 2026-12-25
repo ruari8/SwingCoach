@@ -3,7 +3,7 @@ result can't have changed.
 
 A pass counts only while everything the app build and its tests read is identical:
 the app, both test targets, the Xcode project, the test plans, this runner, the
-reference videos git ignores, and the toolchain. Which area sees which file is not
+files there that git ignores, and the toolchain. Which area sees which file is not
 guessed: any app edit reruns every routed area. Shared by every worktree of the clone.
 """
 import hashlib
@@ -38,12 +38,16 @@ def fingerprint(root, toolchain):
             git(root, "read-tree", "HEAD", env=env)
             git(root, "add", "-A", env=env)
             files = git(root, "ls-tree", "-z", git(root, "write-tree", env=env).strip(), "--", *INPUTS)
+        # Xcode builds every file in the app and test folders, ignored by git or not.
+        ignored = git(root, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--", *INPUTS[:3])
+        ignored = {name: hashlib.sha256((Path(root) / name).read_bytes()).hexdigest() for name in ignored.split("\0")
+                   if name and not name.endswith(".DS_Store") and not (name.startswith(VIDEOS) and name.endswith(".mp4"))}
         # A worktree gets links to the main checkout's videos when it runs, so count those from the start.
         videos = {}
         for checkout in (common_dir(root).parent, Path(root)):
             for video in (checkout / VIDEOS).glob("*.mp4"):
                 videos[video.name] = [video.stat().st_size, video.stat().st_mtime_ns]
-        return hashlib.sha256(json.dumps([files, videos, toolchain], sort_keys=True).encode()).hexdigest()
+        return hashlib.sha256(json.dumps([files, ignored, videos, toolchain], sort_keys=True).encode()).hexdigest()
     except (OSError, ValueError, subprocess.SubprocessError):
         return None
 
