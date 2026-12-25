@@ -1129,6 +1129,13 @@ final class CameraSession: NSObject, ObservableObject, AVCaptureFileOutputRecord
 
         do {
             let asset = try await preparedClip.makeAsset()
+            let recorded = try await asset.load(.duration)
+            if recorded < preparedClip.endTime {
+                CaptureCadenceDiagnostics.shared.emit("clip-short", id: diagnosticID, values: [
+                    "shortSeconds": (preparedClip.endTime - recorded).seconds,
+                    "segments": Double(preparedClip.segments.count)
+                ])
+            }
             let clip = SwingClip(
                 startTime: preparedClip.startTime,
                 endTime: preparedClip.endTime,

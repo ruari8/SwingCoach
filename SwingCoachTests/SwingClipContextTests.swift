@@ -117,6 +117,27 @@ final class SwingClipContextTests: XCTestCase {
         XCTAssertLessThanOrEqual(longest, fps / 4)
     }
 
+    /// The joined recording can end a moment before the end that was asked for.
+    /// That used to throw the whole swing away.
+    func testAClipAskedToEndAfterItsRecordingIsStillSaved() async throws {
+        let (buffer, queue, prepared) = try await record(seconds: 2, range: CMTimeRange(start: .zero, end: time(1)))
+        defer { queue.sync { buffer.release(prepared); buffer.reset() } }
+        let asset = try await prepared.makeAsset()
+        let recorded = try await asset.load(.duration)
+        let output = FileManager.default.temporaryDirectory.appendingPathComponent("short-\(UUID()).mp4")
+        defer { try? FileManager.default.removeItem(at: output) }
+        let trimmer = VideoTrimmer()
+        try await trimmer.exportClip(from: asset, startTime: .zero, endTime: recorded + time(0.01),
+                                     to: output, slowMotionFactor: 8)
+        let saved = try await AVURLAsset(url: output).load(.duration)
+        XCTAssertEqual(saved.seconds, recorded.seconds * 8, accuracy: 0.05)
+        // Nothing recorded in the range at all is still an error.
+        do {
+            try await trimmer.exportClip(from: asset, startTime: recorded, endTime: recorded + time(1), to: output)
+            XCTFail("An empty range was saved")
+        } catch {}
+    }
+
     func testRolloverRecordsIntoWriterOpenedAheadOfTime() async throws {
         let queue = DispatchQueue(label: "test.standby-writer")
         let buffer = AutoRollingVideoBuffer(writerQueue: queue)

@@ -174,13 +174,10 @@ actor VideoTrimmer {
         
         let duration = try await asset.load(.duration)
         
-        // Validate time range
-        guard CMTimeCompare(startTime, endTime) < 0 else {
-            throw TrimmerError.invalidTimeRange
-        }
-        
-        guard CMTimeCompare(startTime, .zero) >= 0,
-              CMTimeCompare(endTime, duration) <= 0 else {
+        // A recording can come out a moment shorter than was asked for. Keep
+        // what is there rather than lose the swing.
+        let endTime = CMTimeMinimum(endTime, duration)
+        guard CMTimeCompare(startTime, .zero) >= 0, CMTimeCompare(startTime, endTime) < 0 else {
             throw TrimmerError.invalidTimeRange
         }
         
