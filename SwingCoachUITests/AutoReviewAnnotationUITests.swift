@@ -140,10 +140,7 @@ final class AutoReviewAnnotationUITests: XCTestCase {
     }
 
     private func assertPosition(_ label: String, _ app: XCUIApplication) {
-        let expected = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "label == %@", swingCounter(label)), object: app.staticTexts["swing-position"]
-        )
-        XCTAssertEqual(XCTWaiter.wait(for: [expected], timeout: 5), .completed)
+        XCTAssertTrue(app.staticTexts["swing-position"].waitForLabel(swingCounter(label), timeout: 5))
     }
 
     private func attach(_ name: String) {

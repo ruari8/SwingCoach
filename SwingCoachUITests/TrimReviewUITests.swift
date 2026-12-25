@@ -136,10 +136,9 @@ final class TrimReviewUITests: XCTestCase {
         XCTAssertEqual(playhead.value as? String, "1.50", "0.5 real seconds must precede the detection at 2s")
         XCTAssertEqual(clock.label, "12.0", "Clock and export share the 8x slow-motion timeline")
         app.buttons["Play Trim playback"].tap()
-        let advanced = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+        XCTAssertTrue(waitUntil(timeout: 5) {
             (Double(playhead.value as? String ?? "") ?? 0) > 1.7
-        }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [advanced], timeout: 5), .completed)
+        })
         app.buttons["Pause Trim playback"].tap()
         XCTAssertEqual(Double(clock.label) ?? -1, (Double(playhead.value as? String ?? "") ?? -10) * 8, accuracy: 0.15)
         attach("trim-clock-matches-source-playback")

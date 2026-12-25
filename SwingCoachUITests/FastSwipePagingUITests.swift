@@ -109,11 +109,9 @@ private struct FastSwipeChecks {
         let position = app.staticTexts["swing-position"]
         XCTAssertTrue(position.waitForExistence(timeout: 5), file: file, line: line)
         let expected = counter ?? swingCounter("\(number) of \(total ?? count)")
-        let settled = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "label == %@", expected), object: position)
-        XCTAssertEqual(XCTWaiter.wait(for: [settled], timeout: 3), .completed,
-                       "One flick must advance one video. Expected \(expected), got \(position.label)",
-                       file: file, line: line)
+        XCTAssertTrue(position.waitForLabel(expected, timeout: 3),
+                      "One flick must advance one video. Expected \(expected), got \(position.label)",
+                      file: file, line: line)
         let visible = app.otherElements.matching(identifier: "swing-review-page")
             .allElementsBoundByIndex.filter { $0.frame.intersection(app.frame).width > 2 }
         XCTAssertEqual(visible.count, 1, "Pager must finish on a whole video", file: file, line: line)
