@@ -23,7 +23,7 @@ final class PlayerPositionsUITests: XCTestCase {
         attach(app, "pose-strip-on-P7")
 
         app.buttons["Hide swing positions"].tap()
-        XCTAssertTrue(strip.waitForNonExistence(timeout: 1))
+        XCTAssertTrue(strip.goesAndStaysAway())
         app.buttons["Show swing positions"].tap()
         XCTAssertTrue(strip.waitForExistence(timeout: 2))
     }
@@ -75,7 +75,7 @@ final class PlayerPositionsUITests: XCTestCase {
 
         fold.tap()
         XCTAssertEqual(fold.label, "Show player tools")
-        XCTAssertTrue(draw.waitForNonExistence(timeout: 1))
+        XCTAssertTrue(draw.goesAndStaysAway())
         fold.tap()
         XCTAssertTrue(draw.waitForExistence(timeout: 2))
 

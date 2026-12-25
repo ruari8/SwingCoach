@@ -73,6 +73,11 @@ extension XCUIElement {
         waitUntil(timeout: timeout) { !exists }
     }
 
+    /// Gone within a second, and not back in the second after that.
+    func goesAndStaysAway() -> Bool {
+        waitForNonExistence(timeout: 1) && !waitForExistence(timeout: 1)
+    }
+
     func waitForLabel(_ expected: String, timeout: TimeInterval) -> Bool {
         waitUntil(timeout: timeout) { exists && label == expected }
     }
@@ -83,7 +88,7 @@ func waitUntil(timeout: TimeInterval, _ condition: () -> Bool) -> Bool {
     let deadline = Date(timeIntervalSinceNow: timeout)
     while !condition() {
         guard Date() < deadline else { return false }
-        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.1))
+        RunLoop.current.run(until: min(deadline, Date(timeIntervalSinceNow: 0.1)))
     }
     return true
 }
