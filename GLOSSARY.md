@@ -34,4 +34,6 @@ Use these words in issues, tests, UI copy and docs. Code names are in backticks.
 
 **Drill** and **Feel** (planned, issue #89): a practice exercise, and a movement intention that does not claim to describe the body's literal motion.
 
+**Shot tracer** (`ShotTracer`): the line drawn along the ball's flight, solid where the ball was seen and dashed where it was worked out. _Avoid_: ball tracking, trajectory.
+
 **detectSwings**: the sibling repo where models are trained and validated before they ship here. Not the Swift method `detectSwings(in:)`.

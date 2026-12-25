@@ -28,6 +28,8 @@ struct CoachingLayers: Equatable {
     var clubPath = true
     /// Every check measured on the paused frame, in-zone ones too.
     var everyCheck = false
+    /// The shot's line, when Settings > Labs has it on.
+    var shotTracer = true
 
     static let coachsChoice = CoachingLayers()
     var isCoachsChoice: Bool { self == .coachsChoice }
@@ -1749,22 +1751,27 @@ struct SwingCoachingOpening: ViewModifier {
         content
             .onAppear {
                 if SwingCoachingStore.canCoach(swing) { store.coachWithSession(swing) }
+                if isActive { ShotTracerStore.shared.watch(swing) }
                 open()
             }
             .onChange(of: isActive) { _, active in
                 guard active else { return }
+                ShotTracerStore.shared.watch(swing)
                 interacted = false
                 open()
             }
             .onChange(of: swing.id) { _, _ in
+                if isActive { ShotTracerStore.shared.watch(swing) }
                 interacted = false
                 open()
             }
             .onChange(of: openingTime) { _, _ in
                 if !interacted { open() }
             }
+            .onDisappear { ShotTracerStore.shared.stopWatching(swing) }
             .onChange(of: swing.swingPositions) { _, _ in
                 if SwingCoachingStore.canCoach(swing) { store.coachWithSession(swing) }
+                if isActive { ShotTracerStore.shared.watch(swing) }
             }
     }
 
@@ -1792,6 +1799,9 @@ extension View {
 struct CoachingLayersSheet: View {
     @Binding var layers: CoachingLayers
     let hasTrail: Bool
+    /// Nil while Settings > Labs has the tracer off, or it isn't made yet.
+    let tracer: ShotTracer?
+    @AppStorage(ExperimentalSettingKey.shotTracer) private var tracerIsOn = true
     @Environment(\.dismiss) private var dismiss
     /// The list's height with its title bar, measured, so the sheet is as
     /// tall as what it holds.
@@ -1810,6 +1820,12 @@ struct CoachingLayersSheet: View {
                             : "Not on this swing: it comes with the full reading of the video.")
                     }
                     .accessibilityIdentifier("coaching-layer-club")
+                    if tracerIsOn {
+                        Toggle(isOn: $layers.shotTracer) {
+                            row("Shot tracer", tracerDetail)
+                        }
+                        .accessibilityIdentifier("coaching-layer-tracer")
+                    }
                     Toggle(isOn: $layers.everyCheck) {
                         row("Show all drawings here", "Includes checks in zone when paused.")
                     }
@@ -1842,6 +1858,15 @@ struct CoachingLayersSheet: View {
         }
         .playerSheetStyle()
         .presentationDetents([.height(fittedHeight), .large])
+    }
+
+    private var tracerDetail: String {
+        switch tracer?.missing {
+        case .none: tracer == nil ? "Not made for this swing yet." : "Solid where the ball was seen, dashed where its flight is worked out."
+        case .noBall: "Not on this swing: no struck ball was found."
+        case .noFlight: "Not on this swing: the ball was lost off the club."
+        case .unsupportedClip: "Not on this swing: it needs an upright 1080p video."
+        }
     }
 
     private func row(_ title: String, _ detail: String) -> some View {

@@ -432,6 +432,7 @@ class SwingLibrary: ObservableObject {
         guard !removed.isEmpty else { return }
         swings.removeAll { ids.contains($0.id) }
         SwingCoachingStore.shared.removeCoaching(for: Set(removed.map(\.id)))
+        ShotTracerStore.shared.remove(for: Set(removed.map(\.id)))
         for swing in removed {
             LibraryTilePictures.shared.forget(swing.id)
             SwingPosterStore.shared.forget(swing.id)
@@ -455,6 +456,7 @@ class SwingLibrary: ObservableObject {
         swings[index].swingPositions = positions
         saveToDisk()
         SwingCoachingStore.shared.coachIfNeeded(swings[index])
+        ShotTracerStore.shared.traceIfNeeded(swings[index])
         // The tile's picture moves to the new impact frame.
         if posterMoved {
             let swing = swings[index]
@@ -671,6 +673,7 @@ class SwingLibrary: ObservableObject {
             SwingPosterStore.shared.forget(id)
         }
         SwingCoachingStore.shared.removeCoaching(for: missing)
+        ShotTracerStore.shared.remove(for: missing)
         print("⚠️ Removed \(missing.count) swings with missing assets")
         saveToDisk()
     }

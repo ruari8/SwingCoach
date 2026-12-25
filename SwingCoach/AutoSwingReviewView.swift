@@ -23,6 +23,7 @@ struct AutoSwingReviewView: View {
     @State private var showsInfo = false
     @ObservedObject private var library = SwingLibrary.shared
     @ObservedObject private var coachingStore = SwingCoachingStore.shared
+    @ObservedObject private var tracerStore = ShotTracerStore.shared
 
     init(swings: [SavedSwing], startAt: UUID? = nil, focus: CoachingMetricID? = nil,
          leadingTitle: String = "Done", onLeading: (() -> Void)? = nil,
@@ -89,7 +90,8 @@ struct AutoSwingReviewView: View {
         }
         .sheet(isPresented: $showsCoachingLayers) {
             CoachingLayersSheet(layers: $coachingLayers,
-                                hasTrail: selectedSwing.map { coachingStore.clubTrail(for: $0) != nil } ?? false)
+                                hasTrail: selectedSwing.map { coachingStore.clubTrail(for: $0) != nil } ?? false,
+                                tracer: selectedSwing.flatMap { tracerStore.tracer(for: $0) })
         }
         .overlayPreferenceValue(ReviewPlaybackCornerControlsKey.self) { toolRail in
             toolRail
@@ -200,6 +202,7 @@ private struct AutoSwingReviewPage: View {
     @State private var showsCoachingChecks = false
     @ObservedObject private var library = SwingLibrary.shared
     @ObservedObject private var coachingStore = SwingCoachingStore.shared
+    @ObservedObject private var tracerStore = ShotTracerStore.shared
 
     /// The library's copy, which gains positions after the save.
     private var librarySwing: SavedSwing {
@@ -256,6 +259,10 @@ private struct AutoSwingReviewPage: View {
                     stopFocus: { time in coachingStore.focusRange(for: librarySwing, at: time, highlighted: isSelected ? highlightedMetric : nil) },
                     contentOverlay: { currentTime in
                         AnyView(ZStack {
+                            if layers.shotTracer, let tracer = tracerStore.tracer(for: librarySwing) {
+                                ShotTracerLayer(tracer: tracer, clipEnd: librarySwing.duration,
+                                                aspectRatio: videoAspectRatio, currentTime: currentTime)
+                            }
                             SwingCoachingOverlay(
                                 report: coachingStore.report(for: librarySwing),
                                 steps: coachingStore.steps(for: librarySwing),

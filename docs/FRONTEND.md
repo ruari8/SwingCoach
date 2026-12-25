@@ -48,6 +48,18 @@ Library review is the reference layout; Auto review shares it. The chrome stays 
 
 What belongs to a swing persists with it: drawn lines, positions, the star and the coaching report are saved per swing and shared by Library and Auto review, since both show the same clip. What belongs to one viewing does not: playhead, speed, the controls lock and the coaching layers reset when review closes, so each review starts clean. The tool rail's side, its fold state and the positions strip are app-wide preferences, not per swing.
 
+## The shot tracer
+
+A red line follows the ball on down-the-line swings: solid where the ball was seen, dashed where the rest of the flight was worked out. It is a picture of the shot, not a measurement, so no distance or speed is shown. Code: `SwingCoach/Models/ShotTracer/`, `SwingCoach/ShotTracerViews.swift`.
+
+Clips need 200 fps or more; slower ones get no line. How a line is made: the struck ball is the one there before impact and gone after. Its moving dot is picked out of the first 44 frames, because a ball flying away shrinks in a way leaves and birds don't, then followed up the sky for up to 0.85 s. A flight with drag and lift is fitted to those sightings and run on to the ground. No line is drawn when fewer than 0.08 s of flight was seen.
+
+Turning it off: Settings > Labs > Shot tracer stops lines being made. The player's Layers sheet hides one while watching. It is on by default.
+
+What it costs, on an iPhone 17 with an optimised build (24 December 2026): 2.0–2.6 s a swing on saved range clips, 1.3 s on two clips Auto had just saved, 3.3 s on an old Library swing with the networks still to load. Run beside coaching it would take coaching from 3.9 s to about 6.2 s a swing, so the two take turns (`ShotTracerStore.next`, `makeWay`): never while Auto records, never beside a coaching read, and new swings only once coaching is finished. The swing on screen goes between two coaching reads. A hot phone makes only that one, a critically hot phone none. Opening the review pauses Auto, so that is when a new swing gets its line. Older swings get theirs when opened, if they have positions and a slow-motion factor.
+
+Checked on 307 range clips on a Mac (`detector_workbench/validation/shot_tracer/run.sh`): 269 get a line. On the 249 it shares with the detectSwings research version, the line passes the real ball at a median of 0.2 px (90th percentile 2 px). Weakest at dusk (34 of 48 clips). One line is known to be wrong: it follows the club. The dashed part has not been checked against a launch monitor.
+
 ## Known gaps and risks
 
 - Detection needs range validation: irons, mats, grass, marker and downrange balls, glare, partial target occlusion, changed framing, and phone timing.
@@ -78,7 +90,7 @@ What belongs to a swing persists with it: drawn lines, positions, the star and t
 - Drawn lines follow the saved swing from Auto review to Library: `SwingCoachUITests/AutoReviewAnnotationUITests/testLinesFollowSavedClipFromCaptureToLibraryAfterRelaunch`.
 - A coaching drawing sits on its point of the video: `SwingCoachUITests/SwingCoachingUITests/testDrawingSitsOnTheVideo`.
 - A swing that isn't judged says why and draws nothing: `SwingCoachUITests/SwingCoachingUITests/testSwingThatIsNotJudgedSaysWhyAndDrawsNothing`.
-- Club checks aren't judged from a camera that is too high: `SwingCoachUITests/SwingCoachingUITests/testClubChecksAreNotJudgedFromACameraThatIsTooHigh`.
+- Club checks aren't judged from a camera that is too high: `SwingCoachUITests/SwingCoachingUITests/testClubChecksAreNotJudgedFromACameraThatIsTooHigh`.- Tracers never run while Auto records, and wait for coaching: `SwingCoachTests/ShotTracerTests/testTracersWaitForAutoCoachingAndACoolPhone`.
 
 ## Untested invariants
 

@@ -350,6 +350,9 @@ final class SwingCoachingStore: ObservableObject {
         running = nil
         liveReading(token, evidence.map { ($0, positions) })
         runNext()
+        // `pending` doesn't count live readings, so a tracer that waited
+        // for this one has to be told.
+        ShotTracerStore.shared.coachingFinished()
     }
 
     /// Scores live evidence on the swing's clip timeline and keeps the
@@ -404,13 +407,20 @@ final class SwingCoachingStore: ObservableObject {
         case failed(String)
     }
 
+    /// True while a clip or live copies are being read.
+    var isReading: Bool { running != nil }
+
+    /// A shot tracer had the turn and is done with it.
+    func tracerFinished() { runNext() }
+
     private func runNext() {
         guard running == nil else { return }
+        let mayReadClip = !autoCaptureIsRecording && !queue.isEmpty
+        guard !liveJobs.isEmpty || mayReadClip, ShotTracerStore.shared.makeWay() else { return }
         if !liveJobs.isEmpty {
             runLive(liveJobs.removeFirst())
             return
         }
-        guard !autoCaptureIsRecording, !queue.isEmpty else { return }
         let id = queue.removeFirst()
         let library = SwingLibrary.shared
         guard let swing = library.swings.first(where: { $0.id == id }),

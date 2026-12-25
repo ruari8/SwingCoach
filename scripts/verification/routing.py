@@ -25,6 +25,9 @@ RULES = [
                    "the first reading during Auto needs a phone"),
     (r"^SwingCoach/Models/SwingPositions/", ["unit", "review", "coaching"],
      "live positions timing needs a phone"),
+    (r"^SwingCoach/Models/ShotTracer/|^SwingCoach/ShotTracerViews\.swift$", ["unit", "review", "coaching"],
+     "real lines need detector_workbench/validation/shot_tracer/run.sh on clips; time and heat need a phone"),
+    (r"^detector_workbench/validation/shot_tracer/", [], "run detector_workbench/validation/shot_tracer/run.sh"),
     (r"^SwingCoach/LibraryView\.swift$", ["library"], "Photos import has no committed check: drive it"),
     (r"^SwingCoach/(SwingReviewPager|SwingDetailView|SwingVideoPlayer|PlaybackPositionControls|"
      r"ManualAnnotationCanvas|SwingLineAnnotations|PlaybackTransportGesture)\.swift$|"
