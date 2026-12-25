@@ -48,13 +48,6 @@ nonisolated final class SwingPositionAnalyzer: @unchecked Sendable {
         var slots: [Int] = []
     }
 
-    /// Mean decode error of tcn_vision_v2 on the frozen bench's range clips
-    /// (P1 +1.4 frames late, P10 -1.8 early at 30 fps), removed from the
-    /// reported times. Both come from fuzzy label conventions at the ends of
-    /// the swing; the other positions are within half a frame.
-    private static let firstPositionOffsetFrames = -1.4
-    private static let lastPositionOffsetFrames = 1.8
-
     /// Below this share of slots with a body, the decoder would still return
     /// ten positions, but they would mean nothing.
     private static let minimumBodyShare = 0.5
@@ -127,7 +120,7 @@ nonisolated final class SwingPositionAnalyzer: @unchecked Sendable {
             let logit = Double(logits[frame * positionCount + index])
             return SwingPosition(
                 number: index + 1,
-                clipTime: Self.clipTime(position: index, slot: frame, timeScale: timeScale, playable: playableTimes),
+                clipTime: Self.clipTime(slot: frame, timeScale: timeScale, playable: playableTimes),
                 confidence: 1 / (1 + exp(-logit))
             )
         }
@@ -149,19 +142,14 @@ nonisolated final class SwingPositionAnalyzer: @unchecked Sendable {
                                frameCount: frameCount)
     }
 
-    /// Clip time for a decoded slot, with the P1/P10 bias removed. The
-    /// correction can push P1 before the first frame or P10 past the last, so
-    /// the result is clamped to the clip's first and last frame times.
+    /// Clip time for a decoded slot, kept inside the clip's first and last
+    /// frame times: the last slot can fall just past the last frame.
     static func clipTime(
-        position index: Int,
         slot frame: Int,
         timeScale: Double,
         playable: ClosedRange<Double>
     ) -> Double {
-        var slot = Double(frame)
-        if index == 0 { slot += firstPositionOffsetFrames }
-        if index == SwingPositionFeatures.positionCount - 1 { slot += lastPositionOffsetFrames }
-        let time = playable.lowerBound + slot / SwingPositionFeatures.gridFPS * timeScale
+        let time = playable.lowerBound + Double(frame) / SwingPositionFeatures.gridFPS * timeScale
         return min(max(time, playable.lowerBound), playable.upperBound)
     }
 

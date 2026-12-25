@@ -89,7 +89,9 @@ Themes that occur together are shown in swing order as "seen together": co-occur
 
 Code: `SwingCoach/Models/SwingPositions/SwingTempo.swift`.
 
-P4 is the weak end. It stays on the position model's 33 ms grid, where 79% land within one slot and about 1 in 5 is off by 2 or more: from down the line the clubhead hides behind the hands and head at the top, and on real clips wrist-height peaks came 12–113 ms before the club finished loading. The trend's thresholds sit above that one-slot noise, and halves need 3 swings each so one 2-slot miss doesn't move a median.
+P4 stays on the position model's 33 ms grid. On 106 of Ruari's swings from sessions the model had not seen, 98% land within one slot (22 December 2026, `tcn_body_v3`; answers marked from 30 fps strips by a vision model, `event_model/label_llm.py` in detectSwings). It is still hard to see: from down the line the clubhead hides behind the hands and head at the top, and on real clips wrist-height peaks came 12–113 ms before the club finished loading. The trend's thresholds sit above that one-slot noise, and halves need 3 swings each so one 2-slot miss doesn't move a median.
+
+Tempo needs P1 to fall while the club is still. With `tcn_body_v3` it reads on 52 of 80 range swings, up from 33 with the model before it.
 
 Takeaway start noise: on 19 real 240 fps swings with a detected address clubhead, address jitter had a median of 0.38% and a 90th percentile of 0.87% of body scale, under the 1.1% still band.
 
