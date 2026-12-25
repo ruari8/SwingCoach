@@ -52,8 +52,9 @@ nonisolated enum CoachingCheckpointTiming {
             times.takeaway = crossing(before, after)
             break
         }
-        // Coming down: the last time it drops through hand height.
-        let down = club.filter { $0.time > top }
+        // Coming down: the last time it drops through hand height before
+        // impact. After impact it drops again behind the golfer.
+        let down = club.filter { $0.time > top && $0.time < modelTimes[7] ?? .infinity }
         for (before, after) in zip(down, down.dropFirst()).reversed() where before.rise > 0 && after.rise <= 0 {
             times.delivery = crossing(before, after)
             break

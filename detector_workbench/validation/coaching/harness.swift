@@ -5,7 +5,7 @@
 // always recomputed.
 // Built and run by run.sh in this folder.
 //
-// Usage: harness <SwingPositionTCN.mlmodelc> <SwingObjectsYOLO11n.mlmodelc> <timeScale> <out-dir> <clip.mp4>...
+// Usage: harness <folder of compiled models> <timeScale> <out-dir> <clip.mp4>...
 import AVFoundation
 import CoreML
 import Foundation
@@ -68,15 +68,16 @@ private func loadLensByClip(from folder: URL) -> [String: CameraLensData] {
 struct Harness {
     static func main() async throws {
         let args = CommandLine.arguments
-        guard args.count >= 6 else {
-            print("usage: harness <positions.mlmodelc> <objects.mlmodelc> <timeScale> <out-dir> <clip>...")
+        guard args.count >= 5 else {
+            print("usage: harness <models> <timeScale> <out-dir> <clip>...")
             exit(2)
         }
-        let analyzer = try SwingPositionAnalyzer(modelURL: URL(fileURLWithPath: args[1]))
-        let detector = try GolfObjectDetector(modelURL: URL(fileURLWithPath: args[2]), computeUnits: .cpuAndNeuralEngine)
-        let extractor = CoachingEvidenceExtractor(objectDetector: detector)
-        let timeScale = Double(args[3])!
-        let outRoot = URL(fileURLWithPath: args[4])
+        func model(_ name: String) -> URL { URL(fileURLWithPath: args[1]).appendingPathComponent(name + ".mlmodelc") }
+        let analyzer = try SwingPositionAnalyzer(modelURL: model("SwingPositionTCN"))
+        let extractor = CoachingEvidenceExtractor(points: try SwingPointsReader(modelURL: model("SwingPoints")),
+                                                  shafts: try ShaftReader(modelURL: model("ShaftStrip")))
+        let timeScale = Double(args[2])!
+        let outRoot = URL(fileURLWithPath: args[3])
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
 
@@ -98,7 +99,7 @@ struct Harness {
         let live = ProcessInfo.processInfo.environment["COACH_MODE"] == "live"
         var manifestCache: [URL: [String: CameraLensData]] = [:]
         var session: [(name: String, report: SwingCoachingReport, lens: CameraLensData?, tempo: SwingTempo?)] = []
-        for path in args.dropFirst(5) {
+        for path in args.dropFirst(4) {
             let url = URL(fileURLWithPath: path)
             let folder = url.deletingLastPathComponent()
             if manifestCache[folder] == nil {
@@ -139,8 +140,8 @@ struct Harness {
                         return String(format: "P%d %+.0f", number, (used - model) / timeScale * 240)
                     }.joined(separator: " ")
                     let lensText = manifestLens?.summaryText ?? "unknown"
-                    print(name, String(format: "total %.2fs frames %.2fs pose %.2fs outline %.2fs detector %.2fs track %.2fs (%d)",
-                                       timing.totalSeconds, timing.frameSeconds, timing.poseSeconds, timing.outlineSeconds, timing.detectorSeconds,
+                    print(name, String(format: "total %.2fs frames %.2fs pose %.2fs outline %.2fs points %.2fs track %.2fs (%d)",
+                                       timing.totalSeconds, timing.frameSeconds, timing.poseSeconds, timing.outlineSeconds, timing.pointsSeconds,
                                        timing.trackSeconds, timing.trackSamples), "| moved (240 fps frames):", moved, "| lens:", lensText)
                 }
                 // Records cached before evidence said where it came from.

@@ -46,8 +46,28 @@ nonisolated struct CoachingBox: Codable, Equatable {
     }
 }
 
-/// Vision body joints the metrics use. Raw values are the JSON keys.
+/// The club, from the hands to its head.
+nonisolated struct CoachingClub: Codable, Equatable {
+    /// Middle of the hands.
+    var grip: CoachingPoint
+    var head: CoachingPoint
+    /// False when the clubhead itself wasn't sure: `head` is then only
+    /// where the shaft leads.
+    var headSeen: Bool
+    var confidence: Double
+    /// Where the hands and the head end sit on the shaft itself, read from
+    /// its own pixels at the swing positions. The middle of the hands and of
+    /// the clubhead are a little off it, enough to turn the line between
+    /// them a degree or two. Nil when the shaft couldn't be followed.
+    var shaftGrip: CoachingPoint?
+    var shaftHead: CoachingPoint?
+}
+
+/// Body joints the metrics use. Raw values are the JSON keys. `head` is
+/// beside the ear. The face joints are Vision's, and only place the golfer
+/// in the address frame.
 nonisolated enum CoachingJoint: String, Codable, CaseIterable {
+    case head
     case nose, leftEye, rightEye, leftEar, rightEar
     case neck, leftShoulder, rightShoulder
     case leftElbow, rightElbow, leftWrist, rightWrist
@@ -93,10 +113,11 @@ nonisolated struct CoachingFrameEvidence: Codable, Equatable {
     /// Seconds on the saved clip's timeline.
     var clipTime: Double
     var joints: [String: CoachingPoint] = [:]
+    /// Only at address, the top and impact, where the backside is measured.
     var silhouette: CoachingSilhouette?
-    /// Detector candidates, most confident first.
+    var club: CoachingClub?
+    /// Candidates, most confident first.
     var clubheads: [CoachingBox] = []
-    var shafts: [CoachingBox] = []
     var balls: [CoachingBox] = []
 
     func joint(_ joint: CoachingJoint, minimumConfidence: Double = 0.15) -> CoachingPoint? {
@@ -127,7 +148,8 @@ nonisolated struct SwingCoachingEvidence: Codable, Equatable {
     /// pixels across. Nil in stored evidence means the clip.
     var fromLiveCopies: Bool?
 
-    static let currentVersion = 4
+    /// 5: body, club and ball come from `SwingPoints`, and the club is a line.
+    static let currentVersion = 5
 
     var aspect: Double {
         frameHeight > 0 ? Double(frameWidth) / Double(frameHeight) : 1

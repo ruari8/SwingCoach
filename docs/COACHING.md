@@ -1,6 +1,6 @@
 # Coaching (on the phone)
 
-The app measures each down-the-line swing captured in the app, on the phone, and draws what it measured on the video. Vision pose, person segmentation and the club detector give body, club and ball at P1–P10; plain geometry scores them against tour pros. Release runs offline. Face-on swings, imports and reference swings are skipped. See [range coaching](range-coach/README.md) for spoken recaps, explanations, practice and the optional Debug bridge.
+The app measures each down-the-line swing captured in the app, on the phone, and draws what it measured on the video. One small network (`SwingPoints`) gives body, club and ball at P1–P10, and Vision places and outlines the golfer; plain geometry scores them against tour pros. Release runs offline. Face-on swings, imports and reference swings are skipped. See [range coaching](range-coach/README.md) for spoken recaps, explanations, practice and the optional Debug bridge.
 
 Code is in `SwingCoach/Models/Coaching/`; the views are `SwingCoach/CoachingPlayerViews.swift`, `SwingCoach/SwingCoachingViews.swift` and `SwingCoach/AutoCoachingViews.swift`; screens are in [FRONTEND.md](./FRONTEND.md). Metrics, zones and steps: `CoachingMetricDefinition.all` in `SwingCoach/Models/Coaching/CoachingMetrics.swift`. Feedback rules: `CoachingFeedback.swift`. Camera limits: `CoachingCameraPlacement.swift`.
 
@@ -46,19 +46,34 @@ All in `SwingCoachTests/`.
 
 ## Where the zones come from
 
-Each zone is the 15th to 85th percentile of 96 tour-pro down-the-line swings (94 since the last checks were added; not refitted for two): the slow-motion `purego1f` Instagram clips in `../detectSwings` that pass the checks a swing here must pass to be judged (74 of 168 don't, mostly clips that open on a waggle). Fitted 15 November 2026. A level counts steps outside what good players do.
+Each zone is the 15th to 85th percentile, rounded, of 405 tour-pro down-the-line swings: the slow-motion `purego1f` Instagram clips in `../detectSwings` that pass the checks a swing here must pass to be judged (66 of 471 don't, 57 of them because the positions are unclear). Fitted 24 December 2026 with the readings the app uses now. A level counts steps outside what good players do, so about three pros in ten fall outside any one zone.
 
-What the pros showed:
-- They lower the head going back (median −3%) and into impact (−6%). A level head reads as "stays up".
-- The lead arm sits about 14° above the shoulder line at the top, not on it.
+What the pros showed (medians):
+- They lower the head going back (−3%) and into impact (−7%). A level head reads as "stays up".
+- In the takeaway the clubhead sits a little outside the hands (+11%). Level with the hands is still normal.
+- The lead arm sits about 20° above the shoulder line at the top, not on it.
 - Halfway back the butt points inside the ball (−12%); the shaft is 6° flatter coming down than going back.
 - At impact the hands are higher (+6%) and further out (+4%) than at address, and the trail knee has moved 4% toward the ball. Normal, not faults.
 
 Limits of the set:
-- Takeaway rests on 29 swings, the address plane coming down on 9.
-- One zone covers every club. Long against short clubs differ by a fifth to a third of a zone on the club metrics and 1–3 units on body metrics. The split was by club length on screen, which is rough; zones per club need a real club reading.
+- The club checks before and after the top rest on 280–370 swings, the body checks on about 400. Resampling moves zone edges by less than half a step (transition: 0.6).
+- One zone covers every club. Zones per club need the club named on each pro clip.
 - Pro clips are noisier than a tripod range clip, and their cameras vary, which widens the club zones.
 - The setup checks depend on the club and the pros are mostly drivers, so they are guides. The address plane is a guide because good players' clubheads sit anywhere within a third of body scale of it.
+
+### When the readings moved to one network
+
+On 24 December 2026 body, club and ball moved from Vision's body pose and the YOLO detector to `SwingPoints` (run v12a in detectSwings), and shaft angles to `ShaftStrip` (shaft reader b), which follows the shaft's own pixels. Every zone was then refitted on the pro clips with the new readings:
+
+- The takeaway moved most, from 4…26 to −2…23. The old zone came from 29 swings and called a clubhead level with the hands "inside"; 39% of the pros fell outside it.
+- Every other scored zone's edges moved by one step or less, except two low edges: the shaft halfway down (−25 to −14) and posture at the top (−12 to −8.5).
+- On 87 of Ruari's swings (7 and 15 November) the same three session themes come out in a new order: standing up through impact first, then backswing plane, then takeaway (it was first). 37 swings get a different headline; 29 count as good instead of 32.
+- Impact against the strike seen in the tracer, 83 swings: 90% within 1.6 frames at 240 fps, as before.
+- Tempo reads on 80 of the 87 instead of 66, the club at delivery on 84 instead of 40.
+
+On the phone (iPhone 17, optimised build, 24 December 2026): 0.8–1.0 s for two clips Auto had just saved, 2.5–3.6 s for three saved range clips of the same length (3.9 s on average before; why they are slower is not known), and 4.3 s for an old Library swing with the networks still to load. The first reading during Auto takes 0.4 s (1.0–1.3 s before), 2.0 s on the first swing while they load. Three swings through Auto dropped no frames.
+
+The network needs to know where the golfer stands, so Auto still finds the ball and golfer with YOLO.
 
 ## Camera placement
 
@@ -104,7 +119,7 @@ Mac harness, two 240 fps range sessions:
 
 The position model reads body pose, so P2, P6 and P7 land a frame or two off at 30 fps, a long way for a clubhead. Coaching re-times them off the club track (`CoachingCheckpointTiming.swift`). On 15 November P2 moved 11–20 frames later (240 fps), P6 2–10 earlier, P7 up to 8 either way. Without it, that session read "clubhead well outside the hands" on 26 of 39 swings: the early P2 frame, not the swing.
 
-At P2 and P6 the shaft points at the camera, the detector often misses it, and the reading leans on the track. These are the least reliable readings.
+At P2 and P6 the shaft points at the camera, so it often can't be read and the reading leans on the track. These are the least reliable readings.
 
 ## Checked so far
 
@@ -149,18 +164,10 @@ From a passing camera three sessions give the same long-club swing within a step
 
 ### The first reading during Auto
 
-The first reading has body checks only. Against the full clip (Mac simulation of the copies, `COACH_MODE=live`, 135 swings):
+The first reading has body checks only. Against the full clip with the one network (24 December 2026, Mac simulation of the copies, `COACH_MODE=live`, 87 swings of 7 and 15 November): every body check is within one level on 98–100% of swings, where the old reader managed 86–100%, and standing up through impact is the body theme from both.
 
-| | 23 Oct | 7 Nov | 15 Nov |
-| --- | --- | --- | --- |
-| Body levels within one | 86–100% | 94–100% | 90–100% |
-| Body theme, clip | Trail knee 38/43 | Trail knee 28/31 | Head up 36/48 |
-| Body theme, first reading | Trail knee 34/40 | Trail knee 29/31 | Head up 37/49 |
-| Same kind of verdict | 35/48 | 21/35 | 42/52 |
-
-- Club readings didn't hold: on 15 Nov takeaway moved a step (53% within one) and made a theme the clip didn't have; on 7 Nov transition read 2° steeper. So they wait for the clip.
-- Following the club at 30 samples a second changed no body reading, so it was dropped (10 detector calls a swing instead of about 70).
-- A swing's verdict changes on a fifth to two fifths of swings when the clip arrives, mostly club faults added. Session body themes don't move.
+- With the old reader club readings didn't hold on the copies: on 15 Nov takeaway moved a step and made a theme the clip didn't have. So club checks wait for the clip. The new reader hasn't been tried on them.
+- A swing's verdict can still change when the clip arrives, mostly club faults added.
 
 ### On the phone
 
@@ -180,6 +187,6 @@ iPhone 17, iOS 27.2.1, Debug `d75f001`, 16 Nov 2026 ([#72](https://github.com/ru
 ## Next
 
 - Tell the golfer at the tripod when placement fails; record phone tilt; check the distance limit on lens-data swings.
-- A better club source at the level-shaft and top frames, a real club and swing-type reading, zones per club (dataset in `../detectSwings`).
+- Zones per club: `SwingPoints` names the club (wood, iron or putter).
 - The clubhead trail on real range footage (seen only on the fixture's synthetic track).
 - Face-on metrics and range validation of speech and drills.

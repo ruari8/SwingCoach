@@ -21,13 +21,29 @@ nonisolated extension SIMD2 where Scalar == Double {
 }
 
 nonisolated struct CoachingShaft {
-    /// Top of the visible shaft, where the hands hold it.
+    /// Middle of the hands.
     var grip: CoachingVector
     var head: CoachingVector
-    /// True when a clubhead detection backs the head end; false when it is
-    /// only the far corner of the shaft box.
+    /// False when the head end is only where the shaft leads.
     var headDetected: Bool
     var confidence: Double
+    /// The same two ends on the shaft itself, for angles; see `CoachingClub`.
+    var line: CoachingShaftLine
+
+    init(grip: CoachingVector, head: CoachingVector, headDetected: Bool, confidence: Double, line: CoachingShaftLine? = nil) {
+        self.grip = grip
+        self.head = head
+        self.headDetected = headDetected
+        self.confidence = confidence
+        self.line = line ?? CoachingShaftLine(grip: grip, head: head)
+    }
+
+    var length: Double { grip.distance(to: head) }
+}
+
+nonisolated struct CoachingShaftLine {
+    var grip: CoachingVector
+    var head: CoachingVector
 
     var length: Double { grip.distance(to: head) }
 }
@@ -44,7 +60,8 @@ nonisolated struct CoachingSwingGeometry {
     /// far the golfer stands from the camera.
     let bodyScale: Double
     let ball: CoachingVector?
-    private let junkClubheads: [CoachingVector]
+    /// How sure the sightings of the ball on its spot usually are.
+    private let ballConfidence: Double
 
     var isRightHanded: Bool { facing > 0 }
     var leadSide: Side { isRightHanded ? .left : .right }
@@ -74,10 +91,9 @@ nonisolated struct CoachingSwingGeometry {
             return nil
         }
         // The club sits on the ball side of the golfer at address.
-        let ballSide: Double? = address.shafts.first.map { vector($0.center).x }
-            ?? address.clubheads.first.map { vector($0.center).x }
+        let ballSide: Double? = (address.club?.head ?? address.clubheads.first?.center).map { vector($0).x }
             ?? address.balls.first.map { vector($0.center).x }
-            ?? joint(.nose)?.x
+            ?? joint(.head)?.x
         guard let ballSide else { return nil }
         facing = ballSide >= hipCentre.x ? 1 : -1
         let trail: Side = facing > 0 ? .right : .left
@@ -92,48 +108,33 @@ nonisolated struct CoachingSwingGeometry {
         guard let scale = legLength(trail) ?? legLength(lead), scale > 0.05 else { return nil }
         bodyScale = scale
 
-        // A "clubhead" seen in the same place in most frames is something
-        // lying on the range (a bag, a spare club), not the club in motion.
-        let everyFrame = evidence.frames + evidence.track
-        let allHeads = everyFrame.flatMap { frame in frame.clubheads.map { vector($0.center) } }
-        var junk: [CoachingVector] = []
-        for head in allHeads where !junk.contains(where: { $0.distance(to: head) < 0.02 }) {
-            let framesWithIt = everyFrame.filter { frame in
-                frame.clubheads.contains { vector($0.center).distance(to: head) < 0.012 }
-            }.count
-            if framesWithIt >= max(5, everyFrame.count * 2 / 5) { junk.append(head) }
-        }
-        junkClubheads = junk
-
         // The ball is the candidate that stays put through the backswing,
         // nearest to where the club was soled.
-        let soled = address.clubheads.map { vector($0.center) }.first { head in
-            !junk.contains { $0.distance(to: head) < 0.02 }
-        } ?? address.shafts.first.map { box in
-            box.corners.map(vector).max { $0.y < $1.y }!
-        }
+        let soled = (address.club?.head ?? address.clubheads.first?.center).map(vector)
         // Track samples after impact can't add to it: the ball has gone.
         let early = evidence.frames.filter { $0.position <= 5 } + evidence.track
-        var clusters: [(centre: CoachingVector, members: [CoachingVector])] = []
+        var clusters: [(centre: CoachingVector, members: [CoachingVector], confidences: [Double])] = []
         for frame in early {
             for candidate in frame.balls.prefix(4) where candidate.confidence >= 0.3 {
                 let point = vector(candidate.center)
                 if let index = clusters.firstIndex(where: { $0.centre.distance(to: point) < 0.012 }) {
                     clusters[index].members.append(point)
+                    clusters[index].confidences.append(candidate.confidence)
                 } else {
-                    clusters.append((point, [point]))
+                    clusters.append((point, [point], [candidate.confidence]))
                 }
             }
         }
         let steady = clusters.filter { $0.members.count >= 3 }
-        var chosen: [CoachingVector]?
+        let chosen: (centre: CoachingVector, members: [CoachingVector], confidences: [Double])?
         if let soled {
             chosen = steady.filter { $0.centre.distance(to: soled) < 0.3 * scale }
-                .min { $0.centre.distance(to: soled) < $1.centre.distance(to: soled) }?.members
+                .min { $0.centre.distance(to: soled) < $1.centre.distance(to: soled) }
         } else {
-            chosen = steady.max { $0.members.count < $1.members.count }?.members
+            chosen = steady.max { $0.members.count < $1.members.count }
         }
-        ball = chosen.flatMap(Self.mean)
+        ball = chosen.flatMap { Self.mean($0.members) }
+        ballConfidence = chosen.map { $0.confidences.sorted()[$0.confidences.count / 2] } ?? 0
     }
 
     // MARK: - Points
@@ -165,7 +166,7 @@ nonisolated struct CoachingSwingGeometry {
             ?? Self.mean([joint(.leftShoulder, at: position), joint(.rightShoulder, at: position)].compactMap { $0 })
     }
 
-    /// Midpoint of the wrists when Vision is sure of both.
+    /// Midpoint of the wrists when both are sure.
     func wrists(at position: Int) -> CoachingVector? {
         evidence.frame(position).flatMap(wrists(in:))
     }
@@ -177,21 +178,6 @@ nonisolated struct CoachingSwingGeometry {
         return (lead + trail) / 2
     }
 
-    /// Where the hands roughly are, however unsure: used only to tell the
-    /// grip end of the shaft from the head end.
-    private func handsHint(in frame: CoachingFrameEvidence) -> CoachingVector? {
-        let wrists = [leadSide.wrist, trailSide.wrist].compactMap { joint($0, in: frame, minimumConfidence: 0.05) }
-        if let hint = Self.mean(wrists) { return hint }
-        let elbows = [leadSide.elbow, trailSide.elbow].compactMap { joint($0, in: frame, minimumConfidence: 0.15) }
-        if let hint = Self.mean(elbows) { return hint }
-        return joint(.neck, in: frame)
-            ?? Self.mean([joint(.leftShoulder, in: frame), joint(.rightShoulder, in: frame)].compactMap { $0 })
-    }
-
-    private func isJunk(_ head: CoachingVector) -> Bool {
-        junkClubheads.contains { $0.distance(to: head) < 0.02 }
-    }
-
     /// The club at a position. Where the frame itself doesn't show the
     /// clubhead (a level shaft points at the camera), the club track around
     /// that moment fills in.
@@ -199,8 +185,8 @@ nonisolated struct CoachingSwingGeometry {
         guard let frame = evidence.frame(position) else { return nil }
         let seen = shaft(in: frame)
         if let seen, seen.headDetected { return seen }
-        // A shaft box on the frame itself, even without its clubhead, beats
-        // a shaky line drawn between track samples.
+        // The shaft on the frame itself, even without its clubhead, beats a
+        // shaky line drawn between track samples.
         guard let tracked = trackedShaft(atTime: frame.clipTime) else { return seen }
         guard let seen else { return tracked }
         return tracked.confidence > seen.confidence ? tracked : seen
@@ -296,40 +282,12 @@ nonisolated struct CoachingSwingGeometry {
         }
     }
 
-    /// The club in one frame: the detector's shaft box gives a diagonal,
-    /// the corner nearest the hands is the grip, and a clubhead detection
-    /// near the far corner sharpens the head end.
     func shaft(in frame: CoachingFrameEvidence) -> CoachingShaft? {
-        guard let hint = handsHint(in: frame) else { return nil }
-        let heads = frame.clubheads.map { (vector($0.center), $0.confidence) }.filter { !isJunk($0.0) }
-
-        for box in frame.shafts {
-            let corners = box.corners.map(vector)
-            guard let grip = corners.min(by: { $0.distance(to: hint) < $1.distance(to: hint) }),
-                  grip.distance(to: hint) < 0.3 * bodyScale
-            else { continue }
-            let far = corners.max { $0.distance(to: grip) < $1.distance(to: grip) }!
-            let reach = max(0.35 * grip.distance(to: far), 0.08 * bodyScale)
-            if let head = heads.filter({ $0.0.distance(to: far) < reach }).max(by: { $0.1 < $1.1 }) {
-                return CoachingShaft(grip: grip, head: head.0, headDetected: true, confidence: min(box.confidence, head.1))
-            }
-            return CoachingShaft(grip: grip, head: far, headDetected: false, confidence: box.confidence * 0.7)
-        }
-
-        // No shaft box: a clubhead within a club's length of confident wrists.
-        guard let hands = wrists(in: frame), let clubLength = addressClubLength else { return nil }
-        let reachable = heads.filter {
-            let distance = $0.0.distance(to: hands)
-            return distance > 0.15 * clubLength && distance < 1.25 * clubLength
-        }
-        guard let head = reachable.max(by: { $0.1 < $1.1 }) else { return nil }
-        return CoachingShaft(grip: hands, head: head.0, headDetected: true, confidence: head.1 * 0.7)
-    }
-
-    var addressClubLength: Double? {
-        guard let frame = evidence.frame(1), let box = frame.shafts.first else { return nil }
-        let corners = box.corners.map(vector)
-        return corners[0].distance(to: corners[3])
+        guard let club = frame.club else { return nil }
+        var line: CoachingShaftLine?
+        if let grip = club.shaftGrip, let head = club.shaftHead { line = CoachingShaftLine(grip: vector(grip), head: vector(head)) }
+        return CoachingShaft(grip: vector(club.grip), head: vector(club.head), headDetected: club.headSeen,
+                             confidence: club.confidence, line: line)
     }
 
     /// Hands for position-to-position comparisons: the grip end of the shaft
@@ -359,24 +317,19 @@ nonisolated struct CoachingSwingGeometry {
         return best
     }
 
-    /// Centre of the face joints both frames share, so a joint Vision drops
-    /// in one frame doesn't shift the head.
+    /// The head in two frames, or the neck in both when either head is unsure.
     func head(at position: Int, sharedWith other: Int) -> (here: CoachingVector, there: CoachingVector)? {
-        let faceJoints: [CoachingJoint] = [.nose, .leftEye, .rightEye, .leftEar, .rightEar]
-        let shared = faceJoints.filter { joint($0, at: position) != nil && joint($0, at: other) != nil }
-        if !shared.isEmpty,
-           let here = Self.mean(shared.compactMap { joint($0, at: position) }),
-           let there = Self.mean(shared.compactMap { joint($0, at: other) }) {
-            return (here, there)
+        for point in [CoachingJoint.head, .neck] {
+            if let here = joint(point, at: position), let there = joint(point, at: other) { return (here, there) }
         }
-        guard let here = joint(.neck, at: position), let there = joint(.neck, at: other) else { return nil }
-        return (here, there)
+        return nil
     }
 
-    /// True while the ball is still seen on its spot in this frame.
+    /// True while the ball is still seen on its spot in this frame. A tee
+    /// left standing can pass for a ball, but never as surely as the ball did.
     func ballPresent(in frame: CoachingFrameEvidence) -> Bool {
         guard let ball else { return false }
-        return frame.balls.contains { vector($0.center).distance(to: ball) < 0.012 }
+        return frame.balls.contains { vector($0.center).distance(to: ball) < 0.012 && $0.confidence > 0.7 * ballConfidence }
     }
 
     // MARK: - Maths

@@ -80,7 +80,7 @@ final class SwingCoachingUITests: XCTestCase {
         XCTAssertTrue(legend.exists, "All checks keys the rows' tracks")
         let head = app.buttons["coaching-metric-headHeightTop"]
         XCTAssertTrue(head.exists)
-        XCTAssertTrue(head.label.contains("Good zone: −6% to 0%"), head.label)
+        XCTAssertTrue(head.label.contains("Good zone: −5.5% to −0.5%"), head.label)
         attach(app, "coaching-every-check")
         head.tap()
         XCTAssertTrue(app.descendants(matching: .any)["coaching-caption-headHeightTop"].waitForExistence(timeout: 3))
